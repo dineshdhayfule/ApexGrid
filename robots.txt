@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dineshdhayfule.github.io/ApexGrid/sitemap.xml
