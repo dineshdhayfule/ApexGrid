@@ -1060,7 +1060,6 @@ class RacePredictionPipeline:
         stage = ctx["stage"]
         model_choice = ctx["model_choice"]
         weekend_only = ctx["weekend_only"]
-        tracks = ctx["tracks"]
         track_name = ctx["track_name"]
         target_round = ctx["target_round"]
         penalties = ctx["penalties"]
