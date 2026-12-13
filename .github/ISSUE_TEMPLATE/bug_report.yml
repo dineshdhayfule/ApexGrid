@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a crash, wrong prediction, data leakage, or CLI issue in ApexGrid
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue in **ApexGrid**. Please fill out the details below so we can reproduce and fix it quickly.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug or unexpected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact CLI command or Python snippet, circuit, season, round, and stage.
+      placeholder: |
+        apexgrid predict -t bahrain -y 2026 -s after_qualifying
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ApexGrid Version
+      placeholder: "e.g., 1.5.0 (or git commit hash)"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python & OS Environment
+      placeholder: "e.g., Python 3.12, Windows 11 / Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log / traceback output
+      render: shell
