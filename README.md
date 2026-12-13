@@ -75,8 +75,8 @@ Bundled configurations load from the package; caches and outputs are stored in `
 ### Developers (Editable)
 
 ```bash
-git clone https://github.com/dineshdhayfule/F1-Race-Predictions.git
-cd F1-Race-Predictions
+git clone https://github.com/dineshdhayfule/ApexGrid.git
+cd ApexGrid
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"

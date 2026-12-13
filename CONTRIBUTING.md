@@ -6,8 +6,8 @@ Thank you for your interest in contributing to **ApexGrid**! We welcome bug repo
 
 1. **Fork and clone** the repository:
    ```bash
-   git clone https://github.com/dineshdhayfule/F1-Race-Predictions.git
-   cd F1-Race-Predictions
+   git clone https://github.com/dineshdhayfule/ApexGrid.git
+   cd ApexGrid
    ```
 
 2. **Create a virtual environment** (Python 3.10–3.13):
