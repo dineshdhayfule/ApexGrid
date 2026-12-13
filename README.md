@@ -33,6 +33,7 @@ FastF1 / OpenF1 ─► Features (32, gated) ─► Ensemble (RF+XGB+Ridge)
 - [Configuration](#configuration)
 - [Testing](#testing)
 - [License](#license)
+- [Author](#author)
 
 ---
 
@@ -233,3 +234,14 @@ pytest tests/test_ml_models.py
 ## License
 
 [MIT](LICENSE)
+
+---
+
+## Author
+
+**Dinesh Dhayfule** — Creator & Maintainer
+
+- **GitHub:** [@dineshdhayfule](https://github.com/dineshdhayfule)
+- **PyPI:** [apexgrid](https://pypi.org/project/apexgrid/)
+- **Website:** [dineshdhayfule.github.io/ApexGrid](https://dineshdhayfule.github.io/ApexGrid/)
+- **Email:** dineshdhayfule@gmail.com
