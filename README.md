@@ -7,7 +7,7 @@
 [![PyPI Version](https://img.shields.io/pypi/v/apexgrid.svg?color=blue)](https://pypi.org/project/apexgrid/)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-139%20total-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-142%20total-brightgreen.svg)](tests/)
 
 </div>
 
@@ -42,7 +42,7 @@ FastF1 / OpenF1 ─► Features (32, gated) ─► Ensemble (RF+XGB+Ridge)
 - **3-Way ML Ensemble:** Random Forest + XGBoost + Ridge Regression, calibrated via chronological walk-forward validation (`40% RF / 30% XGB / 30% Ridge` default; `25% RF / 25% XGB / 50% Ridge` at `after_qualifying` and `before_race`). Supports 2-way hybrid (`60/40` RF/XGB) and custom weight splits.
 - **Circuit-Aware Grid Blending:** Adjusts grid vs. ML weights by circuit topology: street (`50/50`), permanent (`35/65`), temporary (`45/55`).
 - **Stage-Gated Anti-Leakage:** Seven temporal cutoffs (`pre_fp1` through `after_qualifying`) block future-session qualifying or race data from leaking into earlier forecasts.
-- **Vectorized Monte Carlo (`10,000` default / `25,000` precision):** Residual-calibrated pace variance, empirical DNF hazard draws, venue-specific Safety Car disruption priors, and opt-in wet-weather / pit-strategy sub-models (`capabilities` in `model_config.json`).
+- **Vectorized Monte Carlo (`10,000` default / `25,000` precision):** Residual-calibrated pace variance, empirical DNF hazard draws, venue-specific Safety Car disruption priors, and configurable wet-weather / pit-strategy sub-models (`capabilities` in `model_config.json`).
 - **Walk-Forward Validation:** Expanding-window chronological validation (`{1…r−1} → r`) with out-of-fold MAE, Spearman, Brier Score, and Ranked Probability Score (RPS). Shuffled k-fold is disabled.
 - **Historical Analytics (1950–2026):** 11 CLI modules covering driver stats, teammate H2H, qualifying, race craft, circuits, standings, sessions, dominance, records, reliability, and eras.
 - **Stateless & Service-Ready Core:** Immutable `RunExecutionSpec` / `CapabilitiesSpec` contracts, headless `services/` (`StageAvailabilityService`, `ReadinessAuditService`, `EvaluationService`), pluggable `CacheBackend` (including persistent `DiskCacheBackend` for walk-forward OOF results and built training features) / `ArtifactStore` storage, thread-safe `DriverRegistry` / `TeamRegistry`, bounded worker parallelism (`APEXGRID_RF_N_JOBS`), and structured JSON logging (`JsonLogFormatter`).
@@ -188,7 +188,7 @@ $$
 \sigma = \max\!\left(1.5,\; 1.4826 \cdot \text{MAD}(\text{residuals})\right)
 $$
 
-Sparse grids ($n < 20$) scale $\sigma$ proportionally down to a `1.20` floor, and constructors with $\ge 8$ out-of-fold residuals use shrunk team volatility $\text{clip}(0.70 \cdot \sigma_{\text{team}} + 0.30 \cdot \sigma_{\text{global}},\, 1.20,\, 1.5 \cdot \sigma_{\text{global}})$. Simulation draws also apply grid-tier variance scaling (`grid_tier_variance_scale = 0.25`) and correlated constructor shocks ($\rho = 0.35$). When `weather_aware_prediction` is enabled in `model_config.json`, wet-weather draws scale volatility by `1.35×`, Safety Car probability by `1.40×`, and DNF hazard by `1.40×` (capped at `0.35` for scalar fallback). By default, `race_pace_intelligence` and `race_control_model` are active while `tire_degradation_modeling`, `pit_strategy_simulator`, and `weather_aware_prediction` are opt-in (`false`).
+Sparse grids ($n < 20$) scale $\sigma$ proportionally down to a `1.20` floor, and constructors with $\ge 8$ out-of-fold residuals use shrunk team volatility $\text{clip}(0.70 \cdot \sigma_{\text{team}} + 0.30 \cdot \sigma_{\text{global}},\, 1.20,\, 1.60 \cdot \sigma_{\text{global}})$. Simulation draws also apply grid-tier variance scaling (`grid_tier_variance_scale = 0.25`) and correlated constructor shocks ($\rho = 0.35$). When `weather_aware_prediction` is enabled in `model_config.json`, wet-weather draws scale volatility by `1.35×`, Safety Car probability by `1.40×`, and DNF hazard by `1.40×` (capped at `0.35` for scalar fallback). By default, all five capabilities (`race_pace_intelligence`, `tire_degradation_modeling`, `pit_strategy_simulator`, `race_control_model`, and `weather_aware_prediction`) are enabled (`true`) in `model_config.json`.
 
 ### Decoupled Modeling & Ranking
 
@@ -217,7 +217,7 @@ Sparse grids ($n < 20$) scale $\sigma$ proportionally down to a `1.20` floor, an
 
 ## Testing
 
-**139 tests** across the test suite (`134` fast tests + `5` `@pytest.mark.slow` tests):
+**142 tests** across the test suite (`137` fast tests + `5` `@pytest.mark.slow` tests):
 
 ```bash
 pytest -m "not slow" -q   # fast inner-loop suite
