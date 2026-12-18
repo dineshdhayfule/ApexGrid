@@ -33,7 +33,7 @@
     "description": "Python CLI and machine learning engine for Formula 1 race and qualifying predictions using FastF1 telemetry, OpenF1 data, a calibrated 3-way ML ensemble (Random Forest, XGBoost, Ridge), and Monte Carlo simulation.",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Windows, macOS, Linux",
-    "softwareVersion": "1.5.0",
+    "softwareVersion": "1.6.0",
     "programmingLanguage": "Python",
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://dineshdhayfule.github.io/ApexGrid/",
@@ -48,7 +48,7 @@
 
   <style>
     :root {
-      --bg: #0b0d12;
+      --bg: #000000;
       --surface: #141821;
       --surface-alt: #1b202c;
       --border: #262d3d;
@@ -72,9 +72,29 @@
 
     header {
       border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, #131722 0%, var(--bg) 100%);
-      padding: 64px 0 56px;
+      background: linear-gradient(180deg, #0c1018 0%, var(--bg) 100%);
+      padding: 28px 0 56px;
     }
+    .topnav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .topnav .brand {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .topnav .brand span { color: var(--red); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.92rem; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover, .nav-links a.active { color: var(--cyan); text-decoration: none; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
     .badge {
       display: inline-block;
@@ -198,8 +218,19 @@
 <body>
   <header>
     <div class="container">
+      <nav class="topnav" aria-label="Primary">
+        <a class="brand" href="index.html"><span>Apex</span>Grid</a>
+        <div class="nav-links">
+          <a class="active" href="index.html">Overview</a>
+          <a href="2026.html">2026 Season (23 Races)</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#quickstart">Quickstart</a>
+          <a href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">GitHub</a>
+          <a href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI</a>
+        </div>
+      </nav>
       <div class="badge-row">
-        <span class="badge accent">v1.5.0 • MIT License</span>
+        <span class="badge accent">v1.6.0 • MIT License</span>
         <span class="badge cyan">Python 3.10 – 3.13</span>
         <span class="badge">FastF1 + OpenF1 + Jolpica</span>
       </div>
@@ -210,7 +241,8 @@
         (Random Forest, XGBoost, Ridge), and runs 10,000–25,000 vectorized Monte Carlo race simulations.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">View on GitHub</a>
+        <a class="btn btn-primary" href="2026.html">2026 Season Results (23 Races)</a>
+        <a class="btn btn-secondary" href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">View on GitHub</a>
         <a class="btn btn-secondary" href="https://pypi.org/project/apexgrid/" rel="noopener">Install from PyPI</a>
         <a class="btn btn-secondary" href="#quickstart">CLI Quickstart</a>
       </div>
