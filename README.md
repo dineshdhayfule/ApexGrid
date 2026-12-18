@@ -143,7 +143,7 @@ The interactive menu also performs a 24-hour cached PyPI check on startup (opt o
 
 ## Interactive Menu
 
-Run `apexgrid` (or `python main.py`) with no arguments to open the 9-option terminal menu:
+Run `apexgrid` (or `python main.py`) with no arguments to open the 8-option terminal menu:
 
 | # | Workflow | Scope |
 |---|----------|-------|
@@ -152,10 +152,9 @@ Run `apexgrid` (or `python main.py`) with no arguments to open the 9-option term
 | 3 | **Evaluate a Prediction** | Score forecasts against official classifications |
 | 4 | **View Previous Predictions** | Inspect saved CSV tables and Markdown reports |
 | 5 | **Historical Statistics** | 11 analytics modules (1950–2026) |
-| 6 | **System Health** | Dependency, config, and dataset checks |
-| 7 | **Configuration** | Circuit parameters and model settings |
-| 8 | **Data Management** | Preview and prune caches, datasets, predictions, and historical circuit data |
-| 9 | **Check for Updates** | Check PyPI for newer releases and upgrade ApexGrid |
+| 6 | **System Health & Configuration** | Dependency/dataset checks, circuit parameters, and model settings |
+| 7 | **Data Management** | Preview and prune caches, datasets, predictions, and historical circuit data |
+| 8 | **Check for Updates** | Check PyPI for newer releases and upgrade ApexGrid |
 
 ---
 

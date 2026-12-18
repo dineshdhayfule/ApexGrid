@@ -208,7 +208,7 @@ class InteractiveMenu(
         if update_res and update_res.update_available and update_res.latest_version:
             print_warning(
                 f"New version available: v{update_res.current_version} -> v{update_res.latest_version} "
-                "(select 9 to update or run: apexgrid update)"
+                "(select 8 to update or run: apexgrid update)"
             )
         console = get_console()
         if HAS_RICH and console and _supports_color():
@@ -221,10 +221,9 @@ class InteractiveMenu(
             console.print("  [bold white]4.[/] View Previous Predictions & Reports")
             console.print(f"  [bold white]5.[/] Historical Statistics & Analytics (1950–{active_season})")
             console.print(f"\n  {format_menu_divider('System & Admin', 'bold #8E8E93')}")
-            console.print("  [bold white]6.[/] System Health & Data Readiness")
-            console.print("  [bold white]7.[/] Configuration & Supported Circuits")
-            console.print("  [bold white]8.[/] Data Management & Deletion")
-            console.print("  [bold white]9.[/] Check for Updates / Upgrade ApexGrid")
+            console.print("  [bold white]6.[/] System Health & Configuration")
+            console.print("  [bold white]7.[/] Data Management & Deletion")
+            console.print("  [bold white]8.[/] Check for Updates / Upgrade ApexGrid")
             console.print("\n  [bold red]0.[/] Exit\n")
         else:
             # print(f"{Colors.BOLD}MAIN MENU{Colors.RESET}\n")
@@ -236,10 +235,9 @@ class InteractiveMenu(
             print("  4. View Previous Predictions & Reports")
             print(f"  5. Historical Statistics & Analytics (1950–{active_season})")
             print(f"\n  {format_menu_divider('System & Admin')}")
-            print("  6. System Health & Data Readiness")
-            print("  7. Configuration & Supported Circuits")
-            print("  8. Data Management & Deletion")
-            print("  9. Check for Updates / Upgrade ApexGrid")
+            print("  6. System Health & Configuration")
+            print("  7. Data Management & Deletion")
+            print("  8. Check for Updates / Upgrade ApexGrid")
             print("\n  0. Exit\n")
 
     def run(self) -> None:
@@ -250,7 +248,7 @@ class InteractiveMenu(
                 self._render_main_menu()
                 choice = prompt_choice(
                     "Enter your choice",
-                    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+                    ["1", "2", "3", "4", "5", "6", "7", "8", "0"],
                     default="1",
                     on_resize=lambda _size: self._render_main_menu(),
                 )
@@ -269,12 +267,10 @@ class InteractiveMenu(
                 elif choice == "5":
                     self.menu_historical_stats()
                 elif choice == "6":
-                    self.menu_system_health()
+                    self.menu_system_and_config()
                 elif choice == "7":
-                    self.menu_configuration()
-                elif choice == "8":
                     self.menu_data_management()
-                elif choice == "9":
+                elif choice == "8":
                     self.menu_check_updates()
 
             except (KeyboardInterrupt, EOFError):
@@ -485,7 +481,7 @@ class InteractiveMenu(
         hist_menu.run()
 
     # =========================================================================
-    # OPTION 9: CHECK FOR UPDATES / SELF-UPDATE
+    # OPTION 8: CHECK FOR UPDATES / SELF-UPDATE
     # =========================================================================
     def menu_check_updates(self) -> None:
         """Check PyPI for newer ApexGrid releases and optionally upgrade."""

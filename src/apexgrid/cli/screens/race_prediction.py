@@ -277,7 +277,7 @@ class RacePredictionMixin:
                     country = ev.country
                     sprint_tag = "[SPRINT]" if ev.is_sprint else "Normal"
                     circ_key = ev.circuit_key or "-"
-                    rows.append([idx, f"Round {r_num}", d_name, country, sprint_tag, circ_key])
+                    rows.append([str(idx), f"Round {r_num}", d_name, country, sprint_tag, circ_key])
                     key_map[str(idx)] = ev
                     if ev.circuit_key:
                         key_map[ev.circuit_key] = ev

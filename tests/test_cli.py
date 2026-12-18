@@ -325,3 +325,17 @@ def test_menu_reexports_prompt_int_for_prediction_wizard(isolated_root, monkeypa
     )
     assert menu.menu_predict_race() is None
     assert called == [True]
+
+
+def test_menu_system_and_config_dispatches_subscreens(isolated_root, monkeypatch):
+    menu = InteractiveMenu(root_dir=isolated_root)
+    visited = []
+    monkeypatch.setattr("apexgrid.cli.menu.clear_screen", lambda: None)
+    monkeypatch.setattr("apexgrid.cli.menu.print_banner", lambda *a, **kw: None)
+    monkeypatch.setattr(menu, "menu_system_health", lambda: visited.append("health"))
+    monkeypatch.setattr(menu, "menu_configuration", lambda: visited.append("config"))
+
+    choices = iter(["1", "2", "0"])
+    monkeypatch.setattr("apexgrid.cli.menu.prompt_choice", lambda *a, **kw: next(choices))
+    menu.menu_system_and_config()
+    assert visited == ["health", "config"]

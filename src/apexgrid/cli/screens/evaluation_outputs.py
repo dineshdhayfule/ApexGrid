@@ -508,6 +508,25 @@ class EvaluationOutputsMixin:
         print_table(headers, rows, align_right=[True, False, True, True, True, True])
         menu_mod.prompt_str("Press [Enter] to continue", allow_empty=True)
 
+    def menu_system_and_config(self) -> None:
+        """Unified submenu for system health diagnostics and model/circuit configuration."""
+        import apexgrid.cli.menu as menu_mod
+
+        while True:
+            clear_screen()
+            print_banner(season=get_active_season(), status_text="System & Configuration")
+            print_header("System Health & Configuration")
+            print("  1. System Health & Data Readiness")
+            print("  2. Configuration & Supported Circuits")
+            print("\n  0. Back to Main Menu\n")
+            choice = menu_mod.prompt_choice("Select option", ["1", "2", "0"], default="1")
+            if choice == "0":
+                return
+            if choice == "1":
+                self.menu_system_health()
+            elif choice == "2":
+                self.menu_configuration()
+
     def menu_system_health(self) -> None:
         import apexgrid.cli.menu as menu_mod
 
