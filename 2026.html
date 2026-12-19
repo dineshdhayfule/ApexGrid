@@ -9,169 +9,21 @@
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://dineshdhayfule.github.io/ApexGrid/2026.html">
 
+  <!-- Open Graph -->
   <meta property="og:title" content="2026 F1 Season Predictions &amp; Results — ApexGrid">
   <meta property="og:description" content="23-race 2026 Formula 1 out-of-sample evaluation, win/podium probabilities, and pit strategies powered by ApexGrid.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dineshdhayfule.github.io/ApexGrid/2026.html">
+  <meta property="og:site_name" content="ApexGrid">
 
-  <style>
-    :root {
-      --bg: #000000;
-      --surface: #0e121a;
-      --surface-alt: #151b26;
-      --border: #222938;
-      --text: #f0f2f7;
-      --muted: #9aa3b5;
-      --red: #e10600;
-      --cyan: #00b4d8;
-      --green: #00d084;
-      --amber: #ffb800;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-    }
-    a { color: var(--cyan); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="2026 F1 Season Predictions &amp; Results — ApexGrid">
+  <meta name="twitter:description" content="23-race 2026 Formula 1 out-of-sample evaluation, win/podium probabilities, and pit strategies powered by ApexGrid.">
 
-    header {
-      border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, #0c1018 0%, var(--bg) 100%);
-      padding: 28px 0 42px;
-    }
-    .topnav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding-bottom: 24px;
-      margin-bottom: 24px;
-      border-bottom: 1px solid var(--border);
-    }
-    .topnav .brand { font-weight: 800; font-size: 1.05rem; color: var(--text); }
-    .topnav .brand span { color: var(--red); }
-    .nav-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.92rem; }
-    .nav-links a { color: var(--muted); font-weight: 500; }
-    .nav-links a:hover, .nav-links a.active { color: var(--cyan); text-decoration: none; }
-
-    .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    .badge {
-      display: inline-block;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 3px 11px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-    }
-    .badge.accent { border-color: var(--red); color: #ff6b66; }
-    .badge.cyan { border-color: #0b5c70; color: var(--cyan); }
-    h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.15; margin-bottom: 10px; }
-    h1 span { color: var(--red); }
-    .lead { color: var(--muted); max-width: 780px; font-size: 1.04rem; }
-
-    main { padding: 40px 0 72px; }
-    section { margin-bottom: 48px; }
-    h2 {
-      font-size: 1.45rem;
-      margin-bottom: 16px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 14px;
-    }
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px 18px;
-    }
-    .kpi-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-    .kpi-val { font-size: 1.55rem; font-weight: 700; color: var(--cyan); margin-top: 4px; }
-    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    select, button {
-      background: var(--surface-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
-    select:focus, button:hover { border-color: var(--cyan); outline: none; }
-
-    .race-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .pill {
-      font-size: 0.82rem;
-      padding: 4px 11px;
-      border-radius: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .pill strong { color: var(--text); }
-    .pill.hit { border-color: #106344; color: var(--green); }
-    .pill.miss { border-color: #5b1b1b; color: #ff7a7a; }
-
-    .podium-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
-      margin-bottom: 22px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-    }
-    .card h3 { font-size: 0.95rem; color: var(--cyan); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
-
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; white-space: nowrap; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: var(--surface-alt); color: var(--cyan); font-weight: 600; }
-    tr:last-child td { border-bottom: none; }
-    tr.clickable:hover { background: var(--surface-alt); cursor: pointer; }
-    tr.selected-row { background: #10202b; }
-
-    .tag-hit { color: var(--green); font-weight: 700; }
-    .tag-miss { color: var(--muted); }
-    .delta-pos { color: var(--green); }
-    .delta-neg { color: #ff7a7a; }
-    .muted { color: var(--muted); }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 28px 0;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-    .footer-flex { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-  </style>
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="preload" href="data/2026_season.json" as="fetch" crossorigin>
+  <script src="assets/2026.js" defer></script>
 </head>
 <body>
   <header>
@@ -180,7 +32,7 @@
         <a class="brand" href="index.html"><span>Apex</span>Grid</a>
         <div class="nav-links">
           <a href="index.html">Overview</a>
-          <a class="active" href="2026.html">2026 Season (23 Races)</a>
+          <a class="active" href="2026.html" aria-current="page">2026 Season (23 Races)</a>
           <a href="index.html#architecture">Architecture</a>
           <a href="index.html#quickstart">Quickstart</a>
           <a href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">GitHub</a>
@@ -200,30 +52,35 @@
   </header>
 
   <main class="container">
-    <section>
-      <h2>2026 Season Scorecard</h2>
-      <div class="kpi-grid" id="summary-kpis">
-        <div class="kpi-card"><div class="kpi-label">Loading</div><div class="kpi-val">—</div></div>
+    <section aria-labelledby="scorecard-heading">
+      <h2 id="scorecard-heading">2026 Season Scorecard</h2>
+      <div id="error-banner" class="error-banner hidden" role="alert">
+        <p id="error-text">Failed to load data/2026_season.json.</p>
+        <button id="retry-btn" type="button">Retry</button>
+      </div>
+      <div class="kpi-grid" id="summary-kpis" aria-live="polite">
+        <div class="kpi-card"><div class="kpi-label">Loading</div><div class="kpi-val">—</div><div class="kpi-sub">Fetching 2026 season data…</div></div>
       </div>
     </section>
 
-    <section>
-      <h2>Round-by-Round Overview (Click Any Race)</h2>
+    <section id="overview-section" aria-labelledby="overview-heading">
+      <h2 id="overview-heading">Round-by-Round Overview (Click Any Race)</h2>
       <div class="table-wrap">
-        <table id="overview-table">
+        <table id="overview-table" class="data-table">
+          <caption class="sr-only">2026 Formula 1 round-by-round prediction accuracy overview</caption>
           <thead>
             <tr>
-              <th>Rd</th>
-              <th>Grand Prix</th>
-              <th>Stage</th>
-              <th>Pred P1</th>
-              <th>Actual P1</th>
-              <th>Winner</th>
-              <th>Podium</th>
-              <th>Top 5</th>
-              <th>Top 10</th>
-              <th>MAE</th>
-              <th>Spearman</th>
+              <th scope="col">Rd</th>
+              <th scope="col">Grand Prix</th>
+              <th scope="col">Stage</th>
+              <th scope="col">Pred P1</th>
+              <th scope="col">Actual P1</th>
+              <th scope="col">Winner</th>
+              <th scope="col">Podium</th>
+              <th scope="col">Top 5</th>
+              <th scope="col">Top 10</th>
+              <th scope="col">MAE</th>
+              <th scope="col">Spearman</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -231,53 +88,56 @@
       </div>
     </section>
 
-    <section id="race-explorer">
-      <h2>Interactive Race Explorer</h2>
+    <section id="race-explorer" aria-labelledby="explorer-heading">
+      <h2 id="explorer-heading">Interactive Race Explorer</h2>
       <div class="controls">
         <button id="prev-round" type="button">&larr; Prev</button>
-        <select id="round-select" aria-label="Select 2026 Grand Prix"></select>
+        <label class="control-label" for="round-select">Round:</label>
+        <select id="round-select"></select>
         <button id="next-round" type="button">Next &rarr;</button>
       </div>
-      <div class="race-meta" id="race-meta"></div>
-      <div class="podium-grid" id="podium-cards"></div>
+      <div class="race-meta" id="race-meta" aria-live="polite"></div>
+      <div class="podium-grid" id="podium-cards" aria-live="polite"></div>
 
-      <h3 style="margin: 18px 0 10px; font-size: 1.05rem; color: var(--cyan);">22-Driver Forecast vs Actual</h3>
+      <h3 class="subhead">22-Driver Forecast vs Actual</h3>
       <div class="table-wrap">
-        <table id="drivers-table">
+        <table id="drivers-table" class="data-table">
+          <caption class="sr-only">Driver-by-driver race prediction and actual result comparison</caption>
           <thead>
             <tr>
-              <th>Pred</th>
-              <th>Driver</th>
-              <th>Team</th>
-              <th>Grid</th>
-              <th>Exp. Finish</th>
-              <th>P10–P90</th>
-              <th>Win %</th>
-              <th>Podium %</th>
-              <th>Points %</th>
-              <th>DNF %</th>
-              <th>Strategy</th>
-              <th>Actual</th>
-              <th>Delta</th>
-              <th>Status</th>
+              <th scope="col">Pred</th>
+              <th scope="col">Driver</th>
+              <th scope="col">Team</th>
+              <th scope="col">Grid</th>
+              <th scope="col">Exp. Finish</th>
+              <th scope="col">P10–P90</th>
+              <th scope="col">Win %</th>
+              <th scope="col">Podium %</th>
+              <th scope="col">Points %</th>
+              <th scope="col">DNF %</th>
+              <th scope="col">Strategy</th>
+              <th scope="col">Actual</th>
+              <th scope="col">Delta</th>
+              <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
 
-      <h3 style="margin: 24px 0 10px; font-size: 1.05rem; color: var(--cyan);">Walk-Forward Model Comparison</h3>
+      <h3 class="subhead">Walk-Forward Model Comparison</h3>
       <div class="table-wrap">
-        <table id="models-table">
+        <table id="models-table" class="data-table">
+          <caption class="sr-only">Walk-forward cross-validation metrics across models and ensembles</caption>
           <thead>
             <tr>
-              <th>Model / Ensemble</th>
-              <th>RF</th>
-              <th>XGB</th>
-              <th>Ridge</th>
-              <th>MAE</th>
-              <th>Spearman</th>
-              <th>Pairwise Acc</th>
+              <th scope="col">Model / Ensemble</th>
+              <th scope="col">RF</th>
+              <th scope="col">XGB</th>
+              <th scope="col">Ridge</th>
+              <th scope="col">MAE</th>
+              <th scope="col">Spearman</th>
+              <th scope="col">Pairwise Acc</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -288,163 +148,14 @@
 
   <footer>
     <div class="container footer-flex">
-      <span>ApexGrid — 2026 F1 Prediction Archive</span>
+      <span>ApexGrid by Dinesh Dhayfule — MIT Licensed Open-Source Formula 1 Prediction Engine</span>
       <span>
-        <a href="index.html">Home</a> ·
+        <a href="index.html">Overview</a> ·
         <a href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">GitHub</a> ·
-        <a href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI</a>
+        <a href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI</a> ·
+        <a href="https://github.com/dineshdhayfule/ApexGrid/issues" rel="noopener">Issues</a>
       </span>
     </div>
   </footer>
-
-  <script>
-    (function () {
-      let seasonData = null;
-      let currentRound = 1;
-
-      const fmt = (v, suffix = "") => (v === null || v === undefined ? "—" : `${v}${suffix}`);
-      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-      function renderSummary(s) {
-        const winPct = s.evaluated_rounds ? ((s.winner_hits / s.evaluated_rounds) * 100).toFixed(1) : "—";
-        const podPct = s.evaluated_rounds ? ((s.winner_in_podium_hits / s.evaluated_rounds) * 100).toFixed(1) : "—";
-        const cards = [
-          ["Races Evaluated", `${s.evaluated_rounds} / ${s.total_rounds}`, "Full 2026 calendar"],
-          ["Exact Winner Hits", `${s.winner_hits} / ${s.evaluated_rounds}`, `${winPct}% P1 accuracy`],
-          ["Winner on Podium", `${s.winner_in_podium_hits} / ${s.evaluated_rounds}`, `${podPct}% top-3 finish`],
-          ["Exact 3/3 Podiums", `${s.exact_podium_set_hits} / ${s.evaluated_rounds}`, `Avg ${fmt(s.avg_top3_overlap)} / 3`],
-          ["Avg Top-10 Hit Rate", `${fmt(s.avg_top10_overlap)} / 10`, `Top 5: ${fmt(s.avg_top5_overlap)} / 5`],
-          ["Avg Classified MAE", fmt(s.avg_mae_expected), `Spearman ${fmt(s.avg_spearman)}`]
-        ];
-        document.getElementById("summary-kpis").innerHTML = cards
-          .map(([lbl, val, sub]) => `<div class="kpi-card"><div class="kpi-label">${lbl}</div><div class="kpi-val">${val}</div><div class="kpi-sub">${sub}</div></div>`)
-          .join("");
-      }
-
-      function renderOverview(rounds) {
-        const tbody = document.querySelector("#overview-table tbody");
-        tbody.innerHTML = rounds.map((r) => {
-          const ev = r.evaluation || {};
-          const predP1 = r.predictions[0] ? r.predictions[0].abbr : "—";
-          const actP1Row = r.predictions.find((p) => p.actual_pos === 1);
-          const actP1 = actP1Row ? actP1Row.abbr : "—";
-          const hitBadge = r.winner_hit ? `<span class="tag-hit">HIT</span>` : `<span class="tag-miss">MISS</span>`;
-          return `<tr class="clickable${r.round === currentRound ? " selected-row" : ""}" data-round="${r.round}">
-            <td>${r.round}</td>
-            <td><strong>${esc(r.race_name)}</strong></td>
-            <td><span class="muted">${esc(r.stage || "pending")}</span></td>
-            <td>${esc(predP1)}</td>
-            <td>${esc(actP1)}</td>
-            <td>${hitBadge}</td>
-            <td>${ev.top3_overlap !== undefined && ev.top3_overlap !== null ? ev.top3_overlap + "/3" : "—"}</td>
-            <td>${ev.top5_overlap !== undefined && ev.top5_overlap !== null ? ev.top5_overlap + "/5" : "—"}</td>
-            <td>${ev.top10_overlap !== undefined && ev.top10_overlap !== null ? ev.top10_overlap + "/10" : "—"}</td>
-            <td>${fmt(ev.mae_expected)}</td>
-            <td>${fmt(ev.spearman)}</td>
-          </tr>`;
-        }).join("");
-
-        tbody.querySelectorAll("tr[data-round]").forEach((tr) => {
-          tr.addEventListener("click", () => {
-            selectRound(Number(tr.dataset.round));
-            document.getElementById("race-explorer").scrollIntoView({ behavior: "smooth" });
-          });
-        });
-      }
-
-      function selectRound(roundNum) {
-        currentRound = roundNum;
-        document.getElementById("round-select").value = String(roundNum);
-        renderOverview(seasonData.rounds);
-
-        const r = seasonData.rounds.find((x) => x.round === roundNum);
-        if (!r) return;
-        const ev = r.evaluation || {};
-
-        document.getElementById("race-meta").innerHTML = [
-          `<span class="pill">Round <strong>${r.round}</strong> — ${esc(r.race_name)}</span>`,
-          `<span class="pill ${r.winner_hit ? "hit" : "miss"}">Winner: <strong>${r.winner_hit ? "EXACT HIT" : "MISS"}</strong></span>`,
-          `<span class="pill">Starters: <strong>${fmt(ev.starters)}</strong> | Classified: <strong>${fmt(ev.classified)}</strong> | DNF: <strong>${fmt(ev.dnf_count)}</strong></span>`,
-          `<span class="pill">MAE: <strong>${fmt(ev.mae_expected)}</strong> | Spearman: <strong>${fmt(ev.spearman)}</strong></span>`,
-          `<span class="pill">DNF Acc: <strong>${fmt(ev.dnf_accuracy, "%")}</strong></span>`
-        ].join("");
-
-        const predTop3 = r.predictions.slice(0, 3);
-        const actTop3 = r.predictions.filter((p) => p.actual_pos !== null && p.actual_pos <= 3).sort((a, b) => a.actual_pos - b.actual_pos);
-        document.getElementById("podium-cards").innerHTML = `
-          <div class="card">
-            <h3>Predicted Podium</h3>
-            ${predTop3.map((p, i) => `<div><strong>P${i + 1} ${esc(p.abbr)}</strong> <span class="muted">(${esc(p.team)})</span> — Win ${fmt(p.win_prob, "%")} | Pod ${fmt(p.top3_prob, "%")}</div>`).join("")}
-          </div>
-          <div class="card">
-            <h3>Actual Podium</h3>
-            ${actTop3.map((p) => `<div><strong>P${p.actual_pos} ${esc(p.abbr)}</strong> <span class="muted">(${esc(p.team)})</span> — Pred P${fmt(p.predicted_pos)}</div>`).join("") || '<div class="muted">Not available</div>'}
-          </div>
-        `;
-
-        document.querySelector("#drivers-table tbody").innerHTML = r.predictions.map((p) => {
-          const gridDisp = p.is_pit_lane_start ? "PL" : fmt(p.grid_pos);
-          const rangeDisp = (p.p10 !== null && p.p90 !== null) ? `P${p.p10}-P${p.p90}` : "—";
-          const actDisp = p.actual_pos !== null ? `P${p.actual_pos}` : "—";
-          let deltaDisp = "—";
-          let deltaCls = "";
-          if (p.actual_pos !== null && p.predicted_pos !== null) {
-            const d = p.predicted_pos - p.actual_pos;
-            deltaDisp = d > 0 ? `+${d}` : String(d);
-            deltaCls = d > 0 ? "delta-pos" : (d < 0 ? "delta-neg" : "");
-          }
-          return `<tr>
-            <td><strong>P${fmt(p.predicted_pos)}</strong></td>
-            <td><strong>${esc(p.abbr)}</strong></td>
-            <td class="muted">${esc(p.team)}</td>
-            <td>${gridDisp}</td>
-            <td>${fmt(p.expected_finish)}</td>
-            <td>${rangeDisp}</td>
-            <td>${fmt(p.win_prob, "%")}</td>
-            <td>${fmt(p.top3_prob, "%")}</td>
-            <td>${fmt(p.points_prob, "%")}</td>
-            <td>${fmt(p.dnf_prob, "%")}</td>
-            <td class="muted">${esc(p.strategy || "—")}</td>
-            <td><strong>${actDisp}</strong></td>
-            <td class="${deltaCls}">${deltaDisp}</td>
-            <td class="muted">${esc(p.actual_status || "—")}</td>
-          </tr>`;
-        }).join("");
-
-        document.querySelector("#models-table tbody").innerHTML = (r.model_comparison || []).map((m) => `<tr>
-          <td>${esc(m.model_name)}</td>
-          <td>${fmt(m.rf_weight)}</td>
-          <td>${fmt(m.xgb_weight)}</td>
-          <td>${fmt(m.ridge_weight)}</td>
-          <td>${fmt(m.mae)}</td>
-          <td>${fmt(m.spearman)}</td>
-          <td>${fmt(m.pairwise_accuracy)}</td>
-        </tr>`).join("");
-      }
-
-      fetch("data/2026_season.json")
-        .then((res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json();
-        })
-        .then((data) => {
-          seasonData = data;
-          renderSummary(data.summary);
-          const sel = document.getElementById("round-select");
-          sel.innerHTML = data.rounds.map((r) => `<option value="${r.round}">Round ${r.round}: ${esc(r.race_name)}</option>`).join("");
-          sel.addEventListener("change", (e) => selectRound(Number(e.target.value)));
-          document.getElementById("prev-round").addEventListener("click", () => {
-            if (currentRound > 1) selectRound(currentRound - 1);
-          });
-          document.getElementById("next-round").addEventListener("click", () => {
-            if (currentRound < data.rounds.length) selectRound(currentRound + 1);
-          });
-          selectRound(1);
-        })
-        .catch((err) => {
-          document.getElementById("summary-kpis").innerHTML = `<div class="kpi-card"><div class="kpi-label">Error</div><div class="kpi-sub">Failed to load data/2026_season.json (${esc(err.message)})</div></div>`;
-        });
-    })();
-  </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ApexGrid</title>
+  <title>ApexGrid — Formula 1 Race Prediction Engine</title>
   <meta name="google-site-verification" content="2WEzL5ji2WZ_kQEl4gRggz87E8fhW7j_331cVvX6VmI" />
   <meta name="description" content="ApexGrid is an open-source Formula 1 race outcome prediction engine and Python CLI using FastF1 telemetry, OpenF1 data, a calibrated ML ensemble (Random Forest, XGBoost, Ridge), and Monte Carlo simulation.">
   <meta name="keywords" content="ApexGrid, Formula 1 race prediction, F1 ML predictor, FastF1, OpenF1, Monte Carlo F1 simulation, Python F1 CLI, Formula 1 analytics, F1 qualifying prediction">
@@ -12,7 +12,7 @@
   <link rel="canonical" href="https://dineshdhayfule.github.io/ApexGrid/">
 
   <!-- Open Graph -->
-  <meta property="og:title" content="ApexGrid">
+  <meta property="og:title" content="ApexGrid — Formula 1 Race Prediction Engine">
   <meta property="og:description" content="Forecast Formula 1 race outcomes, win probabilities, and podium chances using FastF1/OpenF1 telemetry, stage-gated ML ensembles, and 10k–25k Monte Carlo simulations.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dineshdhayfule.github.io/ApexGrid/">
@@ -22,6 +22,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="ApexGrid — Formula 1 Race Prediction Engine &amp; Python CLI">
   <meta name="twitter:description" content="Open-source F1 race &amp; qualifying prediction engine powered by FastF1 telemetry, calibrated ML ensembles, and vectorized Monte Carlo simulation.">
+
+  <link rel="stylesheet" href="assets/styles.css">
 
   <!-- Structured Data for Google Rich Results -->
   <script type="application/ld+json">
@@ -45,175 +47,6 @@
     }
   }
   </script>
-
-  <style>
-    :root {
-      --bg: #000000;
-      --surface: #141821;
-      --surface-alt: #1b202c;
-      --border: #262d3d;
-      --text: #f0f2f7;
-      --muted: #9aa3b5;
-      --red: #e10600;
-      --cyan: #00b4d8;
-      --green: #00d084;
-      --amber: #ffb800;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-    }
-    a { color: var(--cyan); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .container { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-
-    header {
-      border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, #0c1018 0%, var(--bg) 100%);
-      padding: 28px 0 56px;
-    }
-    .topnav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding-bottom: 24px;
-      margin-bottom: 28px;
-      border-bottom: 1px solid var(--border);
-    }
-    .topnav .brand {
-      font-weight: 800;
-      font-size: 1.05rem;
-      color: var(--text);
-      letter-spacing: -0.01em;
-    }
-    .topnav .brand span { color: var(--red); }
-    .nav-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.92rem; }
-    .nav-links a { color: var(--muted); font-weight: 500; }
-    .nav-links a:hover, .nav-links a.active { color: var(--cyan); text-decoration: none; }
-    .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-    .badge {
-      display: inline-block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-    }
-    .badge.accent { border-color: var(--red); color: #ff6b66; }
-    .badge.cyan { border-color: #0b5c70; color: var(--cyan); }
-    h1 {
-      font-size: clamp(2.1rem, 4.5vw, 3.2rem);
-      line-height: 1.15;
-      letter-spacing: -0.02em;
-      margin-bottom: 16px;
-    }
-    h1 span { color: var(--red); }
-    .lead {
-      font-size: 1.15rem;
-      color: var(--muted);
-      max-width: 760px;
-      margin-bottom: 28px;
-    }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; }
-    .btn {
-      display: inline-block;
-      padding: 12px 22px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.95rem;
-      transition: opacity 0.15s ease;
-    }
-    .btn:hover { opacity: 0.9; text-decoration: none; }
-    .btn-primary { background: var(--red); color: #fff; }
-    .btn-secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
-
-    main { padding: 48px 0 72px; }
-    section { margin-bottom: 56px; }
-    h2 {
-      font-size: 1.65rem;
-      margin-bottom: 18px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    h3 { font-size: 1.1rem; margin-bottom: 8px; color: var(--text); }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 18px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 22px;
-    }
-    .card p { color: var(--muted); font-size: 0.95rem; }
-    .card .tag {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--cyan);
-      margin-bottom: 8px;
-    }
-
-    pre {
-      background: #07090d;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px 20px;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.9rem;
-      color: #dbe4f0;
-      margin: 14px 0;
-    }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.9em;
-      color: var(--cyan);
-    }
-    pre code { color: inherit; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      font-size: 0.94rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-    }
-    th { background: var(--surface-alt); color: var(--cyan); font-weight: 600; }
-    tr:last-child td { border-bottom: none; }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 32px 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-    .footer-flex {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 12px;
-    }
-  </style>
 </head>
 <body>
   <header>
@@ -221,7 +54,7 @@
       <nav class="topnav" aria-label="Primary">
         <a class="brand" href="index.html"><span>Apex</span>Grid</a>
         <div class="nav-links">
-          <a class="active" href="index.html">Overview</a>
+          <a class="active" href="index.html" aria-current="page">Overview</a>
           <a href="2026.html">2026 Season (23 Races)</a>
           <a href="#architecture">Architecture</a>
           <a href="#quickstart">Quickstart</a>
@@ -235,7 +68,7 @@
         <span class="badge">FastF1 + OpenF1 + Jolpica</span>
       </div>
       <h1><span>ApexGrid</span> — Formula 1 Race Prediction Engine</h1>
-      <p class="lead">
+      <p class="lead lead-cta">
         Open-source Python CLI and machine learning pipeline for Formula 1 race and qualifying forecasts.
         Ingests FastF1 and OpenF1 telemetry, builds 32 stage-gated features, calibrates a 3-way ML ensemble
         (Random Forest, XGBoost, Ridge), and runs 10,000–25,000 vectorized Monte Carlo race simulations.
@@ -252,12 +85,15 @@
   <main class="container">
     <section id="architecture">
       <h2>Prediction Architecture</h2>
-      <p style="color: var(--muted); margin-bottom: 12px;">
+      <p class="section-lead">
         Strict temporal stage gates ensure zero future-session data leakage from <code>pre_fp1</code> through <code>after_qualifying</code>.
       </p>
-      <pre><code>FastF1 / OpenF1 Telemetry ─► Stage-Gated Features (13 to 32) ─► Calibrated Ensemble (RF + XGBoost + Ridge)
+      <figure class="arch-figure">
+        <pre role="img" aria-label="Pipeline flow: FastF1 and OpenF1 telemetry feeds stage-gated features (13 to 32), into a calibrated ensemble of Random Forest, XGBoost, and Ridge, followed by vectorized Monte Carlo simulation (10k to 25k draws) producing win, podium, points probabilities and expected finish."><code>FastF1 / OpenF1 Telemetry ─► Stage-Gated Features (13 to 32) ─► Calibrated Ensemble (RF + XGBoost + Ridge)
                                                                             │
    Win%, Podium%, Points%, Expected Finish ◄─ Vectorized Monte Carlo (10k–25k draws: DNF, Safety Car, Pit Strategy)</code></pre>
+        <figcaption>End-to-end ApexGrid prediction flow with hard temporal column masking at each race weekend stage.</figcaption>
+      </figure>
     </section>
 
     <section id="capabilities">
@@ -298,10 +134,10 @@
 
     <section id="quickstart">
       <h2>Installation &amp; Quickstart</h2>
-      <p style="color: var(--muted);">Install directly from PyPI on Python 3.10 or newer:</p>
+      <p class="muted">Install directly from PyPI on Python 3.10 or newer:</p>
       <pre><code>pip install apexgrid
 apexgrid</code></pre>
-      <p style="color: var(--muted); margin-top: 12px;">Or install from source for development:</p>
+      <p class="muted mt-sm">Or install from source for development:</p>
       <pre><code>git clone https://github.com/dineshdhayfule/ApexGrid.git
 cd ApexGrid
 pip install -e ".[dev]"</code></pre>
@@ -309,40 +145,43 @@ pip install -e ".[dev]"</code></pre>
 
     <section id="cli-commands">
       <h2>CLI Commands</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Command</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>apexgrid</code></td>
-            <td>Launch the interactive Motorsport Intelligence terminal menu.</td>
-          </tr>
-          <tr>
-            <td><code>apexgrid predict -t monza -y 2026 -s after_qualifying</code></td>
-            <td>Run full ML + Monte Carlo race prediction for a Grand Prix stage.</td>
-          </tr>
-          <tr>
-            <td><code>apexgrid predict-quali -t bahrain -y 2026 -s after_fp3</code></td>
-            <td>Forecast qualifying order and pole position probabilities.</td>
-          </tr>
-          <tr>
-            <td><code>apexgrid evaluate -t bahrain -y 2026</code></td>
-            <td>Run chronological walk-forward cross-validation benchmarks.</td>
-          </tr>
-          <tr>
-            <td><code>apexgrid validate -t bahrain -y 2026</code></td>
-            <td>Audit training and target datasets for temporal data leakage.</td>
-          </tr>
-          <tr>
-            <td><code>apexgrid history driver alonso</code></td>
-            <td>Query historical F1 career, H2H, circuit, and era analytics (1950–Present).</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">ApexGrid CLI commands and descriptions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Command</th>
+              <th scope="col">Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>apexgrid</code></td>
+              <td>Launch the interactive Motorsport Intelligence terminal menu.</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid predict -t monza -y 2026 -s after_qualifying</code></td>
+              <td>Run full ML + Monte Carlo race prediction for a Grand Prix stage.</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid predict-quali -t bahrain -y 2026 -s after_fp3</code></td>
+              <td>Forecast qualifying order and pole position probabilities.</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid evaluate -t bahrain -y 2026</code></td>
+              <td>Run chronological walk-forward cross-validation benchmarks.</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid validate -t bahrain -y 2026</code></td>
+              <td>Audit training and target datasets for temporal data leakage.</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid history driver alonso</code></td>
+              <td>Query historical F1 career, H2H, circuit, and era analytics (1950–Present).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section id="author">
@@ -350,7 +189,7 @@ pip install -e ".[dev]"</code></pre>
       <div class="card">
         <span class="tag">Creator &amp; Maintainer</span>
         <h3>Dinesh Dhayfule</h3>
-        <p style="margin-bottom: 12px;">
+        <p class="mb-sm">
           Built and maintained by <strong>Dinesh Dhayfule</strong> under the MIT License.
         </p>
         <p>
@@ -366,6 +205,7 @@ pip install -e ".[dev]"</code></pre>
     <div class="container footer-flex">
       <span>ApexGrid by Dinesh Dhayfule — MIT Licensed Open-Source Formula 1 Prediction Engine</span>
       <span>
+        <a href="2026.html">2026 Season</a> ·
         <a href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">GitHub</a> ·
         <a href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI</a> ·
         <a href="https://github.com/dineshdhayfule/ApexGrid/issues" rel="noopener">Issues</a>
