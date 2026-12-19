@@ -30,6 +30,7 @@
   let activeFilter = "all";
   let sortKey = "predicted_pos";
   let sortDir = "asc";
+  let trackedDriver = null;
 
   const byId = (id) => document.getElementById(id);
   const esc = (s) =>
@@ -40,11 +41,20 @@
       '"': "&quot;",
       "'": "&#39;",
     }[c]));
-  const fmt = (v, suffix = "") => (v === null || v === undefined ? "—" : esc(`${v}${suffix}`));
+  const fmt = (v, suffix = "") => {
+    if (v === null || v === undefined) return "—";
+    if (typeof v === "number" && !Number.isFinite(v)) return "—";
+    return esc(`${v}${suffix}`);
+  };
   const clampPct = (v) => {
     const n = Number(v);
     if (!Number.isFinite(n)) return 0;
     return Math.max(0, Math.min(100, n));
+  };
+  const isClassifiedStatus = (status) => {
+    const s = String(status || "").toLowerCase().trim();
+    if (!s) return true;
+    return s === "finished" || s === "lapped" || s.startsWith("+") || s.includes("lap");
   };
 
   const els = {
@@ -52,6 +62,10 @@
     errorBanner: byId("error-banner"),
     errorText: byId("error-text"),
     retryBtn: byId("retry-btn"),
+    chartsSection: byId("charts-section"),
+    maeChart: byId("mae-chart"),
+    baselineChart: byId("baseline-chart"),
+    baselineDelta: byId("baseline-delta"),
     shell: byId("pitwall-shell"),
     railList: byId("rail-list"),
     filterStatus: byId("filter-status"),
@@ -65,10 +79,19 @@
     driversBody: document.querySelector("#drivers-table tbody"),
     strategyNote: byId("strategy-note"),
     modelsBody: document.querySelector("#models-table tbody"),
+    trackerSection: byId("driver-tracker-section"),
+    driverSelect: byId("driver-select"),
+    driverStats: byId("driver-stats"),
+    trackerBody: document.querySelector("#driver-tracker-table tbody"),
   };
 
-  function driverMarkup(abbr, team) {
-    return `<span class="drv-cell"><span class="team-bar" style="background:${teamColor(team)}" aria-hidden="true"></span><span>${esc(abbr)}</span></span>`;
+  function driverMarkup(abbr, team, interactive) {
+    const bar = `<span class="team-bar" style="background:${teamColor(team)}" aria-hidden="true"></span>`;
+    if (interactive) {
+      const cls = abbr === trackedDriver ? "drv-btn tracked" : "drv-btn";
+      return `<button type="button" class="${cls}" data-driver="${esc(abbr)}" aria-label="Track ${esc(abbr)} across 2026 season">${bar}<span>${esc(abbr)}</span></button>`;
+    }
+    return `<span class="drv-cell">${bar}<span>${esc(abbr)}</span></span>`;
   }
 
   function outcomeTag(r) {
@@ -83,6 +106,7 @@
     }
     if (els.errorBanner) els.errorBanner.classList.remove("hidden");
     if (els.shell) els.shell.classList.add("hidden");
+    if (els.chartsSection) els.chartsSection.classList.add("hidden");
     if (els.summaryKpis) {
       els.summaryKpis.innerHTML =
         '<div class="tel-cell"><div class="tel-label">Status</div><div class="tel-val">ERR</div><div class="tel-sub">RETRY ABOVE</div></div>';
@@ -92,6 +116,7 @@
   function clearErrorState() {
     if (els.errorBanner) els.errorBanner.classList.add("hidden");
     if (els.shell) els.shell.classList.remove("hidden");
+    if (els.chartsSection) els.chartsSection.classList.remove("hidden");
   }
 
   function renderSummary(s) {
@@ -114,6 +139,147 @@
           `<div class="tel-cell${cls ? " " + cls : ""}"><div class="tel-label">${esc(lbl)}</div><div class="tel-val">${val}</div><div class="tel-sub">${sub}</div></div>`
       )
       .join("");
+  }
+
+  function renderMaeChart(rounds) {
+    if (!els.maeChart || !Array.isArray(rounds) || !rounds.length) return;
+    const W = 640;
+    const H = 180;
+    const padL = 34;
+    const padR = 10;
+    const padT = 16;
+    const padB = 28;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const vals = rounds.map((r) => (r.evaluation && Number.isFinite(Number(r.evaluation.mae_expected)) ? Number(r.evaluation.mae_expected) : 0));
+    const maxVal = Math.max(4.5, Math.ceil(Math.max(...vals, 1) * 1.12));
+    const step = plotW / rounds.length;
+    const barW = Math.max(6, step - 6);
+
+    const gridLines = [0, 1, 2, 3, 4].map((v) => {
+      if (v > maxVal) return "";
+      const y = (padT + plotH - (v / maxVal) * plotH).toFixed(1);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1c1c1c" stroke-width="1" />
+        <text x="${padL - 6}" y="${Number(y) + 3}" text-anchor="end" fill="#5c5c5c" font-family="ui-monospace,monospace" font-size="9">${v}</text>`;
+    }).join("");
+
+    const bars = rounds.map((r, idx) => {
+      const mae = r.evaluation && Number.isFinite(Number(r.evaluation.mae_expected)) ? Number(r.evaluation.mae_expected) : null;
+      const val = mae !== null ? mae : 0;
+      const h = Math.max(2, (val / maxVal) * plotH);
+      const x = padL + idx * step + (step - barW) / 2;
+      const y = padT + plotH - h;
+      const fill = mae === null ? "#2b2b2b" : mae <= 2.5 ? "#00d4ff" : mae <= 3.3 ? "#ffb800" : "#e10600";
+      const rd = String(r.round).padStart(2, "0");
+      const label = `R${rd} ${r.race_name}: MAE ${mae !== null ? mae.toFixed(2) : "N/A"}`;
+      return `<g class="mae-bar-group${idx === currentIdx ? " active-round" : ""}" data-idx="${idx}" tabindex="0" role="button" aria-label="${esc(label)}">
+        <title>${esc(label)}</title>
+        <rect class="mae-bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" />
+        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#8a8a8a" font-family="ui-monospace,monospace" font-size="8.5">${rd}</text>
+      </g>`;
+    }).join("");
+
+    els.maeChart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="false">${gridLines}${bars}</svg>`;
+
+    const activateBar = (g) => {
+      if (!g || g.dataset.idx === undefined) return;
+      selectRoundByIndex(Number(g.dataset.idx), true);
+      if (els.shell) els.shell.scrollIntoView({ behavior: "smooth" });
+    };
+    els.maeChart.addEventListener("click", (e) => {
+      activateBar(e.target.closest("g.mae-bar-group[data-idx]"));
+    });
+    els.maeChart.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const g = e.target.closest("g.mae-bar-group[data-idx]");
+      if (!g) return;
+      e.preventDefault();
+      activateBar(g);
+    });
+  }
+
+  function updateMaeChartSelection(activeIdx) {
+    if (!els.maeChart) return;
+    els.maeChart.querySelectorAll("g.mae-bar-group[data-idx]").forEach((g) => {
+      g.classList.toggle("active-round", Number(g.dataset.idx) === activeIdx);
+    });
+  }
+
+  function renderBaselineChart(rounds, summary) {
+    if (!els.baselineChart || !Array.isArray(rounds) || !rounds.length) return;
+
+    let gridErrSum = 0;
+    let gridErrCnt = 0;
+    let predPosErrSum = 0;
+    let predPosErrCnt = 0;
+    const wfBuckets = { rf: [], xgb: [], ridge: [] };
+
+    rounds.forEach((r) => {
+      if (r.evaluation && Number.isFinite(Number(r.evaluation.mae_predicted))) {
+        predPosErrSum += Number(r.evaluation.mae_predicted);
+        predPosErrCnt += 1;
+      }
+      (Array.isArray(r.predictions) ? r.predictions : []).forEach((p) => {
+        const g = Number(p.grid_pos);
+        const a = Number(p.actual_pos);
+        if (p.grid_pos !== null && p.actual_pos !== null && Number.isFinite(g) && Number.isFinite(a) && isClassifiedStatus(p.actual_status)) {
+          gridErrSum += Math.abs(g - a);
+          gridErrCnt += 1;
+        }
+      });
+      (Array.isArray(r.model_comparison) ? r.model_comparison : []).forEach((m) => {
+        const val = Number(m.mae);
+        if (!Number.isFinite(val)) return;
+        const name = String(m.model_name || "");
+        if (name === "100% RF") wfBuckets.rf.push(val);
+        else if (name === "100% XGB") wfBuckets.xgb.push(val);
+        else if (name === "100% Ridge") wfBuckets.ridge.push(val);
+      });
+    });
+
+    const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+    const gridMae = gridErrCnt ? gridErrSum / gridErrCnt : null;
+    const ensExpMae = summary && Number.isFinite(Number(summary.avg_mae_expected)) ? Number(summary.avg_mae_expected) : null;
+    const ensPredMae = predPosErrCnt ? predPosErrSum / predPosErrCnt : null;
+
+    const items = [
+      { label: "Grid-Only Baseline", val: gridMae, color: "#5c5c5c" },
+      { label: "ApexGrid (Pred Pos)", val: ensPredMae, color: "#ffb800" },
+      { label: "ApexGrid (Exp Finish)", val: ensExpMae, color: "#00d4ff" },
+      { label: "WF 100% RF", val: avg(wfBuckets.rf), color: "#8a8a8a" },
+      { label: "WF 100% XGB", val: avg(wfBuckets.xgb), color: "#8a8a8a" },
+      { label: "WF 100% Ridge", val: avg(wfBuckets.ridge), color: "#00e676" },
+    ].filter((x) => x.val !== null && Number.isFinite(x.val));
+
+    if (els.baselineDelta && gridMae !== null && ensExpMae !== null) {
+      const diff = gridMae - ensExpMae;
+      els.baselineDelta.textContent =
+        diff >= 0
+          ? `Ensemble ${diff.toFixed(2)} MAE better than grid-only`
+          : `Grid-only ${Math.abs(diff).toFixed(2)} MAE lower on classified set`;
+    }
+
+    const W = 540;
+    const rowH = 26;
+    const padT = 8;
+    const labelW = 165;
+    const valW = 54;
+    const H = padT * 2 + items.length * rowH;
+    const trackW = W - labelW - valW - 10;
+    const maxVal = Math.max(3.5, Math.max(...items.map((x) => x.val), 1) * 1.12);
+
+    const rowsSvg = items.map((it, i) => {
+      const y = padT + i * rowH;
+      const bw = Math.max(4, (it.val / maxVal) * trackW);
+      return `<g>
+        <text x="${labelW - 8}" y="${y + 16}" text-anchor="end" fill="#f2f2f2" font-family="ui-monospace,monospace" font-size="10.5">${esc(it.label)}</text>
+        <rect x="${labelW}" y="${y + 6}" width="${trackW}" height="12" fill="#141414" />
+        <rect x="${labelW}" y="${y + 6}" width="${bw.toFixed(1)}" height="12" fill="${it.color}" />
+        <text x="${labelW + trackW + 8}" y="${y + 16}" fill="#f2f2f2" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">${it.val.toFixed(2)}</text>
+      </g>`;
+    }).join("");
+
+    els.baselineChart.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${rowsSvg}</svg>`;
   }
 
   function matchesFilter(r, filterKey) {
@@ -252,7 +418,7 @@
 
         return `<tr${isPodRow ? ' class="pos-podium"' : ""}>
           <td class="num pos-cell">P${fmt(p.predicted_pos)}</td>
-          <td>${driverMarkup(p.abbr, p.team)}</td>
+          <td>${driverMarkup(p.abbr, p.team, true)}</td>
           <td class="muted">${esc(p.team)}</td>
           <td class="num">${gridDisp}</td>
           <td class="num">${fmt(p.expected_finish)}</td>
@@ -282,6 +448,105 @@
     updateSortHeaders();
   }
 
+  function initDriverTracker(rounds) {
+    if (!els.driverSelect) return;
+    const driverTeams = new Map();
+    rounds.forEach((r) => {
+      (Array.isArray(r.predictions) ? r.predictions : []).forEach((p) => {
+        if (p.abbr && !driverTeams.has(p.abbr)) {
+          driverTeams.set(p.abbr, p.team || "Unknown");
+        }
+      });
+    });
+    const list = Array.from(driverTeams.keys()).sort();
+    els.driverSelect.innerHTML = list
+      .map((abbr) => `<option value="${esc(abbr)}">${esc(abbr)} — ${esc(driverTeams.get(abbr))}</option>`)
+      .join("");
+    if (list.length && !trackedDriver) {
+      trackedDriver = list.includes("VER") ? "VER" : list[0];
+    }
+    renderDriverTracker(trackedDriver);
+  }
+
+  function renderDriverTracker(abbr, scrollToPanel) {
+    if (!seasonData || !abbr) return;
+    trackedDriver = abbr;
+    if (els.driverSelect) els.driverSelect.value = abbr;
+
+    const rows = [];
+    let grids = [];
+    let preds = [];
+    let acts = [];
+    let wins = 0;
+    let pods = 0;
+    let dnfs = 0;
+    let totalPts = 0;
+    let latestTeam = "Unknown";
+
+    seasonData.rounds.forEach((r, idx) => {
+      const p = (Array.isArray(r.predictions) ? r.predictions : []).find((x) => x.abbr === abbr);
+      if (!p) return;
+      latestTeam = p.team || latestTeam;
+      if (p.grid_pos !== null && Number.isFinite(Number(p.grid_pos))) grids.push(Number(p.grid_pos));
+      if (p.predicted_pos !== null && Number.isFinite(Number(p.predicted_pos))) preds.push(Number(p.predicted_pos));
+      if (p.actual_pos !== null && Number.isFinite(Number(p.actual_pos))) {
+        const ap = Number(p.actual_pos);
+        acts.push(ap);
+        if (ap === 1 && isClassifiedStatus(p.actual_status)) wins += 1;
+        if (ap <= 3 && isClassifiedStatus(p.actual_status)) pods += 1;
+      }
+      if (!isClassifiedStatus(p.actual_status)) dnfs += 1;
+      if (p.actual_points !== null && Number.isFinite(Number(p.actual_points))) totalPts += Number(p.actual_points);
+      rows.push({ idx, r, p });
+    });
+
+    const avgStr = (arr) => (arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : "—");
+    if (els.driverStats) {
+      els.driverStats.innerHTML = [
+        `<span class="meta-chip">${driverMarkup(abbr, latestTeam, false)} <span class="muted">${esc(latestTeam)}</span></span>`,
+        `<span class="meta-chip">AVG GRID <strong>${avgStr(grids)}</strong></span>`,
+        `<span class="meta-chip">AVG PRED <strong>${avgStr(preds)}</strong></span>`,
+        `<span class="meta-chip">AVG ACT <strong>${avgStr(acts)}</strong></span>`,
+        `<span class="meta-chip hit">WINS <strong>${wins}</strong> · POD <strong>${pods}</strong></span>`,
+        `<span class="meta-chip ${dnfs > 0 ? "miss" : ""}">DNF/DNS <strong>${dnfs}</strong></span>`,
+        `<span class="meta-chip">PTS <strong>${totalPts.toFixed(0)}</strong></span>`,
+      ].join("");
+    }
+
+    if (els.trackerBody) {
+      els.trackerBody.innerHTML = rows
+        .map(({ idx, r, p }) => {
+          const gridDisp = p.is_pit_lane_start ? "PL" : fmt(p.grid_pos);
+          const delta = computeDelta(p);
+          const deltaDisp = delta === null ? "—" : delta > 0 ? `+${delta}` : String(delta);
+          const deltaCls = delta === null ? "zero" : delta > 0 ? "pos" : delta < 0 ? "neg" : "zero";
+          const actDisp = p.actual_pos !== null && p.actual_pos !== undefined ? `P${fmt(p.actual_pos)}` : "—";
+          return `<tr class="tracker-row" data-idx="${idx}" tabindex="0" role="button" aria-label="Jump to Round ${esc(r.round)} ${esc(r.race_name)}">
+            <td class="num">R${String(r.round).padStart(2, "0")}</td>
+            <td><strong>${esc(r.race_name)}</strong></td>
+            <td class="num">${gridDisp}</td>
+            <td class="num">P${fmt(p.predicted_pos)}</td>
+            <td class="num">${fmt(p.expected_finish)}</td>
+            <td class="num"><strong>${actDisp}</strong></td>
+            <td class="num"><span class="delta-badge ${deltaCls}">${esc(deltaDisp)}</span></td>
+            <td class="num">${fmt(p.actual_points)}</td>
+            <td class="muted">${esc(p.actual_status || "—")}</td>
+          </tr>`;
+        })
+        .join("");
+    }
+
+    if (els.driversBody) {
+      els.driversBody.querySelectorAll(".drv-btn[data-driver]").forEach((btn) => {
+        btn.classList.toggle("tracked", btn.dataset.driver === abbr);
+      });
+    }
+
+    if (scrollToPanel && els.trackerSection) {
+      els.trackerSection.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
   function selectRoundByIndex(idx, updateHash) {
     if (!seasonData || !Array.isArray(seasonData.rounds) || seasonData.rounds.length === 0) return;
     const clampedIdx = Math.max(0, Math.min(idx, seasonData.rounds.length - 1));
@@ -301,6 +566,7 @@
     }
 
     updateRailSelection(currentIdx);
+    updateMaeChartSelection(currentIdx);
 
     if (updateHash && window.history && typeof window.history.replaceState === "function") {
       window.history.replaceState(null, "", `#round=${encodeURIComponent(r.round)}`);
@@ -333,7 +599,7 @@
               .map((p, i) => {
                 const badge = actSet.has(p.abbr) ? '<span class="tag-pill hit">IN TOP 3</span>' : "";
                 return `<div class="podium-row">
-                  <span><span class="muted">P${i + 1}</span> ${driverMarkup(p.abbr, p.team)}</span>
+                  <span><span class="muted">P${i + 1}</span> ${driverMarkup(p.abbr, p.team, false)}</span>
                   <span>${badge} <span class="muted">W ${fmt(p.win_prob, "%")}</span></span>
                 </div>`;
               })
@@ -347,7 +613,7 @@
               .map((p) => {
                 const badge = predSet.has(p.abbr) ? '<span class="tag-pill hit">MATCH</span>' : "";
                 return `<div class="podium-row">
-                  <span><span class="muted">P${esc(p.actual_pos)}</span> ${driverMarkup(p.abbr, p.team)}</span>
+                  <span><span class="muted">P${esc(p.actual_pos)}</span> ${driverMarkup(p.abbr, p.team, false)}</span>
                   <span>${badge} <span class="muted">PRD P${fmt(p.predicted_pos)}</span></span>
                 </div>`;
               })
@@ -420,6 +686,34 @@
       btn.addEventListener("click", () => applyFilter(btn.dataset.filter || "all"));
     });
 
+    if (els.driversBody) {
+      els.driversBody.addEventListener("click", (e) => {
+        const btn = e.target.closest(".drv-btn[data-driver]");
+        if (!btn) return;
+        renderDriverTracker(btn.dataset.driver, true);
+      });
+    }
+
+    if (els.driverSelect) {
+      els.driverSelect.addEventListener("change", (e) => renderDriverTracker(e.target.value, false));
+    }
+
+    if (els.trackerBody) {
+      const jump = (row) => {
+        if (!row || row.dataset.idx === undefined) return;
+        selectRoundByIndex(Number(row.dataset.idx), true);
+        if (els.shell) els.shell.scrollIntoView({ behavior: "smooth" });
+      };
+      els.trackerBody.addEventListener("click", (e) => jump(e.target.closest("tr.tracker-row[data-idx]")));
+      els.trackerBody.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const row = e.target.closest("tr.tracker-row[data-idx]");
+        if (!row) return;
+        e.preventDefault();
+        jump(row);
+      });
+    }
+
     if (els.driversTable) {
       els.driversTable.querySelectorAll("th[data-sort] .sort-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -455,6 +749,8 @@
         }
         seasonData = data;
         renderSummary(data.summary);
+        renderMaeChart(data.rounds);
+        renderBaselineChart(data.rounds, data.summary);
         renderRailOnce(data.rounds);
         applyFilter(activeFilter);
         if (els.roundSelect) {
@@ -463,6 +759,7 @@
             .join("");
         }
         bindControls();
+        initDriverTracker(data.rounds);
         selectRoundByIndex(resolveInitialIndex(data.rounds), false);
       })
       .catch((err) => {

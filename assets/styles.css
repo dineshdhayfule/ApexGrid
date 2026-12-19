@@ -1071,3 +1071,78 @@ footer {
     z-index: 3;
   }
 }
+
+/* Inline SVG Telemetry Charts */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.chart-panel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.svg-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mae-bar-group {
+  cursor: pointer;
+}
+
+.mae-bar-group:hover .mae-bar,
+.mae-bar-group:focus-visible .mae-bar {
+  opacity: 1;
+  stroke: #ffffff;
+  stroke-width: 1;
+}
+
+.mae-bar-group.active-round .mae-bar {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.mae-bar {
+  opacity: 0.85;
+  transition: opacity 0.12s ease;
+}
+
+/* Interactive Driver Button inside Timing Tower */
+.drv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  padding: 2px 4px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: inherit;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.drv-btn:hover {
+  color: var(--cyan);
+}
+
+.drv-btn.tracked {
+  color: var(--cyan);
+}
+
+#driver-tracker-table tr.tracker-row {
+  cursor: pointer;
+}

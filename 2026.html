@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2026 Timing Tower — ApexGrid F1 Predictions &amp; Telemetry</title>
+  <title>ApexGrid 2026</title>
   <meta name="description" content="2026 Formula 1 pit-wall timing tower: 23-round post-race evaluation, constructor-tagged driver forecasts, P10–P90 outcome ranges, and walk-forward CV benchmarks.">
   <meta name="author" content="Dinesh Dhayfule">
   <meta name="robots" content="index, follow">
@@ -19,9 +19,9 @@
   <meta name="twitter:title" content="2026 Timing Tower — ApexGrid F1 Predictions &amp; Telemetry">
   <meta name="twitter:description" content="23/23 evaluated 2026 F1 rounds. Interactive pit-wall timing tower powered by ApexGrid.">
 
-  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/styles.css?v=2">
   <link rel="preload" href="data/2026_season.json" as="fetch" crossorigin>
-  <script src="assets/2026.js" defer></script>
+  <script src="assets/2026.js?v=2" defer></script>
 </head>
 <body>
   <header>
@@ -58,6 +58,23 @@
   </div>
 
   <main class="container">
+    <section id="charts-section" class="charts-grid" aria-label="2026 season telemetry charts">
+      <div class="chart-panel">
+        <div class="sector-head">
+          <h2><span class="sector-code">C1</span>MAE by Round (R01–R23)</h2>
+          <span class="sector-meta">Click bar to jump // Cyan ≤ 2.5 · Amber ≤ 3.3 · Red &gt; 3.3</span>
+        </div>
+        <div id="mae-chart" class="svg-wrap" role="img" aria-label="Bar chart of classified MAE for each 2026 Grand Prix round"></div>
+      </div>
+      <div class="chart-panel">
+        <div class="sector-head">
+          <h2><span class="sector-code">C2</span>Model vs. Grid-Only Baseline</h2>
+          <span id="baseline-delta" class="sector-meta">Computing…</span>
+        </div>
+        <div id="baseline-chart" class="svg-wrap" role="img" aria-label="Horizontal bar chart comparing naive starting grid baseline MAE against ML models"></div>
+      </div>
+    </section>
+
     <div id="pitwall-shell" class="pitwall-layout">
       <aside class="timing-rail" aria-label="2026 round timing rail">
         <div class="rail-header">
@@ -142,6 +159,37 @@
             </thead>
             <tbody></tbody>
           </table>
+        </div>
+
+        <div id="driver-tracker-section" style="margin-top: 26px;">
+          <div class="sector-head">
+            <h2><span class="sector-code">DT</span>Driver Season Tracker (R01–R23)</h2>
+            <span class="sector-meta">Click any driver code above or select below</span>
+          </div>
+          <div class="tower-controls">
+            <label class="control-label" for="driver-select">Driver:</label>
+            <select id="driver-select"></select>
+          </div>
+          <div id="driver-stats" class="race-meta" aria-live="polite"></div>
+          <div class="table-wrap">
+            <table id="driver-tracker-table" class="data-table">
+              <caption class="sr-only">Selected driver round-by-round 2026 progression</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="num">Rd</th>
+                  <th scope="col">Grand Prix</th>
+                  <th scope="col" class="num">Grid</th>
+                  <th scope="col" class="num">Pred</th>
+                  <th scope="col" class="num">Exp</th>
+                  <th scope="col" class="num">Act</th>
+                  <th scope="col" class="num">Δ</th>
+                  <th scope="col" class="num">Pts</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>
