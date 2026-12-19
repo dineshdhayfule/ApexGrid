@@ -3,36 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ApexGrid — Formula 1 Race Prediction Engine</title>
+  <title>ApexGrid — Formula 1 Pit-Wall Prediction Engine</title>
   <meta name="google-site-verification" content="2WEzL5ji2WZ_kQEl4gRggz87E8fhW7j_331cVvX6VmI" />
-  <meta name="description" content="ApexGrid is an open-source Formula 1 race outcome prediction engine and Python CLI using FastF1 telemetry, OpenF1 data, a calibrated ML ensemble (Random Forest, XGBoost, Ridge), and Monte Carlo simulation.">
-  <meta name="keywords" content="ApexGrid, Formula 1 race prediction, F1 ML predictor, FastF1, OpenF1, Monte Carlo F1 simulation, Python F1 CLI, Formula 1 analytics, F1 qualifying prediction">
+  <meta name="description" content="Open-source Formula 1 race outcome prediction engine and Python CLI using FastF1 telemetry, OpenF1 data, RF/XGBoost/Ridge ensembles, and 10,000-draw Monte Carlo simulation.">
+  <meta name="keywords" content="ApexGrid, Formula 1 race prediction, F1 ML predictor, FastF1, OpenF1, Monte Carlo F1 simulation, Python F1 CLI">
   <meta name="author" content="Dinesh Dhayfule">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://dineshdhayfule.github.io/ApexGrid/">
 
-  <!-- Open Graph -->
-  <meta property="og:title" content="ApexGrid — Formula 1 Race Prediction Engine">
-  <meta property="og:description" content="Forecast Formula 1 race outcomes, win probabilities, and podium chances using FastF1/OpenF1 telemetry, stage-gated ML ensembles, and 10k–25k Monte Carlo simulations.">
+  <meta property="og:title" content="ApexGrid — Formula 1 Pit-Wall Prediction Engine">
+  <meta property="og:description" content="23/23 evaluated 2026 F1 rounds, 14/23 exact winners, 2.76 classified MAE. Stage-gated ML ensemble + Monte Carlo race simulator.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dineshdhayfule.github.io/ApexGrid/">
   <meta property="og:site_name" content="ApexGrid">
 
-  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ApexGrid — Formula 1 Race Prediction Engine &amp; Python CLI">
-  <meta name="twitter:description" content="Open-source F1 race &amp; qualifying prediction engine powered by FastF1 telemetry, calibrated ML ensembles, and vectorized Monte Carlo simulation.">
+  <meta name="twitter:title" content="ApexGrid — Formula 1 Pit-Wall Prediction Engine">
+  <meta name="twitter:description" content="23/23 evaluated 2026 F1 rounds, 14/23 exact winners, 2.76 classified MAE. Open-source Python CLI.">
 
   <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/index.js" defer></script>
 
-  <!-- Structured Data for Google Rich Results -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "ApexGrid",
     "alternateName": "ApexGrid F1 Race Prediction Engine",
-    "description": "Python CLI and machine learning engine for Formula 1 race and qualifying predictions using FastF1 telemetry, OpenF1 data, a calibrated 3-way ML ensemble (Random Forest, XGBoost, Ridge), and Monte Carlo simulation.",
+    "description": "Python CLI and ML engine for Formula 1 race and qualifying predictions using FastF1/OpenF1 telemetry, RF/XGBoost/Ridge ensemble, and Monte Carlo simulation.",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Windows, macOS, Linux",
     "softwareVersion": "1.6.0",
@@ -41,10 +39,7 @@
     "url": "https://dineshdhayfule.github.io/ApexGrid/",
     "codeRepository": "https://github.com/dineshdhayfule/ApexGrid",
     "downloadUrl": "https://pypi.org/project/apexgrid/",
-    "author": {
-      "@type": "Person",
-      "name": "Dinesh Dhayfule"
-    }
+    "author": { "@type": "Person", "name": "Dinesh Dhayfule" }
   }
   </script>
 </head>
@@ -52,160 +47,239 @@
   <header>
     <div class="container">
       <nav class="topnav" aria-label="Primary">
-        <a class="brand" href="index.html"><span>Apex</span>Grid</a>
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span>APEX</span>GRID</a>
         <div class="nav-links">
-          <a class="active" href="index.html" aria-current="page">Overview</a>
-          <a href="2026.html">2026 Season (23 Races)</a>
-          <a href="#architecture">Architecture</a>
-          <a href="#quickstart">Quickstart</a>
+          <a class="active" href="index.html" aria-current="page">Spec Sheet</a>
+          <a href="2026.html">2026 Timing Tower</a>
+          <a href="#pipeline">Pipeline</a>
+          <a href="#cli">CLI Ref</a>
           <a href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">GitHub</a>
           <a href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI</a>
         </div>
       </nav>
-      <div class="badge-row">
-        <span class="badge accent">v1.6.0 • MIT License</span>
-        <span class="badge cyan">Python 3.10 – 3.13</span>
-        <span class="badge">FastF1 + OpenF1 + Jolpica</span>
-      </div>
-      <h1><span>ApexGrid</span> — Formula 1 Race Prediction Engine</h1>
-      <p class="lead lead-cta">
-        Open-source Python CLI and machine learning pipeline for Formula 1 race and qualifying forecasts.
-        Ingests FastF1 and OpenF1 telemetry, builds 32 stage-gated features, calibrates a 3-way ML ensemble
-        (Random Forest, XGBoost, Ridge), and runs 10,000–25,000 vectorized Monte Carlo race simulations.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="2026.html">2026 Season Results (23 Races)</a>
-        <a class="btn btn-secondary" href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">View on GitHub</a>
-        <a class="btn btn-secondary" href="https://pypi.org/project/apexgrid/" rel="noopener">Install from PyPI</a>
-        <a class="btn btn-secondary" href="#quickstart">CLI Quickstart</a>
+      <div class="hero-strip">
+        <div>
+          <div class="hero-kicker">v1.6.0 // MIT // Python 3.10–3.13 // FastF1 + OpenF1 + Jolpica</div>
+          <h1><span>APEX</span>GRID // F1 TELEMETRY &amp; RACE MODEL</h1>
+          <p class="hero-sub">Stage-gated ML ensemble (RF + XGBoost + Ridge) and vectorized Monte Carlo simulator. Zero future-session leakage.</p>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="2026.html">Open 2026 Timing Tower</a>
+          <a class="btn btn-secondary" href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">GitHub</a>
+          <a class="btn btn-secondary" href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI</a>
+          <a class="btn-link" href="#cli">CLI Ref &darr;</a>
+        </div>
       </div>
     </div>
   </header>
 
+  <div class="container">
+    <div class="telemetry-strip" aria-label="2026 verified benchmark specs">
+      <div class="tel-cell accent">
+        <div class="tel-label">2026 Evaluated</div>
+        <div class="tel-val">23 / 23</div>
+        <div class="tel-sub">POST_RACE COMPLETE</div>
+      </div>
+      <div class="tel-cell accent">
+        <div class="tel-label">Exact Winners (P1)</div>
+        <div class="tel-val">14 / 23</div>
+        <div class="tel-sub">60.9% ACCURACY</div>
+      </div>
+      <div class="tel-cell cyan">
+        <div class="tel-label">Winner on Podium</div>
+        <div class="tel-val">20 / 23</div>
+        <div class="tel-sub">87.0% TOP-3 FINISH</div>
+      </div>
+      <div class="tel-cell cyan">
+        <div class="tel-label">Classified MAE</div>
+        <div class="tel-val">2.76</div>
+        <div class="tel-sub">SPEARMAN 0.8171</div>
+      </div>
+      <div class="tel-cell">
+        <div class="tel-label">Top-10 Hit Rate</div>
+        <div class="tel-val">7.61 / 10</div>
+        <div class="tel-sub">TOP-5: 3.61 / 5</div>
+      </div>
+      <div class="tel-cell">
+        <div class="tel-label">Sim Draws / Race</div>
+        <div class="tel-val">10,000</div>
+        <div class="tel-sub">25,000 PRECISION MODE</div>
+      </div>
+    </div>
+  </div>
+
   <main class="container">
-    <section id="architecture">
-      <h2>Prediction Architecture</h2>
-      <p class="section-lead">
-        Strict temporal stage gates ensure zero future-session data leakage from <code>pre_fp1</code> through <code>after_qualifying</code>.
-      </p>
-      <figure class="arch-figure">
-        <pre role="img" aria-label="Pipeline flow: FastF1 and OpenF1 telemetry feeds stage-gated features (13 to 32), into a calibrated ensemble of Random Forest, XGBoost, and Ridge, followed by vectorized Monte Carlo simulation (10k to 25k draws) producing win, podium, points probabilities and expected finish."><code>FastF1 / OpenF1 Telemetry ─► Stage-Gated Features (13 to 32) ─► Calibrated Ensemble (RF + XGBoost + Ridge)
-                                                                            │
-   Win%, Podium%, Points%, Expected Finish ◄─ Vectorized Monte Carlo (10k–25k draws: DNF, Safety Car, Pit Strategy)</code></pre>
-        <figcaption>End-to-end ApexGrid prediction flow with hard temporal column masking at each race weekend stage.</figcaption>
+    <section id="pipeline" aria-labelledby="pipeline-heading">
+      <div class="sector-head">
+        <h2 id="pipeline-heading"><span class="sector-code">S1</span>Pipeline Spec Sheet</h2>
+        <span class="sector-meta">4 Stages // Hard Temporal Cutoffs</span>
+      </div>
+      <figure>
+        <div class="spec-grid" role="img" aria-label="Four-stage pipeline: 01 Telemetry ingest via FastF1 and OpenF1, 02 Stage-gated feature builder with 13 to 32 columns, 03 Calibrated 3-way ensemble of Random Forest, XGBoost, and Ridge, and 04 Vectorized Monte Carlo simulation with 10,000 default draws.">
+          <div class="spec-cell">
+            <div class="spec-tag"><span>01</span><span>INGEST</span></div>
+            <h3>Telemetry &amp; Grids</h3>
+            <p>Loads practice laps, qualifying splits, published FIA/F1 starting grids, and historical archive data.</p>
+            <div class="spec-data">SRC: FastF1 · OpenF1 · Jolpica</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-tag"><span>02</span><span>GATE</span></div>
+            <h3>Stage-Gated Features</h3>
+            <p>Hard column masking prevents future-session leakage across all 7 weekend stage cutoffs.</p>
+            <div class="spec-data">COLS: 13–32 // pre_fp1 → post_race</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-tag"><span>03</span><span>MODEL</span></div>
+            <h3>Walk-Forward Ensemble</h3>
+            <p>Expanding-window CV ({1…r−1} → r) trains and evaluates RF, XGBoost, and Ridge out-of-fold.</p>
+            <div class="spec-data">METRICS: MAE · Spearman · Brier · RPS</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-tag red"><span>04</span><span>SIM</span></div>
+            <h3>Vectorized Monte Carlo</h3>
+            <p>Samples residual-calibrated pace variance, teammate correlation, DNF hazard, SC priors, and pit stops.</p>
+            <div class="spec-data">OUT: P5–P95 · Win% · Pod% · DNF%</div>
+          </div>
+        </div>
+        <figcaption class="fig-cap">End-to-end ApexGrid execution contract with zero cross-stage data leakage.</figcaption>
       </figure>
     </section>
 
-    <section id="capabilities">
-      <h2>Core Capabilities</h2>
-      <div class="grid">
-        <article class="card">
-          <span class="tag">Machine Learning</span>
-          <h3>3-Way Calibrated Ensemble</h3>
-          <p>Combines Random Forest, XGBoost, and Ridge Regression with expanding-window chronological walk-forward validation (<code>{1…r−1} → r</code>) and out-of-fold MAE, Spearman, Brier, and RPS scoring.</p>
-        </article>
-        <article class="card">
-          <span class="tag">Anti-Leakage</span>
-          <h3>7 Temporal Stage Cutoffs</h3>
-          <p>Supports <code>pre_fp1</code>, <code>after_fp1</code>, <code>after_fp2</code>, <code>after_fp3</code>, <code>after_sprint_qualifying</code>, <code>after_sprint_race</code>, and <code>after_qualifying</code> with hard column masking.</p>
-        </article>
-        <article class="card">
-          <span class="tag">Simulation</span>
-          <h3>Vectorized Monte Carlo</h3>
-          <p>Runs 10,000 default (or 25,000 precision) race draws with residual-calibrated pace variance, intra-team correlation, DNF hazard modeling, Safety Car disruption priors, and wet-weather scaling.</p>
-        </article>
-        <article class="card">
-          <span class="tag">Topology</span>
-          <h3>Circuit-Aware Grid Blending</h3>
-          <p>Dynamically balances starting grid vs. ML predictions by track type: street (50/50), permanent (35/65), and temporary (45/55), with provisional-grid discounting before qualifying.</p>
-        </article>
-        <article class="card">
-          <span class="tag">Analytics</span>
-          <h3>Historical F1 Intelligence (1950–2026)</h3>
-          <p>11 dedicated historical CLI modules for driver careers, teammate head-to-head, qualifying stats, race craft, circuit records, championship standings, dominance, and era comparisons.</p>
-        </article>
-        <article class="card">
-          <span class="tag">Architecture</span>
-          <h3>Stateless &amp; Service-Ready</h3>
-          <p>Immutable execution contracts, disk-backed walk-forward caching, thread-safe driver/team registries, structured JSON logging, and automated data integrity audits.</p>
-        </article>
+    <section id="weights" aria-labelledby="weights-heading">
+      <div class="sector-head">
+        <h2 id="weights-heading"><span class="sector-code">S2</span>Ensemble &amp; Blending Weights</h2>
+        <span class="sector-meta">src/apexgrid/config/model_config.json</span>
       </div>
-    </section>
-
-    <section id="quickstart">
-      <h2>Installation &amp; Quickstart</h2>
-      <p class="muted">Install directly from PyPI on Python 3.10 or newer:</p>
-      <pre><code>pip install apexgrid
-apexgrid</code></pre>
-      <p class="muted mt-sm">Or install from source for development:</p>
-      <pre><code>git clone https://github.com/dineshdhayfule/ApexGrid.git
-cd ApexGrid
-pip install -e ".[dev]"</code></pre>
-    </section>
-
-    <section id="cli-commands">
-      <h2>CLI Commands</h2>
       <div class="table-wrap">
-        <table>
-          <caption class="sr-only">ApexGrid CLI commands and descriptions</caption>
+        <table class="data-table">
+          <caption class="sr-only">Configured ensemble model weights and circuit-aware grid blending ratios</caption>
           <thead>
             <tr>
-              <th scope="col">Command</th>
-              <th scope="col">Purpose</th>
+              <th scope="col">Subsystem</th>
+              <th scope="col">Profile</th>
+              <th scope="col" class="num">RF / Grid</th>
+              <th scope="col" class="num">XGB / ML</th>
+              <th scope="col" class="num">Ridge</th>
+              <th scope="col">Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>apexgrid</code></td>
-              <td>Launch the interactive Motorsport Intelligence terminal menu.</td>
+              <td class="mono">MODEL</td>
+              <td>Promoted Ensemble</td>
+              <td class="num">0.40</td>
+              <td class="num">0.30</td>
+              <td class="num">0.30</td>
+              <td class="muted">Default pre-qualifying / practice stages</td>
             </tr>
             <tr>
-              <td><code>apexgrid predict -t monza -y 2026 -s after_qualifying</code></td>
-              <td>Run full ML + Monte Carlo race prediction for a Grand Prix stage.</td>
+              <td class="mono">MODEL</td>
+              <td>After Qualifying / Before Race</td>
+              <td class="num">0.25</td>
+              <td class="num">0.25</td>
+              <td class="num">0.50</td>
+              <td class="muted">Higher Ridge weight on locked grid</td>
             </tr>
             <tr>
-              <td><code>apexgrid predict-quali -t bahrain -y 2026 -s after_fp3</code></td>
-              <td>Forecast qualifying order and pole position probabilities.</td>
+              <td class="mono">BLEND</td>
+              <td>Permanent Circuit</td>
+              <td class="num">0.35</td>
+              <td class="num">0.65</td>
+              <td class="num">—</td>
+              <td class="muted">ML-weighted (overtaking viable)</td>
             </tr>
             <tr>
-              <td><code>apexgrid evaluate -t bahrain -y 2026</code></td>
-              <td>Run chronological walk-forward cross-validation benchmarks.</td>
+              <td class="mono">BLEND</td>
+              <td>Temporary Circuit</td>
+              <td class="num">0.45</td>
+              <td class="num">0.55</td>
+              <td class="num">—</td>
+              <td class="muted">Balanced grid / pace blend</td>
             </tr>
             <tr>
-              <td><code>apexgrid validate -t bahrain -y 2026</code></td>
-              <td>Audit training and target datasets for temporal data leakage.</td>
-            </tr>
-            <tr>
-              <td><code>apexgrid history driver alonso</code></td>
-              <td>Query historical F1 career, H2H, circuit, and era analytics (1950–Present).</td>
+              <td class="mono">BLEND</td>
+              <td>Street Circuit</td>
+              <td class="num">0.50</td>
+              <td class="num">0.50</td>
+              <td class="num">—</td>
+              <td class="muted">Track-position weighted</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section id="author">
-      <h2>Author</h2>
-      <div class="card">
-        <span class="tag">Creator &amp; Maintainer</span>
-        <h3>Dinesh Dhayfule</h3>
-        <p class="mb-sm">
-          Built and maintained by <strong>Dinesh Dhayfule</strong> under the MIT License.
-        </p>
-        <p>
-          <a href="https://github.com/dineshdhayfule" rel="noopener">GitHub (@dineshdhayfule)</a> ·
-          <a href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI (apexgrid)</a> ·
-          <a href="mailto:dineshdhayfule@gmail.com">dineshdhayfule@gmail.com</a>
-        </p>
+    <section id="cli" aria-labelledby="cli-heading">
+      <div class="sector-head">
+        <h2 id="cli-heading"><span class="sector-code">S3</span>Install &amp; CLI Reference</h2>
+        <span class="sector-meta">Python &gt;= 3.10</span>
+      </div>
+      <p id="copy-status" class="sr-only" aria-live="polite"></p>
+      <div class="two-col-spec">
+        <div>
+          <div class="control-label">PyPI Install</div>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy-target="cmd-pip" aria-label="Copy pip install command">Copy</button>
+            <pre><code id="cmd-pip">pip install apexgrid
+apexgrid</code></pre>
+          </div>
+        </div>
+        <div>
+          <div class="control-label">Source Install</div>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy-target="cmd-src" aria-label="Copy source install command">Copy</button>
+            <pre><code id="cmd-src">git clone https://github.com/dineshdhayfule/ApexGrid.git
+cd ApexGrid
+pip install -e ".[dev]"</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 16px;">
+        <table class="data-table">
+          <caption class="sr-only">ApexGrid CLI commands and flags</caption>
+          <thead>
+            <tr>
+              <th scope="col">Command</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>apexgrid</code></td>
+              <td class="muted">Interactive terminal menu (prediction + 1950–2026 history)</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid predict -t monza -y 2026 -s after_qualifying</code></td>
+              <td class="muted">Full ML + Monte Carlo race forecast</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid predict-quali -t bahrain -y 2026 -s after_fp3</code></td>
+              <td class="muted">Qualifying order &amp; pole probability forecast</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid evaluate -t bahrain -y 2026</code></td>
+              <td class="muted">Chronological walk-forward CV benchmark</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid validate -t bahrain -y 2026</code></td>
+              <td class="muted">Temporal anti-leakage audit</td>
+            </tr>
+            <tr>
+              <td><code>apexgrid history driver alonso</code></td>
+              <td class="muted">Career, teammate H2H, circuit &amp; era stats</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="container footer-flex">
-      <span>ApexGrid by Dinesh Dhayfule — MIT Licensed Open-Source Formula 1 Prediction Engine</span>
+      <span>APEXGRID // Dinesh Dhayfule // MIT License</span>
       <span>
-        <a href="2026.html">2026 Season</a> ·
+        <a href="2026.html">2026 Timing Tower</a> ·
         <a href="https://github.com/dineshdhayfule/ApexGrid" rel="noopener">GitHub</a> ·
         <a href="https://pypi.org/project/apexgrid/" rel="noopener">PyPI</a> ·
         <a href="https://github.com/dineshdhayfule/ApexGrid/issues" rel="noopener">Issues</a>
