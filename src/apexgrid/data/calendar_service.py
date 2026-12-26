@@ -9,7 +9,7 @@ relying on hardcoded 2026 calendar assumptions or silent year substitution.
 import re
 from copy import deepcopy
 from dataclasses import asdict, dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timezone as dt_timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -51,6 +51,8 @@ class CalendarEvent:
     event_format: str
     is_sprint: bool
     sessions: Dict[str, Any]
+    timezone: Optional[str] = None
+    utc_offset: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -344,19 +346,39 @@ class CalendarService:
                     date_str = str(raw_date).split(" ")[0]
 
             # Detect sessions (Session1 through Session5)
-            sessions_dict = {}
-            session_names = []
+            sessions_dict: Dict[str, str] = {}
+            session_names: List[str] = []
+            track_offset: Optional[str] = None
             for i in range(1, 6):
                 s_col = f"Session{i}"
                 if s_col in row and pd.notna(row[s_col]):
                     s_name = str(row[s_col]).strip()
                     if s_name:
                         session_names.append(s_name)
-                        s_date = row.get(f"Session{i}DateUtc")
-                        if pd.isna(s_date) or not str(s_date).strip():
-                            s_date = row.get(f"Session{i}Date")
-                        s_date = str(s_date) if pd.notna(s_date) else ""
-                        sessions_dict[s_name] = s_date
+                        s_local_raw = row.get(f"Session{i}Date")
+                        if track_offset is None and pd.notna(s_local_raw):
+                            try:
+                                local_ts = pd.Timestamp(s_local_raw)
+                                if local_ts.tzinfo is not None:
+                                    off = local_ts.strftime("%z")
+                                    if len(off) == 5:
+                                        track_offset = f"{off[:3]}:{off[3:]}"
+                            except Exception:
+                                pass
+
+                        s_utc_raw = row.get(f"Session{i}DateUtc")
+                        if pd.isna(s_utc_raw) or not str(s_utc_raw).strip():
+                            s_utc_raw = s_local_raw
+                        s_date_iso = ""
+                        if pd.notna(s_utc_raw) and str(s_utc_raw).strip():
+                            try:
+                                ts = pd.Timestamp(s_utc_raw)
+                                if ts.tzinfo is not None:
+                                    ts = ts.tz_convert(dt_timezone.utc)
+                                s_date_iso = ts.strftime("%Y-%m-%dT%H:%M:%SZ")
+                            except Exception:
+                                s_date_iso = str(s_utc_raw).strip()
+                        sessions_dict[s_name] = s_date_iso
 
             # Sprint format detection
             sprint_formats = {"sprint", "sprint_shootout", "sprint_qualifying"}
@@ -373,10 +395,12 @@ class CalendarService:
                 tracks_cfg=tracks_cfg,
             )
 
-            # Determine circuit name
+            # Determine circuit name and venue IANA timezone
             circuit_name = ""
+            venue_tz: Optional[str] = None
             if circuit_key and circuit_key in tracks_cfg:
                 circuit_name = tracks_cfg[circuit_key].get("circuit_name", "")
+                venue_tz = tracks_cfg[circuit_key].get("timezone")
             if not circuit_name:
                 circuit_name = location or country or ev_name
 
@@ -393,6 +417,8 @@ class CalendarService:
                 event_format="sprint" if is_sprint else (fmt_raw or "conventional"),
                 is_sprint=is_sprint,
                 sessions=sessions_dict,
+                timezone=venue_tz,
+                utc_offset=track_offset,
             )
             normalized_events.append(event)
 

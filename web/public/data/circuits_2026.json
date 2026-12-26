@@ -1,0 +1,1313 @@
+{
+  "season": 2026,
+  "count": 23,
+  "circuits": [
+    {
+      "round": 1,
+      "track_key": "australia",
+      "display_name": "Australian Grand Prix",
+      "circuit_name": "Albert Park Grand Prix Circuit",
+      "country": "Australia",
+      "location": "Melbourne",
+      "event_date": "2026-03-08",
+      "weekend_start_utc": "2026-03-06T01:30:00Z",
+      "weekend_end_utc": "2026-03-08T04:00:00Z",
+      "timezone": "Australia/Melbourne",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-03-06T01:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-03-06T05:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-03-07T01:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-03-07T05:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-03-08T04:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "temporary",
+        "track_length_km": 5.278,
+        "laps": 58,
+        "turns": 14,
+        "drs_zones": 4,
+        "downforce_level": "High",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 68,
+        "overtaking_ease": 0.48,
+        "first_gp_year": 1996,
+        "lap_record": {
+          "time": "1:19.813",
+          "driver": "Charles Leclerc",
+          "year": 2024
+        }
+      }
+    },
+    {
+      "round": 2,
+      "track_key": "china",
+      "display_name": "Chinese Grand Prix",
+      "circuit_name": "Shanghai International Circuit",
+      "country": "China",
+      "location": "Shanghai",
+      "event_date": "2026-03-15",
+      "weekend_start_utc": "2026-03-13T03:30:00Z",
+      "weekend_end_utc": "2026-03-15T07:00:00Z",
+      "timezone": "Asia/Shanghai",
+      "is_sprint": true,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-03-13T03:30:00Z"
+        },
+        {
+          "name": "Sprint Qualifying",
+          "slug": "sprint_qualifying",
+          "utc": "2026-03-13T07:30:00Z"
+        },
+        {
+          "name": "Sprint",
+          "slug": "sprint_race",
+          "utc": "2026-03-14T03:00:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-03-14T07:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-03-15T07:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.451,
+        "laps": 56,
+        "turns": 16,
+        "drs_zones": 2,
+        "downforce_level": "Medium",
+        "tyre_stress": "High",
+        "full_throttle_pct": 67,
+        "overtaking_ease": 0.55,
+        "first_gp_year": 2004,
+        "lap_record": {
+          "time": "1:32.238",
+          "driver": "Michael Schumacher",
+          "year": 2004
+        }
+      }
+    },
+    {
+      "round": 3,
+      "track_key": "japan",
+      "display_name": "Japanese Grand Prix",
+      "circuit_name": "Suzuka International Racing Course",
+      "country": "Japan",
+      "location": "Suzuka",
+      "event_date": "2026-03-29",
+      "weekend_start_utc": "2026-03-27T02:30:00Z",
+      "weekend_end_utc": "2026-03-29T05:00:00Z",
+      "timezone": "Asia/Tokyo",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-03-27T02:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-03-27T06:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-03-28T02:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-03-28T06:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-03-29T05:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.807,
+        "laps": 53,
+        "turns": 18,
+        "drs_zones": 1,
+        "downforce_level": "High",
+        "tyre_stress": "High",
+        "full_throttle_pct": 71,
+        "overtaking_ease": 0.34,
+        "first_gp_year": 1987,
+        "lap_record": {
+          "time": "1:30.983",
+          "driver": "Lewis Hamilton",
+          "year": 2019
+        }
+      }
+    },
+    {
+      "round": 4,
+      "track_key": "miami",
+      "display_name": "Miami Grand Prix",
+      "circuit_name": "Miami International Autodrome",
+      "country": "United States",
+      "location": "Miami Gardens",
+      "event_date": "2026-05-03",
+      "weekend_start_utc": "2026-05-01T16:00:00Z",
+      "weekend_end_utc": "2026-05-03T17:00:00Z",
+      "timezone": "America/New_York",
+      "is_sprint": true,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-05-01T16:00:00Z"
+        },
+        {
+          "name": "Sprint Qualifying",
+          "slug": "sprint_qualifying",
+          "utc": "2026-05-01T20:30:00Z"
+        },
+        {
+          "name": "Sprint",
+          "slug": "sprint_race",
+          "utc": "2026-05-02T16:00:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-05-02T20:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-05-03T17:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "temporary",
+        "track_length_km": 5.412,
+        "laps": 57,
+        "turns": 19,
+        "drs_zones": 3,
+        "downforce_level": "Medium",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 68,
+        "overtaking_ease": 0.52,
+        "first_gp_year": 2022,
+        "lap_record": {
+          "time": "1:29.708",
+          "driver": "Max Verstappen",
+          "year": 2023
+        }
+      }
+    },
+    {
+      "round": 5,
+      "track_key": "canada",
+      "display_name": "Canadian Grand Prix",
+      "circuit_name": "Circuit Gilles-Villeneuve",
+      "country": "Canada",
+      "location": "Montr\u00e9al",
+      "event_date": "2026-05-24",
+      "weekend_start_utc": "2026-05-22T16:30:00Z",
+      "weekend_end_utc": "2026-05-24T20:00:00Z",
+      "timezone": "America/Toronto",
+      "is_sprint": true,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-05-22T16:30:00Z"
+        },
+        {
+          "name": "Sprint Qualifying",
+          "slug": "sprint_qualifying",
+          "utc": "2026-05-22T20:30:00Z"
+        },
+        {
+          "name": "Sprint",
+          "slug": "sprint_race",
+          "utc": "2026-05-23T16:00:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-05-23T20:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-05-24T20:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "temporary",
+        "track_length_km": 4.361,
+        "laps": 70,
+        "turns": 14,
+        "drs_zones": 3,
+        "downforce_level": "Low",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 74,
+        "overtaking_ease": 0.6,
+        "first_gp_year": 1978,
+        "lap_record": {
+          "time": "1:13.078",
+          "driver": "Valtteri Bottas",
+          "year": 2019
+        }
+      }
+    },
+    {
+      "round": 6,
+      "track_key": "monaco",
+      "display_name": "Monaco Grand Prix",
+      "circuit_name": "Circuit de Monaco",
+      "country": "Monaco",
+      "location": "Monte Carlo",
+      "event_date": "2026-06-07",
+      "weekend_start_utc": "2026-06-05T11:30:00Z",
+      "weekend_end_utc": "2026-06-07T13:00:00Z",
+      "timezone": "Europe/Monaco",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-06-05T11:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-06-05T15:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-06-06T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-06-06T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-06-07T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "street",
+        "track_length_km": 3.337,
+        "laps": 78,
+        "turns": 19,
+        "drs_zones": 1,
+        "downforce_level": "Very High",
+        "tyre_stress": "Low",
+        "full_throttle_pct": 42,
+        "overtaking_ease": 0.08,
+        "first_gp_year": 1950,
+        "lap_record": {
+          "time": "1:12.909",
+          "driver": "Lewis Hamilton",
+          "year": 2021
+        }
+      }
+    },
+    {
+      "round": 7,
+      "track_key": "barcelona",
+      "display_name": "Barcelona-Catalunya Grand Prix",
+      "circuit_name": "Circuit de Barcelona-Catalunya",
+      "country": "Spain",
+      "location": "Barcelona",
+      "event_date": "2026-06-14",
+      "weekend_start_utc": "2026-06-12T11:30:00Z",
+      "weekend_end_utc": "2026-06-14T13:00:00Z",
+      "timezone": "Europe/Madrid",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-06-12T11:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-06-12T15:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-06-13T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-06-13T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-06-14T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 4.657,
+        "laps": 66,
+        "turns": 14,
+        "drs_zones": 2,
+        "downforce_level": "High",
+        "tyre_stress": "High",
+        "full_throttle_pct": 69,
+        "overtaking_ease": 0.42,
+        "first_gp_year": 1991,
+        "lap_record": {
+          "time": "1:16.330",
+          "driver": "Max Verstappen",
+          "year": 2023
+        }
+      }
+    },
+    {
+      "round": 8,
+      "track_key": "austria",
+      "display_name": "Austrian Grand Prix",
+      "circuit_name": "Red Bull Ring",
+      "country": "Austria",
+      "location": "Spielberg",
+      "event_date": "2026-06-28",
+      "weekend_start_utc": "2026-06-26T11:30:00Z",
+      "weekend_end_utc": "2026-06-28T13:00:00Z",
+      "timezone": "Europe/Vienna",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-06-26T11:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-06-26T15:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-06-27T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-06-27T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-06-28T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 4.318,
+        "laps": 71,
+        "turns": 10,
+        "drs_zones": 3,
+        "downforce_level": "Medium",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 77,
+        "overtaking_ease": 0.55,
+        "first_gp_year": 1970,
+        "lap_record": {
+          "time": "1:05.619",
+          "driver": "Carlos Sainz",
+          "year": 2020
+        }
+      }
+    },
+    {
+      "round": 9,
+      "track_key": "silverstone",
+      "display_name": "British Grand Prix",
+      "circuit_name": "Silverstone Circuit",
+      "country": "Great Britain",
+      "location": "Silverstone",
+      "event_date": "2026-07-05",
+      "weekend_start_utc": "2026-07-03T11:30:00Z",
+      "weekend_end_utc": "2026-07-05T14:00:00Z",
+      "timezone": "Europe/London",
+      "is_sprint": true,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-07-03T11:30:00Z"
+        },
+        {
+          "name": "Sprint Qualifying",
+          "slug": "sprint_qualifying",
+          "utc": "2026-07-03T15:30:00Z"
+        },
+        {
+          "name": "Sprint",
+          "slug": "sprint_race",
+          "utc": "2026-07-04T11:00:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-07-04T15:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-07-05T14:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.891,
+        "laps": 52,
+        "turns": 18,
+        "drs_zones": 2,
+        "downforce_level": "High",
+        "tyre_stress": "High",
+        "full_throttle_pct": 74,
+        "overtaking_ease": 0.45,
+        "first_gp_year": 1950,
+        "lap_record": {
+          "time": "1:27.097",
+          "driver": "Max Verstappen",
+          "year": 2020
+        }
+      }
+    },
+    {
+      "round": 10,
+      "track_key": "spa",
+      "display_name": "Belgian Grand Prix",
+      "circuit_name": "Circuit de Spa-Francorchamps",
+      "country": "Belgium",
+      "location": "Spa-Francorchamps",
+      "event_date": "2026-07-19",
+      "weekend_start_utc": "2026-07-17T11:30:00Z",
+      "weekend_end_utc": "2026-07-19T13:00:00Z",
+      "timezone": "Europe/Brussels",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-07-17T11:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-07-17T15:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-07-18T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-07-18T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-07-19T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 7.004,
+        "laps": 44,
+        "turns": 19,
+        "drs_zones": 2,
+        "downforce_level": "Low",
+        "tyre_stress": "High",
+        "full_throttle_pct": 75,
+        "overtaking_ease": 0.62,
+        "first_gp_year": 1950,
+        "lap_record": {
+          "time": "1:44.701",
+          "driver": "Sergio Perez",
+          "year": 2024
+        }
+      }
+    },
+    {
+      "round": 11,
+      "track_key": "hungary",
+      "display_name": "Hungarian Grand Prix",
+      "circuit_name": "Hungaroring",
+      "country": "Hungary",
+      "location": "Budapest",
+      "event_date": "2026-07-26",
+      "weekend_start_utc": "2026-07-24T11:30:00Z",
+      "weekend_end_utc": "2026-07-26T13:00:00Z",
+      "timezone": "Europe/Budapest",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-07-24T11:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-07-24T15:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-07-25T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-07-25T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-07-26T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 4.381,
+        "laps": 70,
+        "turns": 14,
+        "drs_zones": 2,
+        "downforce_level": "Very High",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 58,
+        "overtaking_ease": 0.22,
+        "first_gp_year": 1986,
+        "lap_record": {
+          "time": "1:16.627",
+          "driver": "Lewis Hamilton",
+          "year": 2020
+        }
+      }
+    },
+    {
+      "round": 12,
+      "track_key": "zandvoort",
+      "display_name": "Dutch Grand Prix",
+      "circuit_name": "Circuit Zandvoort",
+      "country": "Netherlands",
+      "location": "Zandvoort",
+      "event_date": "2026-08-23",
+      "weekend_start_utc": "2026-08-21T10:30:00Z",
+      "weekend_end_utc": "2026-08-23T13:00:00Z",
+      "timezone": "Europe/Amsterdam",
+      "is_sprint": true,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-08-21T10:30:00Z"
+        },
+        {
+          "name": "Sprint Qualifying",
+          "slug": "sprint_qualifying",
+          "utc": "2026-08-21T14:30:00Z"
+        },
+        {
+          "name": "Sprint",
+          "slug": "sprint_race",
+          "utc": "2026-08-22T10:00:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-08-22T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-08-23T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 4.259,
+        "laps": 72,
+        "turns": 14,
+        "drs_zones": 2,
+        "downforce_level": "Very High",
+        "tyre_stress": "High",
+        "full_throttle_pct": 66,
+        "overtaking_ease": 0.25,
+        "first_gp_year": 1952,
+        "lap_record": {
+          "time": "1:11.097",
+          "driver": "Lewis Hamilton",
+          "year": 2021
+        }
+      }
+    },
+    {
+      "round": 13,
+      "track_key": "monza",
+      "display_name": "Italian Grand Prix",
+      "circuit_name": "Autodromo Nazionale Monza",
+      "country": "Italy",
+      "location": "Monza",
+      "event_date": "2026-09-06",
+      "weekend_start_utc": "2026-09-04T10:30:00Z",
+      "weekend_end_utc": "2026-09-06T13:00:00Z",
+      "timezone": "Europe/Rome",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-09-04T10:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-09-04T14:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-09-05T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-09-05T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-09-06T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.793,
+        "laps": 53,
+        "turns": 11,
+        "drs_zones": 2,
+        "downforce_level": "Low",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 81,
+        "overtaking_ease": 0.55,
+        "first_gp_year": 1950,
+        "lap_record": {
+          "time": "1:21.046",
+          "driver": "Rubens Barrichello",
+          "year": 2004
+        }
+      }
+    },
+    {
+      "round": 14,
+      "track_key": "madrid",
+      "display_name": "Spanish Grand Prix",
+      "circuit_name": "Madring",
+      "country": "Spain",
+      "location": "Madrid",
+      "event_date": "2026-09-13",
+      "weekend_start_utc": "2026-09-11T11:30:00Z",
+      "weekend_end_utc": "2026-09-13T13:00:00Z",
+      "timezone": "Europe/Madrid",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-09-11T11:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-09-11T15:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-09-12T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-09-12T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-09-13T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "street",
+        "track_length_km": 5.414,
+        "laps": 57,
+        "turns": 20,
+        "drs_zones": 2,
+        "downforce_level": "Medium",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 65,
+        "overtaking_ease": 0.5,
+        "first_gp_year": 2026,
+        "lap_record": null
+      }
+    },
+    {
+      "round": 15,
+      "track_key": "baku",
+      "display_name": "Azerbaijan Grand Prix",
+      "circuit_name": "Baku City Circuit",
+      "country": "Azerbaijan",
+      "location": "Baku",
+      "event_date": "2026-09-26",
+      "weekend_start_utc": "2026-09-24T08:30:00Z",
+      "weekend_end_utc": "2026-09-26T11:00:00Z",
+      "timezone": "Asia/Baku",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-09-24T08:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-09-24T12:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-09-25T08:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-09-25T12:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-09-26T11:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "street",
+        "track_length_km": 6.003,
+        "laps": 51,
+        "turns": 20,
+        "drs_zones": 2,
+        "downforce_level": "Low",
+        "tyre_stress": "Low",
+        "full_throttle_pct": 72,
+        "overtaking_ease": 0.42,
+        "first_gp_year": 2016,
+        "lap_record": {
+          "time": "1:43.009",
+          "driver": "Charles Leclerc",
+          "year": 2019
+        }
+      }
+    },
+    {
+      "round": 16,
+      "track_key": "sepang",
+      "display_name": "Malaysian Grand Prix",
+      "circuit_name": "Sepang International Circuit",
+      "country": "Malaysia",
+      "location": "Kuala Lumpur",
+      "event_date": "2026-10-04",
+      "weekend_start_utc": "2026-10-02T04:30:00Z",
+      "weekend_end_utc": "2026-10-04T07:00:00Z",
+      "timezone": "Asia/Kuala_Lumpur",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-10-02T04:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-10-02T08:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-10-03T04:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-10-03T08:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-10-04T07:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.543,
+        "laps": 56,
+        "turns": 15,
+        "drs_zones": 2,
+        "downforce_level": "High",
+        "tyre_stress": "High",
+        "full_throttle_pct": 68,
+        "overtaking_ease": 0.48,
+        "first_gp_year": 1999,
+        "lap_record": {
+          "time": "1:34.080",
+          "driver": "Sebastian Vettel",
+          "year": 2017
+        }
+      }
+    },
+    {
+      "round": 17,
+      "track_key": "singapore",
+      "display_name": "Singapore Grand Prix",
+      "circuit_name": "Marina Bay Street Circuit",
+      "country": "Singapore",
+      "location": "Marina Bay",
+      "event_date": "2026-10-11",
+      "weekend_start_utc": "2026-10-09T08:30:00Z",
+      "weekend_end_utc": "2026-10-11T12:00:00Z",
+      "timezone": "Asia/Singapore",
+      "is_sprint": true,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-10-09T08:30:00Z"
+        },
+        {
+          "name": "Sprint Qualifying",
+          "slug": "sprint_qualifying",
+          "utc": "2026-10-09T12:30:00Z"
+        },
+        {
+          "name": "Sprint",
+          "slug": "sprint_race",
+          "utc": "2026-10-10T09:00:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-10-10T13:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-10-11T12:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "street",
+        "track_length_km": 4.94,
+        "laps": 62,
+        "turns": 19,
+        "drs_zones": 4,
+        "downforce_level": "Very High",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 54,
+        "overtaking_ease": 0.28,
+        "first_gp_year": 2008,
+        "lap_record": {
+          "time": "1:34.486",
+          "driver": "Daniel Ricciardo",
+          "year": 2024
+        }
+      }
+    },
+    {
+      "round": 18,
+      "track_key": "austin",
+      "display_name": "United States Grand Prix",
+      "circuit_name": "Circuit of the Americas",
+      "country": "United States",
+      "location": "Austin",
+      "event_date": "2026-10-25",
+      "weekend_start_utc": "2026-10-23T17:30:00Z",
+      "weekend_end_utc": "2026-10-25T20:00:00Z",
+      "timezone": "America/Chicago",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-10-23T17:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-10-23T21:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-10-24T17:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-10-24T21:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-10-25T20:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.513,
+        "laps": 56,
+        "turns": 20,
+        "drs_zones": 2,
+        "downforce_level": "High",
+        "tyre_stress": "High",
+        "full_throttle_pct": 66,
+        "overtaking_ease": 0.52,
+        "first_gp_year": 2012,
+        "lap_record": {
+          "time": "1:36.169",
+          "driver": "Charles Leclerc",
+          "year": 2019
+        }
+      }
+    },
+    {
+      "round": 19,
+      "track_key": "mexico",
+      "display_name": "Mexico City Grand Prix",
+      "circuit_name": "Aut\u00f3dromo Hermanos Rodr\u00edguez",
+      "country": "Mexico",
+      "location": "Mexico City",
+      "event_date": "2026-11-01",
+      "weekend_start_utc": "2026-10-30T18:30:00Z",
+      "weekend_end_utc": "2026-11-01T20:00:00Z",
+      "timezone": "America/Mexico_City",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-10-30T18:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-10-30T22:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-10-31T17:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-10-31T21:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-11-01T20:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 4.304,
+        "laps": 71,
+        "turns": 17,
+        "drs_zones": 3,
+        "downforce_level": "Very High",
+        "tyre_stress": "Low",
+        "full_throttle_pct": 69,
+        "overtaking_ease": 0.48,
+        "first_gp_year": 1963,
+        "lap_record": {
+          "time": "1:17.774",
+          "driver": "Valtteri Bottas",
+          "year": 2021
+        }
+      }
+    },
+    {
+      "round": 20,
+      "track_key": "sao_paulo",
+      "display_name": "S\u00e3o Paulo Grand Prix",
+      "circuit_name": "Aut\u00f3dromo Jos\u00e9 Carlos Pace",
+      "country": "Brazil",
+      "location": "S\u00e3o Paulo",
+      "event_date": "2026-11-08",
+      "weekend_start_utc": "2026-11-06T15:30:00Z",
+      "weekend_end_utc": "2026-11-08T17:00:00Z",
+      "timezone": "America/Sao_Paulo",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-11-06T15:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-11-06T19:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-11-07T14:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-11-07T18:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-11-08T17:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 4.309,
+        "laps": 71,
+        "turns": 15,
+        "drs_zones": 2,
+        "downforce_level": "Medium",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 73,
+        "overtaking_ease": 0.55,
+        "first_gp_year": 1973,
+        "lap_record": {
+          "time": "1:10.540",
+          "driver": "Valtteri Bottas",
+          "year": 2018
+        }
+      }
+    },
+    {
+      "round": 21,
+      "track_key": "las_vegas",
+      "display_name": "Las Vegas Grand Prix",
+      "circuit_name": "Las Vegas Strip Circuit",
+      "country": "United States",
+      "location": "Las Vegas",
+      "event_date": "2026-11-21",
+      "weekend_start_utc": "2026-11-20T00:30:00Z",
+      "weekend_end_utc": "2026-11-22T04:00:00Z",
+      "timezone": "America/Los_Angeles",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-11-20T00:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-11-20T04:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-11-21T00:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-11-21T04:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-11-22T04:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "street",
+        "track_length_km": 6.201,
+        "laps": 50,
+        "turns": 17,
+        "drs_zones": 2,
+        "downforce_level": "Low",
+        "tyre_stress": "Low",
+        "full_throttle_pct": 79,
+        "overtaking_ease": 0.58,
+        "first_gp_year": 2023,
+        "lap_record": {
+          "time": "1:34.876",
+          "driver": "Lando Norris",
+          "year": 2024
+        }
+      }
+    },
+    {
+      "round": 22,
+      "track_key": "qatar",
+      "display_name": "Qatar Grand Prix",
+      "circuit_name": "Lusail International Circuit",
+      "country": "Qatar",
+      "location": "Lusail",
+      "event_date": "2026-11-29",
+      "weekend_start_utc": "2026-11-27T13:30:00Z",
+      "weekend_end_utc": "2026-11-29T16:00:00Z",
+      "timezone": "Asia/Qatar",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-11-27T13:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-11-27T17:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-11-28T14:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-11-28T18:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-11-29T16:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.419,
+        "laps": 57,
+        "turns": 16,
+        "drs_zones": 1,
+        "downforce_level": "High",
+        "tyre_stress": "High",
+        "full_throttle_pct": 76,
+        "overtaking_ease": 0.42,
+        "first_gp_year": 2021,
+        "lap_record": {
+          "time": "1:22.384",
+          "driver": "Lando Norris",
+          "year": 2024
+        }
+      }
+    },
+    {
+      "round": 23,
+      "track_key": "abu_dhabi",
+      "display_name": "Abu Dhabi Grand Prix",
+      "circuit_name": "Yas Marina Circuit",
+      "country": "United Arab Emirates",
+      "location": "Yas Marina",
+      "event_date": "2026-12-06",
+      "weekend_start_utc": "2026-12-04T09:30:00Z",
+      "weekend_end_utc": "2026-12-06T13:00:00Z",
+      "timezone": "Asia/Dubai",
+      "is_sprint": false,
+      "sessions": [
+        {
+          "name": "Practice 1",
+          "slug": "fp1",
+          "utc": "2026-12-04T09:30:00Z"
+        },
+        {
+          "name": "Practice 2",
+          "slug": "fp2",
+          "utc": "2026-12-04T13:00:00Z"
+        },
+        {
+          "name": "Practice 3",
+          "slug": "fp3",
+          "utc": "2026-12-05T10:30:00Z"
+        },
+        {
+          "name": "Qualifying",
+          "slug": "qualifying",
+          "utc": "2026-12-05T14:00:00Z"
+        },
+        {
+          "name": "Race",
+          "slug": "race",
+          "utc": "2026-12-06T13:00:00Z"
+        }
+      ],
+      "topology": {
+        "circuit_type": "permanent",
+        "track_length_km": 5.281,
+        "laps": 58,
+        "turns": 16,
+        "drs_zones": 2,
+        "downforce_level": "Medium",
+        "tyre_stress": "Medium",
+        "full_throttle_pct": 69,
+        "overtaking_ease": 0.5,
+        "first_gp_year": 2009,
+        "lap_record": {
+          "time": "1:25.637",
+          "driver": "Kevin Magnussen",
+          "year": 2024
+        }
+      }
+    }
+  ]
+}
