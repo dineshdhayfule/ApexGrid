@@ -161,7 +161,16 @@ def run_watcher(
     finally:
         _cleanup_fastf1_cache(root)
 
-    _run_cli_step(["validate", "--year", str(year)], root)
+    if int(ev.round_number) >= 2:
+        _run_cli_step(
+            ["validate", "--track", t_key, "--year", str(year), "--stage", stage_key],
+            root,
+        )
+    else:
+        print(
+            f"Skipping walk-forward validate for Round {ev.round_number} "
+            "(requires Round >= 2)."
+        )
 
     manifest = export_archive(
         year=year,
