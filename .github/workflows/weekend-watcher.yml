@@ -1,0 +1,166 @@
+name: Weekend Watcher
+
+on:
+  schedule:
+    - cron: "*/15 * * * 4,5,6,0,1"
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Championship season year (defaults to current UTC year)"
+        required: false
+        default: ""
+        type: string
+      round:
+        description: "Optional round number override"
+        required: false
+        default: ""
+        type: string
+      force:
+        description: "Force re-export even if last_published_key matches"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  watch-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ApexGrid and zstd
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y zstd
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Restore rolling data cache from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view data-archive >/dev/null 2>&1; then
+            gh release download data-archive -p "data-archive-latest.tar.zst" -D /tmp --clobber || true
+            if [ -f /tmp/data-archive-latest.tar.zst ]; then
+              tar --use-compress-program=unzstd -xf /tmp/data-archive-latest.tar.zst
+            fi
+          fi
+          mkdir -p data/raw data/cache/calendar data/cache/grids data/cache/walk_forward
+
+      - name: Fetch existing manifest from data branch
+        run: |
+          mkdir -p /tmp/apexgrid-data
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data --depth=1
+            git show origin/data:manifest.json > /tmp/apexgrid-data/manifest.json 2>/dev/null || true
+          fi
+
+      - name: Run Weekend Watcher
+        id: watcher
+        run: |
+          YEAR="${{ github.event.inputs.year }}"
+          if [ -z "$YEAR" ]; then
+            YEAR="$(date -u +%Y)"
+          fi
+          ARGS="--year $YEAR --output-dir /tmp/apexgrid-data"
+          if [ -n "${{ github.event.inputs.round }}" ]; then
+            ARGS="$ARGS --round ${{ github.event.inputs.round }}"
+          fi
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          PYTHONPATH=src python scripts/weekend_watcher.py $ARGS
+
+      - name: Publish exported JSONs to orphan data branch
+        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          WORKTREE="/tmp/apexgrid-data-branch"
+          rm -rf "$WORKTREE"
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data --depth=1
+            git worktree add "$WORKTREE" origin/data
+            git -C "$WORKTREE" checkout -B data
+          else
+            git worktree add --orphan -b data "$WORKTREE"
+          fi
+
+          cp -f /tmp/apexgrid-data/manifest.json "$WORKTREE"/
+          cp -f /tmp/apexgrid-data/circuits_*.json "$WORKTREE"/
+          cp -f /tmp/apexgrid-data/predictions_*.json "$WORKTREE"/
+          git -C "$WORKTREE" add -A
+          if ! git -C "$WORKTREE" diff --cached --quiet; then
+            git -C "$WORKTREE" commit -m "chore(data): publish ${{ steps.watcher.outputs.published_key }}"
+            git -C "$WORKTREE" push origin data --force-with-lease
+          fi
+
+      - name: Upload updated rolling cache to GitHub Release
+        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf data/cache/fastf1
+          tar --use-compress-program=zstd -cf /tmp/data-archive-latest.tar.zst data/raw data/cache/calendar data/cache/grids data/cache/walk_forward
+          if ! gh release view data-archive >/dev/null 2>&1; then
+            gh release create data-archive --title "Rolling Data Cache" --notes "Automated rolling raw/calendar/grid/walk_forward cache for Weekend Watcher."
+          fi
+          gh release upload data-archive /tmp/data-archive-latest.tar.zst --clobber
+
+      - name: Send OneSignal Web Push Notification
+        if: steps.watcher.outputs.changed == 'true' && env.ONESIGNAL_APP_ID != '' && env.ONESIGNAL_REST_API_KEY != ''
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          EVENT_NAME: ${{ steps.watcher.outputs.event_name }}
+          ROUND_NUM: ${{ steps.watcher.outputs.round_num }}
+          STAGE: ${{ steps.watcher.outputs.stage }}
+          P1_FAVORITE: ${{ steps.watcher.outputs.p1_favorite }}
+          SELECTED_MODEL: ${{ steps.watcher.outputs.selected_model }}
+        run: |
+          python - << 'PYEOF'
+          import json, os, urllib.request
+
+          app_id = os.environ["ONESIGNAL_APP_ID"]
+          api_key = os.environ["ONESIGNAL_REST_API_KEY"]
+          site_url = os.environ.get("SITE_URL", "").strip()
+          event_name = os.environ.get("EVENT_NAME", "Grand Prix")
+          round_num = os.environ.get("ROUND_NUM", "")
+          stage = os.environ.get("STAGE", "post_race").replace("_", " ")
+          p1 = os.environ.get("P1_FAVORITE", "")
+          model_name = os.environ.get("SELECTED_MODEL", "auto")
+
+          rd_prefix = f"R{int(round_num):02d} " if round_num.isdigit() else ""
+          p1_text = f" · P1 Favorite: {p1}" if p1 else ""
+          body = {
+              "app_id": app_id,
+              "included_segments": ["Subscribed Users"],
+              "headings": {"en": f"ApexGrid {rd_prefix}{event_name} ({stage})"},
+              "contents": {"en": f"Model: {model_name}{p1_text}. Telemetry & predictions updated."},
+          }
+          if site_url:
+              body["url"] = site_url
+          payload = json.dumps(body).encode("utf-8")
+
+          req = urllib.request.Request(
+              "https://api.onesignal.com/notifications",
+              data=payload,
+              headers={
+                  "Authorization": f"Key {api_key}",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print("OneSignal status:", resp.status)
+          PYEOF

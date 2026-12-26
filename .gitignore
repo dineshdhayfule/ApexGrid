@@ -94,3 +94,4 @@ dist/
 /web/node_modules/
 /web/public/data/predictions_*.json
 /web/public/data/manifest.json
+/web/.vite/
