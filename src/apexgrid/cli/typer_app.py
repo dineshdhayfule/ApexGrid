@@ -418,8 +418,17 @@ def cmd_validate(
 ) -> None:
     """Executes dataset integrity and future leakage verification."""
     from apexgrid.data.calendar_service import CalendarService, CalendarUnavailableError
+    from apexgrid.features.build_features import SUPPORTED_FEATURE_STAGES
     from apexgrid.pipeline.race_prediction_pipeline import RacePredictionPipeline
     from apexgrid.utils.circuit_mapping import resolve_circuit_key
+
+    stage_clean = str(stage or "after_qualifying").lower().strip()
+    if stage_clean == "after_sprint":
+        stage_clean = "after_sprint_race"
+    if stage_clean not in SUPPORTED_FEATURE_STAGES:
+        allowed = ", ".join(sorted(SUPPORTED_FEATURE_STAGES - {"after_sprint"}))
+        print_error(f"Unsupported stage '{stage}'. Allowed stages: {allowed}.")
+        raise typer.Exit(code=2)
 
     year = year or get_active_season()
 
@@ -438,7 +447,7 @@ def cmd_validate(
         raise typer.Exit(code=1)
     target_round = int(event.round_number)
 
-    with console.status(f"[bold {TELEMETRY_CYAN}]Auditing anti-leakage constraints for {track.title()} {year} [{stage}]...[/]"):
+    with console.status(f"[bold {TELEMETRY_CYAN}]Auditing anti-leakage constraints for {track.title()} {year} [{stage_clean}]...[/]"):
         try:
             from apexgrid.data.roster_resolver import RosterResolver
             expected_grid_size = RosterResolver.get_expected_grid_size(year, target_round)
@@ -447,17 +456,17 @@ def cmd_validate(
             races_df, qualis_df = pipeline.data_loader.load_season_rounds(year, train_rounds)
             sessions_by_round = pipeline.data_loader.load_all_practice_sessions(year, train_rounds)
             weekend_sessions = pipeline.data_loader.load_weekend_sessions(
-                track_key, year, stage=stage, round_num=target_round
+                track_key, year, stage=stage_clean, round_num=target_round
             )
             target_quali_df = pipeline.data_loader.load_target_qualifying(track_key, year, round_num=target_round)
             if target_quali_df is None or target_quali_df.empty:
-                provisional_meta = pipeline.predict_qualifying(track_key=track_key, year=year, stage=stage, round_num=target_round)
+                provisional_meta = pipeline.predict_qualifying(track_key=track_key, year=year, stage=stage_clean, round_num=target_round)
                 target_quali_df = provisional_meta["predictions"][["Abbreviation", "TeamName", "PredictedPosition"]].copy()
                 target_quali_df.rename(columns={"PredictedPosition": "Position"}, inplace=True)
                 target_quali_df["QualifyingPosition"] = target_quali_df["Position"]
 
             train_feats = pipeline.feature_engineer.build_training_dataset(
-                races_df=races_df, qualis_df=qualis_df, practice_sessions_by_round=sessions_by_round, train_rounds=train_rounds, stage=stage
+                races_df=races_df, qualis_df=qualis_df, practice_sessions_by_round=sessions_by_round, train_rounds=train_rounds, stage=stage_clean
             )
             target_feats = pipeline.feature_engineer.build_target_dataset(
                 target_round=target_round,
@@ -466,7 +475,7 @@ def cmd_validate(
                 practice_sessions=weekend_sessions,
                 season_races_df=races_df,
                 season_qualis_df=qualis_df,
-                stage=stage,
+                stage=stage_clean,
                 expected_grid_size=expected_grid_size,
                 track_key=track_key,
             )
@@ -474,7 +483,7 @@ def cmd_validate(
                 train_feats,
                 target_feats,
                 target_round,
-                stage=stage,
+                stage=stage_clean,
             )
         except Exception as e:
             print_error(f"Validation failed: {e}", exc=e)

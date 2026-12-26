@@ -824,6 +824,11 @@ class FeatureEngineer:
                             p_ckey = TrackProfileResolver.get_profile(p_raw_c, root_dir=self.root_dir).track_key
                             prior_circuit_finishes.setdefault((p_drv, p_ckey), []).append(float(p_fin))
 
+        if races_df is None or races_df.empty or "Round" not in races_df.columns:
+            raise ValueError(
+                "Training dataset cannot be built: races_df is empty or missing required 'Round' column."
+            )
+
         for r in ordered_train_rounds:
             race = races_df[pd.to_numeric(races_df["Round"], errors="coerce") == r].copy()
             if race.empty:
@@ -848,7 +853,11 @@ class FeatureEngineer:
                 weekend_sessions = raw_weekend_sessions
             practice = build_practice_features(weekend_sessions, drivers)
 
-            round_quali = qualis_df[qualis_df["Round"] == r].copy() if (qualis_df is not None and not qualis_df.empty) else None
+            round_quali = (
+                qualis_df[pd.to_numeric(qualis_df["Round"], errors="coerce") == r].copy()
+                if (qualis_df is not None and not qualis_df.empty and "Round" in qualis_df.columns)
+                else None
+            )
             quali = build_qualifying_features(round_quali, drivers)
 
             # Sprint features (if sprint sessions were held and available prior to cutoff)

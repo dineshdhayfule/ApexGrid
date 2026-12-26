@@ -161,7 +161,12 @@ def run_watcher(
     finally:
         _cleanup_fastf1_cache(root)
 
-    if int(ev.round_number) >= 2:
+    if stage_key == "post_race":
+        print(
+            "Skipping pre-race leakage validate for stage 'post_race' "
+            "(post-race evaluation runs during export_archive)."
+        )
+    elif int(ev.round_number) >= 2:
         _run_cli_step(
             ["validate", "--track", t_key, "--year", str(year), "--stage", stage_key],
             root,
