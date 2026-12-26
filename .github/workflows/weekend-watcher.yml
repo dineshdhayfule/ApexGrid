@@ -134,7 +134,7 @@ jobs:
           gh release upload data-archive /tmp/data-archive-latest.tar.zst --clobber
 
       - name: Send OneSignal Web Push Notification
-        if: steps.watcher.outputs.changed == 'true'
+        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
         env:
           ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
@@ -154,7 +154,7 @@ jobs:
 
           app_id = os.environ["ONESIGNAL_APP_ID"]
           api_key = os.environ["ONESIGNAL_REST_API_KEY"]
-          site_url = os.environ.get("SITE_URL", "").strip()
+          site_url = os.environ.get("SITE_URL", "").strip().rstrip("/")
           event_name = os.environ.get("EVENT_NAME", "Grand Prix")
           round_num = os.environ.get("ROUND_NUM", "")
           stage = os.environ.get("STAGE", "post_race").replace("_", " ")
@@ -171,6 +171,8 @@ jobs:
           }
           if site_url:
               body["url"] = site_url
+              body["chrome_web_icon"] = f"{site_url}/notification-icon.png"
+              body["firefox_icon"] = f"{site_url}/notification-icon.png"
           payload = json.dumps(body).encode("utf-8")
 
           req = urllib.request.Request(
