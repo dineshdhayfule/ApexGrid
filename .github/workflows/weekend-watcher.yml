@@ -69,6 +69,8 @@ jobs:
 
       - name: Run Weekend Watcher
         id: watcher
+        env:
+          PYTHONPATH: .
         run: |
           YEAR="${{ github.event.inputs.year }}"
           if [ -z "$YEAR" ]; then
@@ -81,7 +83,7 @@ jobs:
           if [ "${{ github.event.inputs.force }}" = "true" ]; then
             ARGS="$ARGS --force"
           fi
-          PYTHONPATH=src python scripts/weekend_watcher.py $ARGS
+          python scripts/weekend_watcher.py $ARGS
 
       - name: Publish exported JSONs to orphan data branch
         if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
