@@ -20,6 +20,11 @@ on:
         required: false
         default: false
         type: boolean
+      test_notification:
+        description: "Send a test OneSignal push notification without running or overwriting data exports"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -33,21 +38,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
+        if: github.event.inputs.test_notification != 'true'
         uses: actions/checkout@v4
 
       - name: Set up Python 3.12
+        if: github.event.inputs.test_notification != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install ApexGrid and zstd
+        if: github.event.inputs.test_notification != 'true'
         run: |
           sudo apt-get update -y && sudo apt-get install -y zstd
           python -m pip install --upgrade pip
           pip install -e .
 
       - name: Restore rolling data cache from GitHub Release
+        if: github.event.inputs.test_notification != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -59,16 +68,20 @@ jobs:
           fi
           mkdir -p data/raw data/cache/calendar data/cache/grids data/cache/walk_forward
 
-      - name: Fetch existing manifest from data branch
+      - name: Fetch existing data from data branch
+        if: github.event.inputs.test_notification != 'true'
         run: |
           mkdir -p /tmp/apexgrid-data
           if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
             git fetch origin data --depth=1
-            git show origin/data:manifest.json > /tmp/apexgrid-data/manifest.json 2>/dev/null || true
+            for f in $(git ls-tree --name-only origin/data | grep -E '^(manifest\.json|predictions_[0-9]+\.json|circuits_[0-9]+\.json)$' || true); do
+              git show "origin/data:$f" > "/tmp/apexgrid-data/$f" 2>/dev/null || true
+            done
           fi
 
       - name: Run Weekend Watcher
         id: watcher
+        if: github.event.inputs.test_notification != 'true'
         env:
           PYTHONPATH: .
         run: |
@@ -86,7 +99,7 @@ jobs:
           python scripts/weekend_watcher.py $ARGS
 
       - name: Publish exported JSONs to orphan data branch
-        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
+        if: github.event.inputs.test_notification != 'true' && steps.watcher.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -111,7 +124,7 @@ jobs:
           fi
 
       - name: Trigger Cloudflare Pages rebuild
-        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
+        if: github.event.inputs.test_notification != 'true' && steps.watcher.outputs.changed == 'true'
         env:
           CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
         run: |
@@ -122,7 +135,7 @@ jobs:
           fi
 
       - name: Upload updated rolling cache to GitHub Release
-        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
+        if: github.event.inputs.test_notification != 'true' && steps.watcher.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -134,11 +147,12 @@ jobs:
           gh release upload data-archive /tmp/data-archive-latest.tar.zst --clobber
 
       - name: Send OneSignal Web Push Notification
-        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
+        if: github.event.inputs.test_notification == 'true' || steps.watcher.outputs.changed == 'true'
         env:
           ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
           SITE_URL: ${{ vars.SITE_URL }}
+          IS_TEST_NOTIFICATION: ${{ github.event.inputs.test_notification }}
           EVENT_NAME: ${{ steps.watcher.outputs.event_name }}
           ROUND_NUM: ${{ steps.watcher.outputs.round_num }}
           STAGE: ${{ steps.watcher.outputs.stage }}
@@ -149,25 +163,34 @@ jobs:
             echo "OneSignal secrets not configured; skipping push notification."
             exit 0
           fi
-          python - << 'PYEOF'
+          python3 - << 'PYEOF'
           import json, os, urllib.request
 
           app_id = os.environ["ONESIGNAL_APP_ID"]
           api_key = os.environ["ONESIGNAL_REST_API_KEY"]
           site_url = os.environ.get("SITE_URL", "").strip().rstrip("/")
-          event_name = os.environ.get("EVENT_NAME", "Grand Prix")
-          round_num = os.environ.get("ROUND_NUM", "")
-          stage = os.environ.get("STAGE", "post_race").replace("_", " ")
-          p1 = os.environ.get("P1_FAVORITE", "")
-          model_name = os.environ.get("SELECTED_MODEL", "auto")
+          is_test = os.environ.get("IS_TEST_NOTIFICATION", "").lower() == "true"
 
-          rd_prefix = f"R{int(round_num):02d} " if round_num.isdigit() else ""
-          p1_text = f" · P1 Favorite: {p1}" if p1 else ""
+          if is_test:
+              headings_en = "ApexGrid Test Notification"
+              contents_en = "OneSignal web push notification test succeeded."
+          else:
+              event_name = os.environ.get("EVENT_NAME", "Grand Prix")
+              round_num = os.environ.get("ROUND_NUM", "")
+              stage = os.environ.get("STAGE", "post_race").replace("_", " ")
+              p1 = os.environ.get("P1_FAVORITE", "")
+              model_name = os.environ.get("SELECTED_MODEL", "auto")
+
+              rd_prefix = f"R{int(round_num):02d} " if round_num.isdigit() else ""
+              p1_text = f" · P1 Favorite: {p1}" if p1 else ""
+              headings_en = f"ApexGrid {rd_prefix}{event_name} ({stage})"
+              contents_en = f"Model: {model_name}{p1_text}. Telemetry & predictions updated."
+
           body = {
               "app_id": app_id,
               "included_segments": ["Subscribed Users"],
-              "headings": {"en": f"ApexGrid {rd_prefix}{event_name} ({stage})"},
-              "contents": {"en": f"Model: {model_name}{p1_text}. Telemetry & predictions updated."},
+              "headings": {"en": headings_en},
+              "contents": {"en": contents_en},
           }
           if site_url:
               body["url"] = site_url

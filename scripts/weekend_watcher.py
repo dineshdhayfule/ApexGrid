@@ -127,12 +127,135 @@ def _cleanup_fastf1_cache(root_dir: Path) -> None:
     (cache_dir / "walk_forward").mkdir(parents=True, exist_ok=True)
 
 
+def _count_populated_rounds_and_sessions(pred_path: Path) -> Tuple[int, int]:
+    """Return (populated_rounds, populated_sessions) from a predictions_<year>.json file."""
+    if not pred_path.is_file():
+        return 0, 0
+    try:
+        payload = json.loads(pred_path.read_text(encoding="utf-8"))
+    except Exception:
+        return 0, 0
+    if not isinstance(payload, dict):
+        return 0, 0
+    rounds = payload.get("rounds")
+    if not isinstance(rounds, list):
+        return 0, 0
+
+    populated_rounds = 0
+    populated_sessions = 0
+    for r in rounds:
+        if not isinstance(r, dict):
+            continue
+        stages = r.get("stages")
+        if isinstance(stages, dict) and stages:
+            round_sessions = sum(
+                1
+                for snap in stages.values()
+                if isinstance(snap, dict) and isinstance(snap.get("predictions"), list) and len(snap["predictions"]) > 0
+            )
+            if round_sessions > 0:
+                populated_rounds += 1
+                populated_sessions += round_sessions
+        else:
+            preds = r.get("predictions")
+            if isinstance(preds, list) and len(preds) > 0:
+                populated_rounds += 1
+                populated_sessions += 1
+    return populated_rounds, populated_sessions
+
+
+def _count_circuits(circuits_path: Path) -> int:
+    """Return number of circuits in a circuits_<year>.json file."""
+    if not circuits_path.is_file():
+        return 0
+    try:
+        payload = json.loads(circuits_path.read_text(encoding="utf-8"))
+    except Exception:
+        return 0
+    if not isinstance(payload, dict):
+        return 0
+    circuits = payload.get("circuits")
+    return len(circuits) if isinstance(circuits, list) else 0
+
+
+def _validate_export_safety(
+    year: int,
+    staging_dir: Path,
+    existing_dir: Path,
+    allow_shrink: bool = False,
+) -> Optional[str]:
+    """Verify newly exported predictions and circuits are non-empty and not shrunk.
+
+    Returns None if valid, or an error message string if the export must be aborted.
+    """
+    new_pred_path = staging_dir / f"predictions_{year}.json"
+    old_pred_path = existing_dir / f"predictions_{year}.json"
+    new_rounds, new_sessions = _count_populated_rounds_and_sessions(new_pred_path)
+    old_rounds, old_sessions = _count_populated_rounds_and_sessions(old_pred_path)
+
+    if new_rounds == 0 or new_sessions == 0:
+        return (
+            f"Aborting export: newly generated predictions_{year}.json is empty "
+            f"(rounds={new_rounds}, sessions={new_sessions}; "
+            f"existing had rounds={old_rounds}, sessions={old_sessions})."
+        )
+
+    if not allow_shrink and (new_rounds < old_rounds or new_sessions < old_sessions):
+        return (
+            f"Aborting export: newly generated predictions_{year}.json shrunk "
+            f"(new rounds={new_rounds}, sessions={new_sessions} < "
+            f"existing rounds={old_rounds}, sessions={old_sessions}). "
+            f"Pass --allow-shrink to override."
+        )
+
+    new_circuits_path = staging_dir / f"circuits_{year}.json"
+    old_circuits_path = existing_dir / f"circuits_{year}.json"
+    new_circuits = _count_circuits(new_circuits_path)
+    old_circuits = _count_circuits(old_circuits_path)
+    if new_circuits == 0:
+        return (
+            f"Aborting export: newly generated circuits_{year}.json is empty "
+            f"(existing had {old_circuits} circuits)."
+        )
+    if not allow_shrink and old_circuits > 0 and new_circuits < old_circuits:
+        return (
+            f"Aborting export: newly generated circuits_{year}.json shrunk "
+            f"(new={new_circuits} < existing={old_circuits}). Pass --allow-shrink to override."
+        )
+
+    return None
+
+
+def _write_github_output(
+    *,
+    changed: bool,
+    published_key: str = "",
+    event_name: str = "",
+    round_num: int = 0,
+    stage: str = "",
+    p1_favorite: str = "",
+    selected_model: str = "auto",
+) -> None:
+    gh_output = os.getenv("GITHUB_OUTPUT")
+    if not gh_output:
+        return
+    with open(gh_output, "a", encoding="utf-8") as fh:
+        fh.write(f"published_key={published_key}\n")
+        fh.write(f"event_name={event_name}\n")
+        fh.write(f"round_num={round_num}\n")
+        fh.write(f"stage={stage}\n")
+        fh.write(f"p1_favorite={p1_favorite}\n")
+        fh.write(f"selected_model={selected_model}\n")
+        fh.write(f"changed={'true' if changed else 'false'}\n")
+
+
 def run_watcher(
     year: int,
     target_round: Optional[int],
     output_dir: Path,
     manifest_path: Optional[Path],
     force: bool,
+    allow_shrink: bool = False,
 ) -> int:
     root = get_runtime_root()
     cal = CalendarService(root_dir=root, enable_cache=True)
@@ -177,25 +300,58 @@ def run_watcher(
             "(requires Round >= 2)."
         )
 
-    manifest = export_archive(
-        year=year,
-        stage=stage_key,
-        output_dir=output_dir,
-        root_dir=root,
-        is_delayed=(status_quality == "delayed"),
-        target_round=int(ev.round_number),
-    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+    staging_dir = output_dir / ".staging"
+    if staging_dir.exists():
+        shutil.rmtree(staging_dir, ignore_errors=True)
+    staging_dir.mkdir(parents=True, exist_ok=True)
 
-    gh_output = os.getenv("GITHUB_OUTPUT")
-    if gh_output:
-        with open(gh_output, "a", encoding="utf-8") as fh:
-            fh.write(f"published_key={manifest['last_published_key']}\n")
-            fh.write(f"event_name={ev.event_name}\n")
-            fh.write(f"round_num={int(ev.round_number)}\n")
-            fh.write(f"stage={stage_key}\n")
-            fh.write(f"p1_favorite={manifest.get('latest_p1_favorite', '')}\n")
-            fh.write(f"selected_model={manifest.get('latest_model_name', 'auto')}\n")
-            fh.write(f"changed={'true' if manifest['last_published_key'] != existing_key else 'false'}\n")
+    try:
+        # Seed staging_dir with existing archive JSONs so export_archive preserves prior rounds
+        for existing_file in output_dir.glob("*.json"):
+            shutil.copy2(existing_file, staging_dir / existing_file.name)
+
+        manifest = export_archive(
+            year=year,
+            stage=stage_key,
+            output_dir=staging_dir,
+            root_dir=root,
+            is_delayed=(status_quality == "delayed"),
+            target_round=int(ev.round_number),
+        )
+
+        error_msg = _validate_export_safety(
+            year=year,
+            staging_dir=staging_dir,
+            existing_dir=output_dir,
+            allow_shrink=allow_shrink,
+        )
+        if error_msg is not None:
+            print(f"ERROR: {error_msg}", file=sys.stderr)
+            _write_github_output(
+                changed=False,
+                published_key=existing_key,
+                event_name=ev.event_name,
+                round_num=int(ev.round_number),
+                stage=stage_key,
+            )
+            return 0
+
+        for staged_file in staging_dir.glob("*.json"):
+            shutil.copy2(staged_file, output_dir / staged_file.name)
+    finally:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+
+    changed = bool(force or manifest["last_published_key"] != existing_key)
+    _write_github_output(
+        changed=changed,
+        published_key=manifest["last_published_key"],
+        event_name=ev.event_name,
+        round_num=int(ev.round_number),
+        stage=stage_key,
+        p1_favorite=manifest.get("latest_p1_favorite", ""),
+        selected_model=manifest.get("latest_model_name", "auto"),
+    )
 
     print(
         f"Watcher published {manifest['last_published_key']} "
@@ -211,6 +367,11 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=Path("/tmp/apexgrid-data"))
     parser.add_argument("--manifest-path", type=Path, default=None)
     parser.add_argument("--force", action="store_true")
+    parser.add_argument(
+        "--allow-shrink",
+        action="store_true",
+        help="Allow overwriting existing predictions/circuits even if populated rounds/sessions decreased.",
+    )
     args = parser.parse_args()
 
     return run_watcher(
@@ -219,6 +380,7 @@ def main() -> int:
         output_dir=args.output_dir,
         manifest_path=args.manifest_path,
         force=args.force,
+        allow_shrink=args.allow_shrink,
     )
 
 
