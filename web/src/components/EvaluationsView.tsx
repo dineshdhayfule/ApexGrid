@@ -551,6 +551,13 @@ export function EvaluationsView({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="view-heading-bar">
+        <h1 className="view-h1">{year} Model Evaluations</h1>
+        <p className="view-h1-sub">
+          Walk-forward post-race accuracy, calibration metrics &amp; driver residual tracking
+        </p>
+      </div>
+
       <div className="panel">
         <div className="panel-body selector-bar-body">
           <div className="selector-controls-group">

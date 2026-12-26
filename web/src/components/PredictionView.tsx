@@ -1758,6 +1758,17 @@ export function PredictionView({
 
   return (
     <div className="pred-stack">
+      <div className="view-heading-bar">
+        <h1 className="view-h1">
+          {selectedRound
+            ? `${selectedRound.display_name} ${year} Race Prediction`
+            : `${year} Race Predictions`}
+        </h1>
+        <p className="view-h1-sub">
+          Stage-gated Monte Carlo finish projections, strategy bands &amp; outcome odds
+        </p>
+      </div>
+
       {/* Band 1: Tightened Command Ribbon */}
       <div className="panel pred-ribbon">
         <div className="pred-ribbon-body">

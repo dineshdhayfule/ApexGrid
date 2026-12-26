@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://apexgrid-f1.pages.dev/sitemap.xml

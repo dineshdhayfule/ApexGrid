@@ -10,6 +10,7 @@ import type { PredictionStage, RoundSummary } from './types';
 const loadPredictionView = () => import('./components/PredictionView');
 const loadEvaluationsView = () => import('./components/EvaluationsView');
 const loadStandingsView = () => import('./components/StandingsView');
+const loadAboutView = () => import('./components/AboutView');
 
 const PredictionView = lazy(() =>
   loadPredictionView().then((m) => ({ default: m.PredictionView })),
@@ -20,23 +21,74 @@ const EvaluationsView = lazy(() =>
 const StandingsView = lazy(() =>
   loadStandingsView().then((m) => ({ default: m.StandingsView })),
 );
+const AboutView = lazy(() =>
+  loadAboutView().then((m) => ({ default: m.AboutView })),
+);
 
-const SCREEN_LOADERS: Record<'predict' | 'evaluations' | 'standings', () => Promise<unknown>> = {
+const SCREEN_LOADERS: Record<'predict' | 'evaluations' | 'standings' | 'about', () => Promise<unknown>> = {
   predict: loadPredictionView,
   evaluations: loadEvaluationsView,
   standings: loadStandingsView,
+  about: loadAboutView,
 };
 
-type Screen = 'dashboard' | 'predict' | 'evaluations' | 'standings';
+type Screen = 'dashboard' | 'predict' | 'evaluations' | 'standings' | 'about' | 'notfound';
 
 const BASE_PATH = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+const SITE_ORIGIN = 'https://apexgrid-f1.pages.dev';
 
-const SCREEN_TO_PATH: Record<Screen, string> = {
+const SCREEN_TO_PATH: Record<Exclude<Screen, 'notfound'>, string> = {
   dashboard: '/circuit',
   predict: '/prediction',
   evaluations: '/evaluation',
   standings: '/standings',
+  about: '/about',
 };
+
+const ROUTE_META: Record<Screen, { title: string; description: string; canonicalPath: string }> = {
+  dashboard: {
+    title: 'ApexGrid — F1 Circuit Explorer & Telemetry',
+    description:
+      'Explore Formula 1 circuit telemetry blueprints, weekend schedules, downforce profiles, and cached prediction stages on ApexGrid.',
+    canonicalPath: '/circuit',
+  },
+  predict: {
+    title: 'ApexGrid — F1 Race Predictions & Monte Carlo Odds',
+    description:
+      'Zero-leakage Formula 1 race predictions with P5–P95 Monte Carlo finish bands, pit strategy projections, and win/podium/DNF probabilities.',
+    canonicalPath: '/prediction',
+  },
+  evaluations: {
+    title: 'ApexGrid — F1 Model Evaluations & Walk-Forward Accuracy',
+    description:
+      'Audit post-race Formula 1 prediction accuracy with MAE, Spearman correlation, top-10 overlap, Brier scores, and driver residual tracking.',
+    canonicalPath: '/evaluation',
+  },
+  standings: {
+    title: 'ApexGrid — F1 Championship Standings & Teammate H2H',
+    description:
+      'Track Formula 1 WDC, WCC, and Sprint standings with cumulative title trajectories, teammate head-to-head splits, and reliability telemetry.',
+    canonicalPath: '/standings',
+  },
+  about: {
+    title: 'About ApexGrid — Methodology, Disclaimer & Privacy',
+    description:
+      'Learn about ApexGrid’s FastF1 + XGBoost/RF/Ridge architecture, 10,000-run Monte Carlo simulations, unofficial F1 disclaimer, MIT license, and privacy.',
+    canonicalPath: '/about',
+  },
+  notfound: {
+    title: '404 — Page Not Found | ApexGrid',
+    description: 'The requested ApexGrid route could not be found.',
+    canonicalPath: '/',
+  },
+};
+
+function formatDataTimestamp(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+}
 
 type BoardTab = 'wdc' | 'wcc' | 'sprint';
 export type PredViewMode = 'table' | 'split';
@@ -82,10 +134,12 @@ function parseLocation(): {
     path = path.slice(BASE_PATH.length);
   }
   const clean = path.replace(/\/+$/, '').toLowerCase() || '/';
-  let screen: Screen = 'dashboard';
-  if (clean === '/prediction') screen = 'predict';
+  let screen: Screen = 'notfound';
+  if (clean === '/' || clean === '/circuit') screen = 'dashboard';
+  else if (clean === '/prediction') screen = 'predict';
   else if (clean === '/evaluation') screen = 'evaluations';
   else if (clean === '/standings') screen = 'standings';
+  else if (clean === '/about') screen = 'about';
 
   const params = new URLSearchParams(window.location.search);
   const yearRaw = params.get('y') ?? params.get('year');
@@ -162,7 +216,11 @@ function buildRouteUrl(
     params.set('d', trackedDriver);
   }
   const qs = params.toString();
-  return `${BASE_PATH}${SCREEN_TO_PATH[screen]}${qs ? `?${qs}` : ''}`;
+  const safeScreen: Exclude<Screen, 'notfound'> = screen === 'notfound' ? 'dashboard' : screen;
+  if (safeScreen === 'about') {
+    return `${BASE_PATH}${SCREEN_TO_PATH.about}`;
+  }
+  return `${BASE_PATH}${SCREEN_TO_PATH[safeScreen]}${qs ? `?${qs}` : ''}`;
 }
 
 declare global {
@@ -199,6 +257,7 @@ export default function App() {
   const prevNavKeyRef = useRef<string>('');
   const [seasons, setSeasons] = useState<number[]>([currentUtcYear]);
   const [manifestReady, setManifestReady] = useState<boolean>(false);
+  const [manifestGeneratedAt, setManifestGeneratedAt] = useState<string | null>(null);
   const [rounds, setRounds] = useState<RoundSummary[]>([]);
   const [selectedRound, setSelectedRound] = useState<RoundSummary | null>(null);
   const [roundsLoading, setRoundsLoading] = useState<boolean>(true);
@@ -224,6 +283,9 @@ export default function App() {
       .manifest(controller.signal)
       .then((m) => {
         if (controller.signal.aborted) return;
+        if (typeof m.generated_at === 'string' && m.generated_at.trim()) {
+          setManifestGeneratedAt(m.generated_at.trim());
+        }
         if (Array.isArray(m.seasons) && m.seasons.length > 0) {
           setSeasons(m.seasons);
           setYear((curr) => {
@@ -404,7 +466,7 @@ export default function App() {
     setScreen('predict');
   };
 
-  const navItems: Array<{ key: Screen; label: string; icon: typeof LayoutDashboard }> = [
+  const navItems: Array<{ key: Exclude<Screen, 'about' | 'notfound'>; label: string; icon: typeof LayoutDashboard }> = [
     { key: 'dashboard', label: 'Circuit', icon: LayoutDashboard },
     { key: 'predict', label: 'Prediction', icon: Cpu },
     { key: 'evaluations', label: 'Evaluation', icon: BarChart3 },
@@ -428,7 +490,7 @@ export default function App() {
 
   const navigateToScreen = useCallback(async (next: Screen) => {
     if (next === screen) return;
-    if (next !== 'dashboard') {
+    if (next !== 'dashboard' && next !== 'notfound') {
       try {
         await SCREEN_LOADERS[next]();
       } catch {
@@ -540,8 +602,33 @@ export default function App() {
   }, [rounds, seasons]);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const meta = ROUTE_META[screen] ?? ROUTE_META.dashboard;
+    const canonicalUrl = `${SITE_ORIGIN}${meta.canonicalPath}`;
+    document.title = meta.title;
+    const setMetaTag = (selector: string, attr: string, value: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+    setMetaTag('meta[name="description"]', 'content', meta.description);
+    setMetaTag('meta[property="og:title"]', 'content', meta.title);
+    setMetaTag('meta[property="og:description"]', 'content', meta.description);
+    setMetaTag('meta[property="og:url"]', 'content', canonicalUrl);
+    setMetaTag('meta[name="twitter:title"]', 'content', meta.title);
+    setMetaTag('meta[name="twitter:description"]', 'content', meta.description);
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
+  }, [screen]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!selectedRound && !roundsError) return;
+    if (screen === 'notfound') return;
+    if (screen !== 'about' && !selectedRound && !roundsError) return;
     const targetUrl = buildRouteUrl(
       screen,
       year,
@@ -817,8 +904,102 @@ export default function App() {
               </Suspense>
             </ErrorBoundary>
           )}
+          {screen === 'about' && (
+            <ErrorBoundary scope="about">
+              <Suspense
+                fallback={
+                  <div className="panel" aria-live="polite" aria-busy="true">
+                    <div className="panel-body">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="skeleton skeleton-row" />
+                      ))}
+                    </div>
+                  </div>
+                }
+              >
+                <AboutView onNavigate={(s) => void navigateToScreen(s)} />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+
+          {screen === 'notfound' && (
+            <section className="panel" aria-labelledby="notfound-title">
+              <div className="panel-body notfound-body">
+                <span className="notfound-code mono">ERROR 404</span>
+                <h1 id="notfound-title" className="notfound-h1">
+                  Page Not Found
+                </h1>
+                <p className="notfound-copy">
+                  The route you requested does not exist on ApexGrid. Jump back to a live telemetry
+                  view below.
+                </p>
+                <div className="about-quick-links">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => void navigateToScreen('dashboard')}
+                  >
+                    Circuit Explorer
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void navigateToScreen('predict')}
+                  >
+                    Predictions
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void navigateToScreen('evaluations')}
+                  >
+                    Evaluations
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void navigateToScreen('standings')}
+                  >
+                    Standings
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void navigateToScreen('about')}
+                  >
+                    About
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       </main>
+
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <p className="site-footer-notice">
+            Unofficial open-source Formula 1 analytics — not affiliated with Formula One Licensing
+            B.V. or the FIA. Informational only, not betting advice.
+          </p>
+          <nav className="site-footer-links" aria-label="Footer links">
+            <a
+              href={`${BASE_PATH}/about`}
+              onClick={(e) => {
+                e.preventDefault();
+                void navigateToScreen('about');
+              }}
+            >
+              About &amp; Disclaimer
+            </a>
+            {manifestGeneratedAt && (
+              <span className="site-footer-updated">
+                Data updated: {formatDataTimestamp(manifestGeneratedAt)}
+              </span>
+            )}
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

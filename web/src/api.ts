@@ -132,7 +132,7 @@ interface StaticSeasonFile {
   rounds: StaticArchiveRound[];
 }
 
-const DEFAULT_REMOTE_DATA_BASE = 'https://raw.githubusercontent.com/dineshdhayfule/ApexGrid/data';
+const DEFAULT_REMOTE_DATA_BASE = '/data';
 const ENV_DATA_BASE = (import.meta.env.VITE_DATA_BASE_URL || '').trim().replace(/\/+$/, '');
 const REMOTE_DATA_BASE = ENV_DATA_BASE || DEFAULT_REMOTE_DATA_BASE;
 const LOCAL_DATA_BASE = `${import.meta.env.BASE_URL}data`;

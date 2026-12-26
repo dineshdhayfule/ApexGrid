@@ -24,6 +24,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: weekend-watcher
+  cancel-in-progress: false
+
 jobs:
   watch-and-publish:
     runs-on: ubuntu-latest
@@ -104,6 +108,17 @@ jobs:
             git -C "$WORKTREE" push origin data --force-with-lease
           fi
 
+      - name: Trigger Cloudflare Pages rebuild
+        if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
+        env:
+          CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$CLOUDFLARE_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK_URL"
+          else
+            echo "CLOUDFLARE_DEPLOY_HOOK_URL not configured; skipping rebuild hook."
+          fi
+
       - name: Upload updated rolling cache to GitHub Release
         if: steps.watcher.outputs.changed == 'true' || github.event.inputs.force == 'true'
         env:
@@ -117,7 +132,7 @@ jobs:
           gh release upload data-archive /tmp/data-archive-latest.tar.zst --clobber
 
       - name: Send OneSignal Web Push Notification
-        if: steps.watcher.outputs.changed == 'true' && env.ONESIGNAL_APP_ID != '' && env.ONESIGNAL_REST_API_KEY != ''
+        if: steps.watcher.outputs.changed == 'true'
         env:
           ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
@@ -128,6 +143,10 @@ jobs:
           P1_FAVORITE: ${{ steps.watcher.outputs.p1_favorite }}
           SELECTED_MODEL: ${{ steps.watcher.outputs.selected_model }}
         run: |
+          if [ -z "$ONESIGNAL_APP_ID" ] || [ -z "$ONESIGNAL_REST_API_KEY" ]; then
+            echo "OneSignal secrets not configured; skipping push notification."
+            exit 0
+          fi
           python - << 'PYEOF'
           import json, os, urllib.request
 

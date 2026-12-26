@@ -240,7 +240,7 @@ async function main() {
 
     // Serve local web/public/data/* (since vite build prunes manifest & predictions from dist/data)
     const PUBLIC_DATA_DIR = resolve(process.cwd(), 'public', 'data');
-    await page.route('https://raw.githubusercontent.com/dineshdhayfule/ApexGrid/data/**', async (route) => {
+    await page.route('**/data/**', async (route) => {
       const file = route.request().url().split('/data/')[1]?.split('?')[0];
       if (file) {
         const localPath = join(PUBLIC_DATA_DIR, file);

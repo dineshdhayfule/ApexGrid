@@ -38,9 +38,9 @@ function pruneLocalSeedFromDist(): Plugin {
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, '.', '')
-  const keepLocalData =
-    env.VITE_KEEP_LOCAL_DATA === '1' || env.VITE_KEEP_LOCAL_DATA === 'true'
-  const shouldPrune = command === 'build' && !keepLocalData
+  const shouldPrune =
+    command === 'build' &&
+    (env.VITE_PRUNE_LOCAL_DATA === '1' || env.VITE_PRUNE_LOCAL_DATA === 'true')
   return {
     base: env.VITE_BASE_PATH || '/',
     plugins: shouldPrune ? [react(), pruneLocalSeedFromDist()] : [react()],

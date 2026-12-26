@@ -946,6 +946,21 @@ export function StandingsView({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="view-heading-bar">
+        <h1 className="view-h1">
+          {year}{' '}
+          {boardTab === 'wcc'
+            ? "Constructors'"
+            : boardTab === 'sprint'
+              ? 'Sprint'
+              : "Drivers'"}{' '}
+          Championship Standings
+        </h1>
+        <p className="view-h1-sub">
+          Cumulative points trajectories, teammate head-to-head splits &amp; reliability telemetry
+        </p>
+      </div>
+
       {/* Top Bar */}
       <div className="panel">
         <div

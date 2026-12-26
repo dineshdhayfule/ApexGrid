@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/fetch-data.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test:responsive": "node tests/responsive-smoke.mjs"

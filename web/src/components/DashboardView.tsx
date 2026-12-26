@@ -383,14 +383,14 @@ export function DashboardView({
             </div>
           </div>
 
-          {selectedRound && (
-            <div className="pitwall-ribbon-hero">
-              <div className="pitwall-ribbon-title-row">
-                <h1>{selectedRound.display_name}</h1>
-                {selectedRound.is_sprint && (
-                  <span className="badge badge-amber">SPRINT</span>
-                )}
-              </div>
+          <div className="pitwall-ribbon-hero">
+            <div className="pitwall-ribbon-title-row">
+              <h1>{selectedRound ? selectedRound.display_name : `Circuit Explorer (${year})`}</h1>
+              {selectedRound?.is_sprint && (
+                <span className="badge badge-amber">SPRINT</span>
+              )}
+            </div>
+            {selectedRound && (
               <div className="pitwall-ribbon-meta">
                 <span>{selectedRound.circuit_name}</span>
                 <span aria-hidden="true" className="pitwall-meta-sep">·</span>
@@ -414,8 +414,8 @@ export function DashboardView({
                   </>
                 )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {selectedRound && (
