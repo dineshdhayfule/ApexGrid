@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-23T18:58:53Z",
+  "default_season": 2026,
+  "model_mode": "auto",
+  "last_published_key": "2026_r23_post_race_complete",
+  "latest_p1_favorite": "ANT",
+  "latest_model_name": "Validated Multi-Model (40% RF / 30% XGB / 30% Ridge)",
+  "published_stages": [
+    "post_race"
+  ],
+  "seasons": [
+    2026
+  ],
+  "files": {
+    "2026": {
+      "predictions": "predictions_2026.json",
+      "circuits": "circuits_2026.json"
+    }
+  }
+}
