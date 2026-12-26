@@ -53,6 +53,7 @@ class RosterResolver:
         - Earlier eras: 20 cars default
         """
         if observed_dfs:
+            max_observed = 0
             for df in observed_dfs:
                 if df is None or not isinstance(df, pd.DataFrame) or df.empty:
                     continue
@@ -68,8 +69,10 @@ class RosterResolver:
                     if abbr_col
                     else len(cleaned)
                 )
-                if count >= 10:
-                    return count
+                if count >= 10 and count > max_observed:
+                    max_observed = count
+            if max_observed >= 10:
+                return max_observed
 
         if year >= 2026:
             return 22

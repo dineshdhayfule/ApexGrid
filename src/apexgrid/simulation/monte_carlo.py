@@ -429,6 +429,13 @@ class MonteCarloSimulator:
             prov_pos_out = int(round(prov_num)) if prov_num is not None else np.nan
 
             abbr_val = row.get("Abbreviation", row.get("Driver", ""))
+            classified_mask = ~dnf_matrix[:, idx]
+            pts_lut = np.array([0.0, 25.0, 18.0, 15.0, 12.0, 10.0, 8.0, 6.0, 4.0, 2.0, 1.0])
+            draw_pts = np.where(
+                classified_mask & (finishes >= 1) & (finishes <= 10),
+                pts_lut[np.clip(finishes.astype(int), 0, 10)],
+                0.0,
+            )
             rec_dict = {
                 "Abbreviation": str(abbr_val),
                 "TeamName": str(row.get("TeamName", "Unknown")),
@@ -443,12 +450,13 @@ class MonteCarloSimulator:
                 "StartingGridStatus": str(row.get("StartingGridStatus", "CLASSIFIED")),
 
                 "ExpectedFinish": round(float(finishes.mean()), 2),
-                "ExpFinishClassified": round(float(finishes[~dnf_matrix[:, idx]].mean()), 2) if (~dnf_matrix[:, idx]).any() else round(float(finishes.mean()), 2),
+                "ExpFinishClassified": round(float(finishes[classified_mask].mean()), 2) if classified_mask.any() else round(float(finishes.mean()), 2),
                 "MedianFinish": int(np.median(finishes)),
-                "WinProbability": round(float(np.mean((finishes == 1) & (~dnf_matrix[:, idx])) * 100), 2),
-                "Top3Probability": round(float(np.mean((finishes <= 3) & (~dnf_matrix[:, idx])) * 100), 2),
-                "Top5Probability": round(float(np.mean((finishes <= 5) & (~dnf_matrix[:, idx])) * 100), 2),
-                "PointsProbability": round(float(np.mean((finishes <= 10) & (~dnf_matrix[:, idx])) * 100), 2),
+                "ExpectedPoints": round(float(draw_pts.mean()), 2),
+                "WinProbability": round(float(np.mean((finishes == 1) & classified_mask) * 100), 2),
+                "Top3Probability": round(float(np.mean((finishes <= 3) & classified_mask) * 100), 2),
+                "Top5Probability": round(float(np.mean((finishes <= 5) & classified_mask) * 100), 2),
+                "PointsProbability": round(float(np.mean((finishes <= 10) & classified_mask) * 100), 2),
                 "DNFProbability": round(float(dnf_counts[idx] / num_sims * 100), 2),
 
                 "P5": int(np.percentile(finishes, 5)),
@@ -490,7 +498,7 @@ class MonteCarloSimulator:
                 "grid_penalty_places", "grid_vs_quali_delta", "ActualStartingGrid",
                 "provisional_grid_position", "simulation_start_rank", "is_pit_lane_start",
                 "StartingGridStatus", "ExpectedFinish", "ExpFinishClassified", "MedianFinish",
-                "WinProbability", "Top3Probability", "Top5Probability", "PointsProbability",
+                "ExpectedPoints", "WinProbability", "Top3Probability", "Top5Probability", "PointsProbability",
                 "DNFProbability", "P5", "P10", "P25", "P50", "P75", "P90", "P95",
                 "MLExpectedFinish", "PredictedPosition",
             ])
@@ -538,6 +546,7 @@ class MonteCarloSimulator:
                     "ExpectedFinish": np.nan,
                     "ExpFinishClassified": np.nan,
                     "MedianFinish": np.nan,
+                    "ExpectedPoints": 0.0,
                     "WinProbability": 0.0,
                     "Top3Probability": 0.0,
                     "Top5Probability": 0.0,
