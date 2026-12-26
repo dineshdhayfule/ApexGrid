@@ -8,6 +8,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-142%20total-brightgreen.svg)](tests/)
+[![Live Web App](https://img.shields.io/badge/web-apexgrid--f1.pages.dev-00d4ff.svg)](https://apexgrid-f1.pages.dev/)
 
 </div>
 
@@ -29,6 +30,7 @@ FastF1 / OpenF1 ─► Features (32, gated) ─► Ensemble (RF+XGB+Ridge)
 - [Installation](#installation)
 - [CLI Reference](#cli-reference)
 - [Interactive Menu](#interactive-menu)
+- [Web Dashboard](#web-dashboard)
 - [Methodology](#methodology)
 - [Configuration](#configuration)
 - [Testing](#testing)
@@ -158,6 +160,44 @@ Run `apexgrid` (or `python main.py`) with no arguments to open the 8-option term
 
 ---
 
+## Web Dashboard
+
+ApexGrid ships a React + Vite frontend in `web/` hosted on **Cloudflare Pages** at [apexgrid-f1.pages.dev](https://apexgrid-f1.pages.dev/) (`web/` root directory, `dist` build output, `NODE_VERSION=20`). It provides interactive Circuit, Prediction, Evaluation, Standings, and About views with pure AMOLED styling and same-origin static data delivery.
+
+### Automated Data Pipeline
+
+```text
+weekend-watcher.yml ─► orphan `data` branch ─► web/scripts/fetch-data.mjs (prebuild)
+                                                       │
+       https://apexgrid-f1.pages.dev/data/* ◄──────────┴── web/dist/data/ (Cloudflare Pages)
+```
+
+1. `.github/workflows/weekend-watcher.yml` runs on race weekends, exports `manifest.json`, `predictions_2026.json`, and `circuits_2026.json` to the orphan `data` branch (without touching `main`), and POSTs `CLOUDFLARE_DEPLOY_HOOK_URL` when configured.
+2. During `npm run build`, the `prebuild` script (`web/scripts/fetch-data.mjs`) fetches the latest JSON archive with cache-busting and retries, validates each file, and bundles it into `web/dist/data/` (served at `/data/*` with `Cache-Control: public, max-age=300, must-revalidate` via `web/public/_headers`).
+
+### Local Frontend Commands (Node 20)
+
+```bash
+cd web
+npm ci
+npm run dev              # local Vite dev server
+npx tsc -b               # TypeScript project check
+npm run build            # fetch-data prebuild + tsc + Vite production build
+npm run test:responsive  # Playwright responsive DOM audit (7 viewports x 19 states)
+```
+
+### Environment Variables & Secrets
+
+| Variable | Scope | Purpose |
+|----------|-------|---------|
+| `DATA_ARCHIVE_URL` | Build (`prebuild`) | Optional override for the base URL fetched by `web/scripts/fetch-data.mjs` (defaults to the `data` branch archive) |
+| `VITE_DATA_BASE_URL` | Frontend (optional) | Optional runtime data base URL override; leave unset to serve same-origin `/data/*` |
+| `VITE_BASE_PATH` | Frontend (optional) | Optional Vite base path (defaults to `/`) |
+| `VITE_ONESIGNAL_APP_ID` | Frontend (optional) | Optional OneSignal web push App ID; push alerts degrade gracefully when unset |
+| `CLOUDFLARE_DEPLOY_HOOK_URL` | GitHub Actions secret | Optional Cloudflare Pages deploy hook POSTed by `weekend-watcher.yml` after updating `data` |
+
+---
+
 ## Methodology
 
 <details>
@@ -242,5 +282,5 @@ pytest tests/test_ml_models.py
 
 - **GitHub:** [@dineshdhayfule](https://github.com/dineshdhayfule)
 - **PyPI:** [apexgrid](https://pypi.org/project/apexgrid/)
-- **Website:** [dineshdhayfule.github.io/ApexGrid](https://dineshdhayfule.github.io/ApexGrid/)
+- **Website:** [apexgrid-f1.pages.dev](https://apexgrid-f1.pages.dev/)
 - **Email:** dineshdhayfule@gmail.com

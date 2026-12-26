@@ -3,10 +3,10 @@ name: CI
 on:
   push:
     branches: [main, master]
-    paths-ignore: ['web/public/data/**', 'web/README.md']
+    paths-ignore: ['web/public/data/**']
   pull_request:
     branches: [main, master]
-    paths-ignore: ['web/public/data/**', 'web/README.md']
+    paths-ignore: ['web/public/data/**']
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
