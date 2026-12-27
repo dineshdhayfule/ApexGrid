@@ -240,6 +240,29 @@ declare global {
   }
 }
 
+const ALERTS_STORAGE_KEY = 'apexgrid:alerts-subscribed';
+
+function readOptimisticAlertsState(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const stored = window.localStorage.getItem(ALERTS_STORAGE_KEY);
+    if (stored === 'true') return true;
+    if (stored === 'false') return false;
+  } catch {
+    // Ignore storage access errors
+  }
+  return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+}
+
+function persistAlertsState(optedIn: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ALERTS_STORAGE_KEY, optedIn ? 'true' : 'false');
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export default function App() {
   const initialLoc = useRef(parseLocation());
   const currentUtcYear = new Date().getUTCFullYear();
@@ -264,11 +287,12 @@ export default function App() {
   const [roundsError, setRoundsError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState<number>(0);
   const [quickStage, setQuickStage] = useState<PredictionStage>('post_race');
-  const [alertsSubscribed, setAlertsSubscribed] = useState<boolean>(false);
+  const [alertsSubscribed, setAlertsSubscribed] = useState<boolean>(() => readOptimisticAlertsState());
   const [alertsBusy, setAlertsBusy] = useState<boolean>(false);
   const [alertsError, setAlertsError] = useState<string | null>(null);
   const alertsSdkFailedRef = useRef<boolean>(false);
   const alertsTimeoutRef = useRef<number | null>(null);
+  const oneSignalBootedRef = useRef<boolean>(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navRef = useRef<HTMLElement | null>(null);
   const [navInd, setNavInd] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -306,9 +330,10 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
+  const bootOneSignal = useCallback(() => {
     const appId = import.meta.env.VITE_ONESIGNAL_APP_ID;
-    if (!appId || typeof window === 'undefined') return;
+    if (!appId || typeof window === 'undefined' || oneSignalBootedRef.current) return;
+    oneSignalBootedRef.current = true;
     let scriptEl = document.querySelector('script[src*="OneSignalSDK.page.js"]') as HTMLScriptElement | null;
     const onScriptError = () => {
       alertsSdkFailedRef.current = true;
@@ -346,23 +371,46 @@ export default function App() {
           OneSignal.User?.PushSubscription?.optedIn ?? OneSignal.Notifications?.permission,
         );
         setAlertsSubscribed(optedIn);
+        persistAlertsState(optedIn);
       } catch {
         alertsSdkFailedRef.current = true;
         setAlertsError('Push alerts could not initialize in this browser.');
       }
     });
+  }, []);
+
+  useEffect(() => {
+    const appId = import.meta.env.VITE_ONESIGNAL_APP_ID;
+    if (!appId || typeof window === 'undefined') return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(() => bootOneSignal(), { timeout: 2500 });
+    } else {
+      timerId = window.setTimeout(() => bootOneSignal(), 2500);
+    }
     return () => {
-      scriptEl?.removeEventListener('error', onScriptError);
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
       if (alertsTimeoutRef.current !== null) {
         window.clearTimeout(alertsTimeoutRef.current);
         alertsTimeoutRef.current = null;
       }
     };
-  }, []);
+  }, [bootOneSignal]);
 
   const handleToggleAlerts = () => {
     const appId = import.meta.env.VITE_ONESIGNAL_APP_ID;
     if (!appId || typeof window === 'undefined') return;
+    bootOneSignal();
     if (alertsSdkFailedRef.current) {
       setAlertsBusy(false);
       setAlertsError('Push alerts unavailable (SDK blocked or failed to load).');
@@ -391,6 +439,7 @@ export default function App() {
           if (sub?.optOut) {
             await sub.optOut();
             setAlertsSubscribed(false);
+            persistAlertsState(false);
             setAlertsError(null);
           } else {
             setAlertsError('To unsubscribe, disable notifications in browser site settings.');
@@ -404,7 +453,9 @@ export default function App() {
         } else if (OneSignal.Notifications?.requestPermission) {
           await OneSignal.Notifications.requestPermission();
         }
-        setAlertsSubscribed(Boolean(sub?.optedIn ?? OneSignal.Notifications?.permission));
+        const nextOptedIn = Boolean(sub?.optedIn ?? OneSignal.Notifications?.permission);
+        setAlertsSubscribed(nextOptedIn);
+        persistAlertsState(nextOptedIn);
         setAlertsError(null);
       } catch {
         setAlertsError('Unable to update push alert preference.');
@@ -487,6 +538,11 @@ export default function App() {
       height: btn.offsetHeight,
     });
   }, [screen]);
+
+  const prefetchScreen = useCallback((target: Screen) => {
+    if (target === 'dashboard' || target === 'notfound') return;
+    SCREEN_LOADERS[target]().catch(() => {});
+  }, []);
 
   const navigateToScreen = useCallback(async (next: Screen) => {
     if (next === screen) return;
@@ -737,6 +793,8 @@ export default function App() {
                   aria-selected={active}
                   aria-controls={`nav-panel-${item.key}`}
                   className={`seg-btn ${active ? 'active' : ''}`}
+                  onMouseEnter={() => prefetchScreen(item.key)}
+                  onFocus={() => prefetchScreen(item.key)}
                   onClick={() => navigateToScreen(item.key)}
                   onKeyDown={(e) => handleNavKeyDown(e, idx)}
                 >
@@ -754,6 +812,8 @@ export default function App() {
               <button
                 type="button"
                 className={`btn btn-alerts ${alertsSubscribed ? 'active' : ''}`}
+                onMouseEnter={bootOneSignal}
+                onFocus={bootOneSignal}
                 onClick={handleToggleAlerts}
                 disabled={alertsBusy}
                 aria-pressed={alertsSubscribed}
@@ -985,6 +1045,8 @@ export default function App() {
           <nav className="site-footer-links" aria-label="Footer links">
             <a
               href={`${BASE_PATH}/about`}
+              onMouseEnter={() => prefetchScreen('about')}
+              onFocus={() => prefetchScreen('about')}
               onClick={(e) => {
                 e.preventDefault();
                 void navigateToScreen('about');

@@ -235,6 +235,25 @@ async function fetchJsonWithFallback<T>(
   relPath: string,
   signal?: AbortSignal,
 ): Promise<T> {
+  const prefetchMap = (
+    globalThis as typeof globalThis & { __APEXGRID_PREFETCH__?: Record<string, Promise<unknown>> }
+  ).__APEXGRID_PREFETCH__;
+  if (!ENV_DATA_BASE && prefetchMap && relPath in prefetchMap) {
+    const pending = prefetchMap[relPath];
+    delete prefetchMap[relPath];
+    try {
+      const prefetched = await withCallerAbort(pending, signal);
+      if (prefetched !== null && prefetched !== undefined) {
+        return validateArchivePayload<T>(relPath, prefetched);
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw err;
+      }
+      // Fall back to standard fetch candidates
+    }
+  }
+
   const candidates = buildDataCandidates(relPath);
   const errors: string[] = [];
 
