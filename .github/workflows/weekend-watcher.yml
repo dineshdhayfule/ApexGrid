@@ -247,7 +247,7 @@ jobs:
           body = {
               "app_id": app_id,
               "target_channel": "push",
-              "included_segments": ["Subscribed Users"],
+              "included_segments": ["Total Users"],
               "headings": {"en": headings_en},
               "contents": {"en": contents_en},
           }
