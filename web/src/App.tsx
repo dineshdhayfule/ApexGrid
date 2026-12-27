@@ -47,25 +47,25 @@ const SCREEN_TO_PATH: Record<Exclude<Screen, 'notfound'>, string> = {
 
 const ROUTE_META: Record<Screen, { title: string; description: string; canonicalPath: string }> = {
   dashboard: {
-    title: 'ApexGrid — F1 Circuit Explorer & Telemetry',
+    title: 'ApexGrid :Circuit Explorer',
     description:
       'Explore Formula 1 circuit telemetry blueprints, weekend schedules, downforce profiles, and cached prediction stages on ApexGrid.',
     canonicalPath: '/circuit',
   },
   predict: {
-    title: 'ApexGrid — F1 Race Predictions & Monte Carlo Odds',
+    title: 'ApexGrid :Race Predictions',
     description:
       'Zero-leakage Formula 1 race predictions with P5–P95 Monte Carlo finish bands, pit strategy projections, and win/podium/DNF probabilities.',
     canonicalPath: '/prediction',
   },
   evaluations: {
-    title: 'ApexGrid — F1 Model Evaluations & Walk-Forward Accuracy',
+    title: 'ApexGrid :Model Evaluations',
     description:
       'Audit post-race Formula 1 prediction accuracy with MAE, Spearman correlation, top-10 overlap, Brier scores, and driver residual tracking.',
     canonicalPath: '/evaluation',
   },
   standings: {
-    title: 'ApexGrid — F1 Championship Standings & Teammate H2H',
+    title: 'ApexGrid :F1 Standings',
     description:
       'Track Formula 1 WDC, WCC, and Sprint standings with cumulative title trajectories, teammate head-to-head splits, and reliability telemetry.',
     canonicalPath: '/standings',
@@ -77,7 +77,7 @@ const ROUTE_META: Record<Screen, { title: string; description: string; canonical
     canonicalPath: '/about',
   },
   notfound: {
-    title: '404 — Page Not Found | ApexGrid',
+    title: '404 :Page Not Found',
     description: 'The requested ApexGrid route could not be found.',
     canonicalPath: '/',
   },
@@ -757,7 +757,10 @@ export default function App() {
                 fill="#f5f5f5"
               />
             </svg>
-            <span className="brand-title">ApexGrid</span>
+            <span className="brand-title" aria-label="ApexGrid">
+              <span className="brand-title-apex" aria-hidden="true">Apex</span>
+              <span className="brand-title-grid" aria-hidden="true">Grid</span>
+            </span>
           </div>
 
           <nav

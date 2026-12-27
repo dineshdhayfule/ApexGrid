@@ -459,6 +459,15 @@ h1 {
   font-weight: 700;
   font-size: 16px;
   letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.brand-title-apex {
+  color: var(--red-text);
+}
+
+.brand-title-grid {
+  color: #ffffff;
 }
 
 .topbar-actions {
@@ -729,8 +738,6 @@ h1 {
   }
   .dash-kpi-grid {
     gap: 10px;
-    height: auto;
-    grid-auto-rows: auto;
   }
 }
 
@@ -1460,7 +1467,7 @@ input:focus {
 }
 
 .pred-ribbon-stage-field {
-  flex: 0 1 190px;
+  flex: 0 1 auto;
   min-width: 150px;
 }
 
@@ -3318,9 +3325,6 @@ input:focus {
   .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.driver-row-tracked td:nth-child(1) {
     box-shadow: inset 2px 0 0 var(--cyan);
   }
-  .eval-kpi-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .eval-kpi-strip > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
@@ -3390,9 +3394,6 @@ input:focus {
   .grid-6 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .eval-kpi-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .kpi-value {
     font-size: 22px;
   }
@@ -3421,13 +3422,16 @@ input:focus {
   .topbar .seg-btn-inner {
     gap: 2px;
   }
-  .seg-control {
+  .seg-control:not(nav) {
     flex-wrap: wrap;
     max-width: 100%;
   }
-  .seg-control .seg-btn {
+  .seg-control:not(nav) .seg-btn {
     padding: 5px 9px;
     font-size: 11px;
+  }
+  .kpi {
+    padding: 10px 12px;
   }
 }
 
@@ -3515,6 +3519,10 @@ input:focus {
   }
   .pin-btn {
     justify-content: center;
+  }
+  .whatif-step-btn {
+    width: 28px;
+    height: 28px;
   }
   .topbar .seg-btn,
   .btn-alerts,
@@ -6121,5 +6129,320 @@ input:focus {
   .site-footer-inner {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* What-If Grid / Weather / DNF Simulator */
+.whatif-sim-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-xs);
+  background: rgba(77, 208, 225, 0.08);
+  border: 1px solid rgba(77, 208, 225, 0.45);
+  color: #4dd0e1;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.whatif-sim-btn:hover:not(:disabled) {
+  background: rgba(77, 208, 225, 0.14);
+  border-color: #4dd0e1;
+}
+
+.whatif-sim-btn.active {
+  background: rgba(77, 208, 225, 0.2);
+  border-color: #4dd0e1;
+  color: #ffffff;
+}
+
+.whatif-sim-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.whatif-sim-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #4dd0e1;
+  color: #000000;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.whatif-sandbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #050506;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.whatif-active-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border: 1px solid rgba(77, 208, 225, 0.35);
+  border-radius: var(--radius-xs);
+  background: rgba(77, 208, 225, 0.08);
+}
+
+.whatif-banner-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #4dd0e1;
+}
+
+.whatif-controls-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px 20px;
+}
+
+.whatif-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.whatif-label {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.whatif-preset-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.whatif-grid-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.whatif-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.whatif-driver-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 286px;
+  overflow-y: auto;
+  padding-right: 2px;
+  padding-bottom: 6px;
+  scroll-padding-bottom: 6px;
+}
+
+.whatif-driver-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: #0a0a0c;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.whatif-driver-row.is-modified {
+  border-color: rgba(77, 208, 225, 0.45);
+}
+
+.whatif-driver-row.is-dns {
+  opacity: 0.55;
+}
+
+.whatif-drv-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 52px;
+}
+
+.whatif-grid-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.whatif-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.whatif-step-btn:hover:not(:disabled) {
+  border-color: #4dd0e1;
+  color: #4dd0e1;
+}
+
+.whatif-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.whatif-grid-input {
+  width: 34px;
+  height: 22px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #000000;
+  color: var(--text);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.whatif-grid-input::-webkit-inner-spin-button,
+.whatif-grid-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.whatif-toggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.whatif-pill-btn {
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-1);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.whatif-pill-btn.active {
+  border-color: #4dd0e1;
+  color: #4dd0e1;
+  background: rgba(77, 208, 225, 0.12);
+}
+
+.whatif-pill-btn.is-danger.active {
+  border-color: #ff3b30;
+  color: #ff3b30;
+  background: rgba(255, 59, 48, 0.14);
+}
+
+.whatif-dnf-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 110px;
+}
+
+.whatif-dnf-slider {
+  width: 100%;
+  accent-color: #4dd0e1;
+  cursor: pointer;
+}
+
+.whatif-delta-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.whatif-delta-pill.up {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.whatif-delta-pill.down {
+  color: #ff3b30;
+  background: rgba(255, 59, 48, 0.12);
+}
+
+@media (max-width: 920px) {
+  .whatif-controls-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+  }
+  .whatif-controls-row > .whatif-control-group:last-child {
+    grid-column: 1 / -1;
+  }
+  .whatif-driver-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .whatif-sandbox {
+    padding: 10px;
+  }
+  .whatif-controls-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .whatif-driver-list {
+    max-height: 360px;
+  }
+  .whatif-driver-row {
+    gap: 5px;
+    padding: 6px;
+    flex-wrap: wrap;
+  }
+  .whatif-dnf-ctrl {
+    min-width: 90px;
   }
 }

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, Check, ChevronDown, Copy, Download, Gauge, Pin, X } from 'lucide-react';
+import { Calendar, Check, ChevronDown, Copy, Download, Gauge, Pin, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../api';
 import { getTeamColor } from '../teams';
 import { usePinnedFavorites } from '../hooks/usePinnedFavorites';
@@ -17,6 +17,13 @@ import { CustomSelect } from './CustomSelect';
 import { ErrorBanner } from './ErrorBanner';
 import { RoundStepper } from './RoundStepper';
 import { SeasonSelector } from './SeasonSelector';
+import { WhatIfSandbox } from './WhatIfSandbox';
+import {
+  createDefaultWhatIfScenario,
+  hasWhatIfModifications,
+  runWhatIfSimulation,
+  type WhatIfScenario,
+} from '../utils/whatIfSim';
 import {
   STAGE_LABELS,
   ariaSortFor,
@@ -338,6 +345,8 @@ export function PredictionView({
   const [viewMode, setViewMode] = useState<PredViewMode>(initialViewMode);
   const [splitPanel, setSplitPanel] = useState<SplitPanel>('flow');
   const [showStageDelta, setShowStageDelta] = useState(false);
+  const [whatIfOpen, setWhatIfOpen] = useState(false);
+  const [whatIfScenario, setWhatIfScenario] = useState<WhatIfScenario>(() => createDefaultWhatIfScenario());
   const [prevStageRows, setPrevStageRows] = useState<Map<string, number>>(new Map());
   const [result, setResult] = useState<PredictionResultPayload | null>(null);
   const [loading, setLoading] = useState(false);
@@ -473,6 +482,7 @@ export function PredictionView({
     if (prevRoundKeyRef.current && prevRoundKeyRef.current !== roundKey) {
       setSelectedTeam(null);
       setStopFilter(null);
+      setWhatIfScenario(createDefaultWhatIfScenario());
     }
   }, [year, selectedRound?.track_key]);
 
@@ -571,18 +581,39 @@ export function PredictionView({
     }
   }, [selectedDriver, searchQuery, selectedTeam, quickFilter, stopFilter]);
 
+  const hasWhatIfOverrides = useMemo(
+    () => hasWhatIfModifications(whatIfScenario),
+    [whatIfScenario],
+  );
+
+  const whatIfOverrideCount = useMemo(
+    () =>
+      Object.keys(whatIfScenario.driverOverrides).length +
+      (whatIfScenario.weather !== 'dry' ? 1 : 0) +
+      (whatIfScenario.scChaos !== 'normal' ? 1 : 0),
+    [whatIfScenario],
+  );
+
+  const whatIfSim = useMemo(() => {
+    if (!hasWhatIfOverrides || !result || result.rows.length === 0) return null;
+    return runWhatIfSimulation(result.rows, selectedRound?.topology, whatIfScenario);
+  }, [hasWhatIfOverrides, result, selectedRound?.topology, whatIfScenario]);
+
+  const activeRows = whatIfSim?.rows ?? result?.rows ?? [];
+  const whatIfDeltas = whatIfSim?.deltas ?? null;
+
   const dnfThreshold = useMemo(() => {
-    if (!result || result.rows.length === 0) return 20;
-    const vals = result.rows.map((r) => pct(r.dnf_probability));
+    if (activeRows.length === 0) return 20;
+    const vals = activeRows.map((r) => pct(r.dnf_probability));
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
     const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length;
     const std = Math.sqrt(variance);
     return Math.max(15, Math.round(mean + std));
-  }, [result]);
+  }, [activeRows]);
 
   const highDnfCount = useMemo(
-    () => (result ? result.rows.filter((r) => pct(r.dnf_probability) >= dnfThreshold).length : 0),
-    [result, dnfThreshold],
+    () => activeRows.filter((r) => pct(r.dnf_probability) >= dnfThreshold).length,
+    [activeRows, dnfThreshold],
   );
 
   const toggleSort = (key: SortKey) => {
@@ -602,9 +633,9 @@ export function PredictionView({
   };
 
   const sortedRows = useMemo(() => {
-    if (!result) return [];
+    if (activeRows.length === 0) return [];
     const q = searchQuery.trim().toLowerCase();
-    const filtered = result.rows.filter((r) => {
+    const filtered = activeRows.filter((r) => {
       if (selectedTeam && r.team_name !== selectedTeam) return false;
       if (stopFilter !== null) {
         if (stopFilter >= 3) {
@@ -638,7 +669,7 @@ export function PredictionView({
       return sortDir === 'asc' ? cmp : -cmp;
     });
     return filtered;
-  }, [result, sortKey, sortDir, searchQuery, quickFilter, selectedTeam, stopFilter, dnfThreshold, isPinnedRow]);
+  }, [activeRows, sortKey, sortDir, searchQuery, quickFilter, selectedTeam, stopFilter, dnfThreshold, isPinnedRow]);
 
   const handlePodiumClick = useCallback(
     (abbr: string) => {
@@ -660,18 +691,18 @@ export function PredictionView({
   );
 
   const top3Podium = useMemo(() => {
-    if (!result || result.rows.length === 0) return [];
-    return [...result.rows]
+    if (activeRows.length === 0) return [];
+    return [...activeRows]
       .sort((a, b) => (a.predicted_position ?? 999) - (b.predicted_position ?? 999))
       .slice(0, 3);
-  }, [result]);
+  }, [activeRows]);
 
   const stopDistribution = useMemo(() => {
-    if (!result || result.rows.length === 0) return null;
+    if (activeRows.length === 0) return null;
     let s1 = 0;
     let s2 = 0;
     let s3 = 0;
-    for (const r of result.rows) {
+    for (const r of activeRows) {
       if (r.optimal_stops === 1) s1 += 1;
       else if (r.optimal_stops === 2) s2 += 1;
       else if (r.optimal_stops != null && r.optimal_stops >= 3) s3 += 1;
@@ -690,8 +721,8 @@ export function PredictionView({
   }, [result]);
 
   const simTelemetry = useMemo(() => {
-    if (!result || result.rows.length === 0) return null;
-    const rows = result.rows;
+    if (activeRows.length === 0) return null;
+    const rows = activeRows;
     const byWin = [...rows].sort((a, b) => pct(b.win_probability) - pct(a.win_probability));
     const winnerEdge =
       byWin.length >= 2 ? pct(byWin[0].win_probability) - pct(byWin[1].win_probability) : null;
@@ -712,17 +743,17 @@ export function PredictionView({
       totalDrivers: rows.length,
       avgVol,
     };
-  }, [result]);
+  }, [activeRows]);
 
   const hasTrueExpectedPoints = useMemo(
-    () => Boolean(result?.rows.some((r) => r.expected_points != null && Number.isFinite(r.expected_points))),
-    [result],
+    () => Boolean(activeRows.some((r) => r.expected_points != null && Number.isFinite(r.expected_points))),
+    [activeRows],
   );
 
   const constructorProjAll = useMemo(() => {
-    if (!result || result.rows.length === 0) return [];
+    if (activeRows.length === 0) return [];
     const map = new Map<string, { team: string; expPts: number; winShare: number; podShare: number }>();
-    for (const r of result.rows) {
+    for (const r of activeRows) {
       const key = r.team_name || 'Unknown';
       const cur = map.get(key) ?? { team: key, expPts: 0, winShare: 0, podShare: 0 };
       const winPct = pct(r.win_probability);
@@ -747,7 +778,7 @@ export function PredictionView({
       map.set(key, cur);
     }
     return Array.from(map.values()).sort((a, b) => b.expPts - a.expPts || b.winShare - a.winShare);
-  }, [result]);
+  }, [activeRows]);
 
   const maxConstructorPts = useMemo(
     () => Math.max(1, ...constructorProjAll.map((c) => c.expPts)),
@@ -862,7 +893,8 @@ export function PredictionView({
     const csv = buildCsvString();
     if (!csv || !result) return;
     const slug = result.track_key.replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
-    downloadCsvFile(`apexgrid-${result.year}-${slug}-${result.stage}.csv`, csv);
+    const suffix = hasWhatIfOverrides ? '_whatif' : '';
+    downloadCsvFile(`apexgrid-${result.year}-${slug}-${result.stage}${suffix}.csv`, csv);
     setTimedFeedback('downloaded');
   };
 
@@ -872,8 +904,8 @@ export function PredictionView({
   );
 
   const buildExportOptions = (): PredictionExportOptions | null => {
-    if (!result || result.rows.length === 0) return null;
-    const drivers = [...result.rows]
+    if (!result || activeRows.length === 0) return null;
+    const drivers = [...activeRows]
       .filter((r): r is typeof r & { predicted_position: number } => r.predicted_position != null)
       .sort((a, b) => a.predicted_position - b.predicted_position)
       .map((r) => {
@@ -903,8 +935,8 @@ export function PredictionView({
       preset: exportPreset,
       includeActuals: hasActualResults && includeActuals,
       year: result.year,
-      displayName: result.display_name,
-      trackKey: result.track_key,
+      displayName: hasWhatIfOverrides ? `${result.display_name} (What-If)` : result.display_name,
+      trackKey: hasWhatIfOverrides ? `${result.track_key}_whatif` : result.track_key,
       stageLabel: STAGE_LABELS[result.stage as PredictionStage] || result.stage,
       modelLabel: result.model_name ? formatCompactModel(result.model_name) : undefined,
       weights: result.weights,
@@ -961,26 +993,26 @@ export function PredictionView({
   }, [selectedRound]);
 
   const focusedRow = useMemo(() => {
-    if (!result || result.rows.length === 0) return null;
+    if (activeRows.length === 0) return null;
     if (selectedDriver) {
-      const hit = result.rows.find((r) => r.abbreviation === selectedDriver);
+      const hit = activeRows.find((r) => r.abbreviation === selectedDriver);
       if (hit) return hit;
     }
-    return sortedRows[0] ?? result.rows[0] ?? null;
-  }, [result, selectedDriver, sortedRows]);
+    return sortedRows[0] ?? activeRows[0] ?? null;
+  }, [activeRows, selectedDriver, sortedRows]);
 
   const teammateRow = useMemo(() => {
-    if (!result || !focusedRow) return null;
+    if (!focusedRow || activeRows.length === 0) return null;
     return (
-      result.rows.find(
+      activeRows.find(
         (r) => r.team_name === focusedRow.team_name && r.abbreviation !== focusedRow.abbreviation,
       ) ?? null
     );
-  }, [result, focusedRow]);
+  }, [activeRows, focusedRow]);
 
   const pulseData = useMemo(() => {
-    if (!result || result.rows.length === 0) return null;
-    const rows = result.rows;
+    if (activeRows.length === 0) return null;
+    const rows = activeRows;
     const winThreats = [...rows]
       .sort((a, b) => pct(b.win_probability) - pct(a.win_probability))
       .slice(0, 5);
@@ -1146,7 +1178,14 @@ export function PredictionView({
                     >
                       <span className="pred-pos-cell">
                         {predPos != null ? `P${predPos}` : '—'}
-                        {stageShift !== null && stageShift !== 0 && (
+                        {whatIfDeltas?.[row.abbreviation] && whatIfDeltas[row.abbreviation].posDelta !== 0 && (
+                          <span className={`whatif-delta-pill ${whatIfDeltas[row.abbreviation].posDelta > 0 ? 'up' : 'down'}`}>
+                            {whatIfDeltas[row.abbreviation].posDelta > 0
+                              ? `+${whatIfDeltas[row.abbreviation].posDelta}`
+                              : whatIfDeltas[row.abbreviation].posDelta}
+                          </span>
+                        )}
+                        {!whatIfDeltas && stageShift !== null && stageShift !== 0 && (
                           <span className={`pred-stage-shift ${stageShift > 0 ? 'up' : 'down'}`}>
                             {stageShift > 0 ? `▲${stageShift}` : `▼${Math.abs(stageShift)}`}
                           </span>
@@ -1216,6 +1255,13 @@ export function PredictionView({
                       <div className="prob-slim">
                         <span style={{ color: winVal >= 10 ? 'var(--cyan)' : undefined }}>
                           {winVal.toFixed(1)}%
+                          {whatIfDeltas?.[row.abbreviation] && Math.abs(whatIfDeltas[row.abbreviation].winDelta) >= 0.5 && (
+                            <span className={`whatif-delta-pill ${whatIfDeltas[row.abbreviation].winDelta > 0 ? 'up' : 'down'}`}>
+                              {whatIfDeltas[row.abbreviation].winDelta > 0
+                                ? `+${whatIfDeltas[row.abbreviation].winDelta.toFixed(1)}`
+                                : whatIfDeltas[row.abbreviation].winDelta.toFixed(1)}
+                            </span>
+                          )}
                         </span>
                         <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
                           <div className="bar-fill" style={{ width: `${Math.min(100, winVal)}%`, background: 'var(--cyan)' }} />
@@ -1812,27 +1858,43 @@ export function PredictionView({
                   </span>
                 )}
               </div>
-              {availableStages.length > 1 ? (
-                <div className="pred-stage-stepper" role="group" aria-label="Weekend stage stepper">
-                  {availableStages.map((s) => (
-                    <button
-                      key={s.key}
-                      type="button"
-                      className={`pred-stage-pill${effectiveStage === s.key ? ' active' : ''}`}
-                      aria-pressed={effectiveStage === s.key}
-                      title={s.label}
-                      onClick={() => setStage(s.key)}
-                    >
-                      {SHORT_STAGE_LABELS[s.key] || s.label}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <span className="pred-stage-single" title={activeStageLabel}>
-                  <span className="status-dot online" aria-hidden="true" />
-                  {activeStageLabel.toUpperCase()}
-                </span>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {availableStages.length > 1 ? (
+                  <div className="pred-stage-stepper" role="group" aria-label="Weekend stage stepper">
+                    {availableStages.map((s) => (
+                      <button
+                        key={s.key}
+                        type="button"
+                        className={`pred-stage-pill${effectiveStage === s.key ? ' active' : ''}`}
+                        aria-pressed={effectiveStage === s.key}
+                        title={s.label}
+                        onClick={() => setStage(s.key)}
+                      >
+                        {SHORT_STAGE_LABELS[s.key] || s.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="pred-stage-single" title={activeStageLabel}>
+                    <span className="status-dot online" aria-hidden="true" />
+                    {activeStageLabel.toUpperCase()}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={`whatif-sim-btn${whatIfOpen || whatIfOverrideCount > 0 ? ' active' : ''}`}
+                  aria-expanded={whatIfOpen}
+                  disabled={!result || result.rows.length === 0}
+                  onClick={() => setWhatIfOpen((v) => !v)}
+                  title="Open What-If Grid, Weather & DNF Simulator"
+                >
+                  <SlidersHorizontal size={11} aria-hidden="true" />
+                  <span>WHAT-IF SIM</span>
+                  {whatIfOverrideCount > 0 && (
+                    <span className="whatif-sim-badge">{whatIfOverrideCount}</span>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -2033,6 +2095,13 @@ export function PredictionView({
                         </span>
                         <span className="mono" style={{ fontSize: 10, color: 'var(--cyan)', fontWeight: 700 }}>
                           W {winVal.toFixed(1)}%
+                          {whatIfDeltas?.[p.abbreviation] && Math.abs(whatIfDeltas[p.abbreviation].winDelta) >= 0.5 && (
+                            <span className={`whatif-delta-pill ${whatIfDeltas[p.abbreviation].winDelta > 0 ? 'up' : 'down'}`}>
+                              {whatIfDeltas[p.abbreviation].winDelta > 0
+                                ? `+${whatIfDeltas[p.abbreviation].winDelta.toFixed(1)}`
+                                : whatIfDeltas[p.abbreviation].winDelta.toFixed(1)}
+                            </span>
+                          )}
                         </span>
                       </div>
                       <div className="pred-podium-driver">
@@ -2191,6 +2260,19 @@ export function PredictionView({
             </div>
           </div>
 
+          {whatIfOpen && result && (
+            <div className="panel" style={{ overflow: 'hidden' }}>
+              <WhatIfSandbox
+                rows={result.rows}
+                scenario={whatIfScenario}
+                hasOverrides={hasWhatIfOverrides}
+                nSimulations={whatIfSim?.nSimulations ?? whatIfScenario.nSimulations ?? 2500}
+                onChangeScenario={setWhatIfScenario}
+                onReset={() => setWhatIfScenario(createDefaultWhatIfScenario())}
+              />
+            </div>
+          )}
+
           {/* Band 4 (with merged Band 3 toolbar): Timing Table & Views */}
           <div className="panel pred-table-panel">
             <div className="panel-header pred-table-header">
@@ -2328,7 +2410,7 @@ export function PredictionView({
                 </div>
 
                 <span className="pred-filter-status" aria-live="polite">
-                  {sortedRows.length} / {result.rows.length} drivers
+                  {sortedRows.length} / {activeRows.length} drivers
                 </span>
               </div>
             </div>

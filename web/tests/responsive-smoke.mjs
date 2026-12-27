@@ -7,6 +7,7 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1280, height: 720 },
   { width: 1024, height: 768 },
+  { width: 920, height: 900 },
   { width: 768, height: 1024 },
   { width: 480, height: 800 },
   { width: 360, height: 800 },
@@ -307,6 +308,76 @@ async function main() {
       await clickIfVisible(page.getByRole('button', { name: 'TABLE', exact: true }), page, 200);
       if (await clickIfVisible(page.locator('tr.pred-row-clickable').first(), page, 200)) {
         await measure(vpLabel, 'Prediction / Row Expanded');
+      }
+
+      if (await clickIfVisible(page.locator('button.whatif-sim-btn'), page, 200)) {
+        await measure(vpLabel, 'Prediction / WHAT-IF Open');
+
+        // Verify .whatif-driver-list last row is not clipped when scrolled to bottom
+        const whatIfLastRowClip = await page.evaluate(() => {
+          const list = document.querySelector('.whatif-driver-list');
+          const rows = list?.querySelectorAll('.whatif-driver-row');
+          if (!list || !rows || rows.length === 0) return null;
+          list.scrollTop = list.scrollHeight;
+          const listRect = list.getBoundingClientRect();
+          const lastRect = rows[rows.length - 1].getBoundingClientRect();
+          const clipPx = Math.round((lastRect.bottom - listRect.bottom) * 10) / 10;
+          return clipPx > 1 ? clipPx : 0;
+        });
+        if (whatIfLastRowClip && whatIfLastRowClip > 0) {
+          allFindings.push({
+            viewport: vpLabel,
+            state: 'Prediction / WHAT-IF Open',
+            selector: '.whatif-driver-list .whatif-driver-row:last-child',
+            text: 'Last driver row bottom clipped',
+            elWidth: 0,
+            boundWidth: 0,
+            boundType: 'scroll-bottom',
+            overflowPx: whatIfLastRowClip,
+          });
+        }
+
+        if (await clickIfVisible(page.getByRole('button', { name: 'Rain Chaos', exact: true }), page, 200)) {
+          await measure(vpLabel, 'Prediction / WHAT-IF Rain Chaos');
+        }
+        if (await clickIfVisible(page.getByRole('button', { name: 'Pole DNF', exact: true }), page, 200)) {
+          await measure(vpLabel, 'Prediction / WHAT-IF Pole DNF');
+        }
+        if (await clickIfVisible(page.getByRole('button', { name: 'Reverse Top-6', exact: true }), page, 200)) {
+          await measure(vpLabel, 'Prediction / WHAT-IF Reverse Top-6');
+        }
+        if (await clickIfVisible(page.getByRole('button', { name: 'SPLIT', exact: true }), page, 220)) {
+          await measure(vpLabel, 'Prediction / WHAT-IF + SPLIT');
+          await clickIfVisible(page.getByRole('button', { name: 'TABLE', exact: true }), page, 160);
+        }
+        await clickIfVisible(page.getByRole('button', { name: 'Reset All', exact: true }), page, 150);
+        await clickIfVisible(page.locator('button.whatif-sim-btn'), page, 150);
+      }
+
+      // Assert mobile nav tabs (320px–380px) are not horizontally clipped
+      if (vp.width <= 380) {
+        const navClips = await page.evaluate(() => {
+          const btns = Array.from(document.querySelectorAll('.topbar .seg-btn'));
+          return btns
+            .filter((b) => b.scrollWidth > b.clientWidth + 1)
+            .map((b) => ({
+              text: (b.textContent || '').trim(),
+              scrollWidth: b.scrollWidth,
+              clientWidth: b.clientWidth,
+            }));
+        });
+        for (const c of navClips) {
+          allFindings.push({
+            viewport: vpLabel,
+            state: 'Topbar Mobile Nav',
+            selector: '.topbar .seg-btn',
+            text: c.text,
+            elWidth: c.scrollWidth,
+            boundWidth: c.clientWidth,
+            boundType: 'nav-clip',
+            overflowPx: c.scrollWidth - c.clientWidth,
+          });
+        }
       }
 
       // 3. Evaluation tab
