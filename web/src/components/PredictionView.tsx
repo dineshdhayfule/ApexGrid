@@ -15,6 +15,7 @@ import {
 import { formatWeekendRange } from '../utils/schedule';
 import { CustomSelect } from './CustomSelect';
 import { ErrorBanner } from './ErrorBanner';
+import { ExportPopover } from './ExportPopover';
 import { RoundStepper } from './RoundStepper';
 import { SeasonSelector } from './SeasonSelector';
 import { WhatIfSandbox } from './WhatIfSandbox';
@@ -375,7 +376,6 @@ export function PredictionView({
   const [exportPreset, setExportPreset] = useState<PredictionExportPreset>('podium');
   const [includeActuals, setIncludeActuals] = useState(true);
   const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
-  const exportWrapRef = useRef<HTMLDivElement | null>(null);
   const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pngTimerRef = useRef<number | null>(null);
   const { pinnedDrivers, isDriverPinned, isPinnedRow, togglePinDriver } = usePinnedFavorites();
@@ -408,27 +408,6 @@ export function PredictionView({
       if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!exportOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setExportOpen(false);
-        exportTriggerRef.current?.focus();
-      }
-    };
-    const onPointerDown = (e: MouseEvent) => {
-      if (exportWrapRef.current && !exportWrapRef.current.contains(e.target as Node)) {
-        setExportOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
-  }, [exportOpen]);
 
   const availableStages = useMemo<{ key: PredictionStage; label: string }[]>(() => {
     if (!selectedRound) {
@@ -1926,7 +1905,7 @@ export function PredictionView({
               {csvFeedback === 'copied' ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
               {csvFeedback === 'copied' ? 'COPIED' : 'COPY'}
             </button>
-            <div className="pred-export-wrap" ref={exportWrapRef}>
+            <div className="pred-export-wrap">
               <button
                 ref={exportTriggerRef}
                 type="button"
@@ -1942,8 +1921,12 @@ export function PredictionView({
                 <ChevronDown size={11} aria-hidden="true" />
               </button>
 
-              {exportOpen && (
-                <div className="pred-export-popover" role="dialog" aria-label="PNG export options">
+              <ExportPopover
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                triggerRef={exportTriggerRef}
+                ariaLabel="PNG export options"
+              >
                   <div className="pred-export-pop-head">
                     <span>PNG Export Layout</span>
                     <button
@@ -2019,8 +2002,7 @@ export function PredictionView({
                       Copy Image
                     </button>
                   </div>
-                </div>
-              )}
+              </ExportPopover>
             </div>
           </div>
         </div>

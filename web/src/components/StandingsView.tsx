@@ -16,6 +16,7 @@ import { ariaSortFor, getPodiumColorVar, isClassifiedStatus, isDnsStatus } from 
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 import { useSpring } from '../hooks/useSpring';
 import { ErrorBanner } from './ErrorBanner';
+import { ExportPopover } from './ExportPopover';
 import { RoundStepper } from './RoundStepper';
 import { SeasonSelector } from './SeasonSelector';
 import type { RoundSummary, SeasonOverviewResponse } from '../types';
@@ -145,7 +146,6 @@ export function StandingsView({
     boardTab === 'wcc' ? 'wcc' : 'wdc',
   );
   const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
-  const exportWrapRef = useRef<HTMLDivElement | null>(null);
   const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pngTimerRef = useRef<number | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
@@ -182,27 +182,6 @@ export function StandingsView({
       setExportPreset(boardTab);
     }
   }, [boardTab]);
-
-  useEffect(() => {
-    if (!exportOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setExportOpen(false);
-        exportTriggerRef.current?.focus();
-      }
-    };
-    const onPointerDown = (e: MouseEvent) => {
-      if (exportWrapRef.current && !exportWrapRef.current.contains(e.target as Node)) {
-        setExportOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
-  }, [exportOpen]);
 
   const handleBoardTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     const tabs: Array<'wdc' | 'wcc' | 'sprint'> = ['wdc', 'wcc', 'sprint'];
@@ -1721,7 +1700,7 @@ export function StandingsView({
                     {copiedCsv ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
                     {copiedCsv ? 'COPIED' : 'COPY CSV'}
                   </button>
-                  <div className="pred-export-wrap" ref={exportWrapRef}>
+                  <div className="pred-export-wrap">
                     <button
                       ref={exportTriggerRef}
                       type="button"
@@ -1737,8 +1716,12 @@ export function StandingsView({
                       <ChevronDown size={11} aria-hidden="true" />
                     </button>
 
-                    {exportOpen && (
-                      <div className="pred-export-popover" role="dialog" aria-label="Standings PNG export options">
+                    <ExportPopover
+                      open={exportOpen}
+                      onClose={() => setExportOpen(false)}
+                      triggerRef={exportTriggerRef}
+                      ariaLabel="Standings PNG export options"
+                    >
                         <div className="pred-export-pop-head">
                           <span>Standings PNG Export</span>
                           <button
@@ -1803,8 +1786,7 @@ export function StandingsView({
                             Copy Image
                           </button>
                         </div>
-                      </div>
-                    )}
+                    </ExportPopover>
                   </div>
                   <span className="badge mono">
                     {boardTab === 'wdc' ? `${analytics.wdc.length} Drivers` : `${analytics.wcc.length} Teams`}

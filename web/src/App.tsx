@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { BarChart3, Bell, Cpu, LayoutDashboard, Trophy } from 'lucide-react';
+import { BarChart3, Bell, Cpu, Download, LayoutDashboard, RefreshCw, Trophy, X } from 'lucide-react';
 import { api, clearArchiveCache } from './api';
 import { DashboardView } from './components/DashboardView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { StandingsMode } from './components/StandingsView';
+import { usePwa } from './hooks/usePwa';
 import type { PredictionStage, RoundSummary } from './types';
 
 const loadPredictionView = () => import('./components/PredictionView');
@@ -293,6 +294,7 @@ export default function App() {
   const alertsSdkFailedRef = useRef<boolean>(false);
   const alertsTimeoutRef = useRef<number | null>(null);
   const oneSignalBootedRef = useRef<boolean>(false);
+  const { isOnline, needRefresh, canInstall, applyUpdate, dismissUpdate, promptInstall } = usePwa();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navRef = useRef<HTMLElement | null>(null);
   const [navInd, setNavInd] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -835,14 +837,32 @@ export default function App() {
               </button>
             )}
 
+            {canInstall && (
+              <button
+                type="button"
+                className="btn btn-pwa-install"
+                onClick={() => void promptInstall()}
+                title="Install ApexGrid as a desktop or mobile app"
+              >
+                <Download size={13} aria-hidden="true" />
+                <span className="pwa-install-label">Install</span>
+              </button>
+            )}
+
             <div
-              className="topbar-status"
+              className={`topbar-status${isOnline ? '' : ' is-offline'}`}
               aria-live="polite"
-              title="Static Season Showcase · Auto Walk-Forward Selection"
+              title={
+                isOnline
+                  ? 'Static Season Showcase · Auto Walk-Forward Selection'
+                  : 'Offline mode · Serving cached predictions & telemetry'
+              }
             >
-              <span className="status-dot online" aria-hidden="true" />
-              <span className="topbar-status-text">{year} ARCHIVE · AUTO</span>
-              <span className="topbar-status-compact">{year} AUTO</span>
+              <span className={`status-dot ${isOnline ? 'online' : 'offline'}`} aria-hidden="true" />
+              <span className="topbar-status-text">
+                {isOnline ? `${year} ARCHIVE · AUTO` : 'OFFLINE · CACHED'}
+              </span>
+              <span className="topbar-status-compact">{isOnline ? `${year} AUTO` : 'OFFLINE'}</span>
             </div>
           </div>
         </div>
@@ -1065,6 +1085,27 @@ export default function App() {
           </nav>
         </div>
       </footer>
+
+      {needRefresh && (
+        <div className="pwa-update-toast" role="status" aria-live="polite">
+          <span>New ApexGrid update available</span>
+          <div className="pwa-update-actions">
+            <button type="button" className="pwa-update-reload" onClick={applyUpdate}>
+              <RefreshCw size={12} aria-hidden="true" />
+              Reload
+            </button>
+            <button
+              type="button"
+              className="pwa-update-dismiss"
+              onClick={dismissUpdate}
+              aria-label="Dismiss update notification"
+              title="Dismiss"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
 import { formatCompactModel, isClassifiedStatus, isDnsStatus } from '../utils/format';
 import { ErrorBanner } from './ErrorBanner';
 import { EvalSeasonCharts } from './EvalSeasonCharts';
+import { ExportPopover } from './ExportPopover';
 import { SeasonSelector } from './SeasonSelector';
 import { DriverSeasonTracker } from './eval/DriverSeasonTracker';
 import { EvalKpiStrip } from './eval/EvalKpiStrip';
@@ -80,7 +81,6 @@ export function EvaluationsView({
   const [exportOpen, setExportOpen] = useState(false);
   const [exportPreset, setExportPreset] = useState<EvalExportPreset>('season');
   const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
-  const exportWrapRef = useRef<HTMLDivElement | null>(null);
   const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pngTimerRef = useRef<number | null>(null);
 
@@ -89,27 +89,6 @@ export function EvaluationsView({
       if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!exportOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setExportOpen(false);
-        exportTriggerRef.current?.focus();
-      }
-    };
-    const onPointerDown = (e: MouseEvent) => {
-      if (exportWrapRef.current && !exportWrapRef.current.contains(e.target as Node)) {
-        setExportOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
-  }, [exportOpen]);
 
   const railShellRef = useRef<HTMLDivElement | null>(null);
   const trackerRef = useRef<HTMLDivElement | null>(null);
@@ -580,7 +559,7 @@ export function EvaluationsView({
               EXPORT CSV
             </button>
 
-            <div className="pred-export-wrap" ref={exportWrapRef}>
+            <div className="pred-export-wrap">
               <button
                 ref={exportTriggerRef}
                 type="button"
@@ -596,8 +575,12 @@ export function EvaluationsView({
                 <ChevronDown size={11} aria-hidden="true" />
               </button>
 
-              {exportOpen && (
-                <div className="pred-export-popover" role="dialog" aria-label="Evaluation PNG export options">
+              <ExportPopover
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                triggerRef={exportTriggerRef}
+                ariaLabel="Evaluation PNG export options"
+              >
                   <div className="pred-export-pop-head">
                     <span>Evaluation PNG Export</span>
                     <button
@@ -669,8 +652,7 @@ export function EvaluationsView({
                       Copy Image
                     </button>
                   </div>
-                </div>
-              )}
+              </ExportPopover>
             </div>
 
             <span className="badge selector-pill">{evalRoundsCount} / {overviewRounds.length} EVALUATED</span>
