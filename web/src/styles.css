@@ -811,39 +811,6 @@ h1 {
   background: var(--amber-dim);
 }
 
-.btn-alerts {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-transform: uppercase;
-  border-radius: 4px;
-  background: var(--surface-1);
-  border: 1px solid rgba(0, 212, 255, 0.38);
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.btn-alerts:hover:not(:disabled),
-.btn-alerts.active {
-  border-color: var(--cyan);
-  background: var(--cyan-dim);
-  color: var(--cyan);
-  box-shadow: 0 0 12px rgba(0, 212, 255, 0.22);
-}
-
-.btn-alerts:hover:not(:disabled) svg,
-.btn-alerts.active svg {
-  color: var(--cyan);
-}
-
 /* KPI Tile */
 .kpi {
   background: var(--surface-1);
@@ -1176,6 +1143,63 @@ input:focus {
 .btn-primary:hover:not(:disabled) {
   background: #c40500;
   border-color: #c40500;
+}
+
+/* Topbar Alerts Button (placed after .btn so cascade + specificity never override active/hover) */
+.btn.btn-alerts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: var(--surface-1);
+  border: 1px solid rgba(0, 212, 255, 0.38);
+  color: var(--text);
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.btn.btn-alerts:hover:not(:disabled) {
+  border-color: rgba(0, 212, 255, 0.78);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.16);
+}
+
+.btn.btn-alerts:focus-visible {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.18);
+}
+
+.btn.btn-alerts.active {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  box-shadow: none;
+}
+
+.btn.btn-alerts.active:hover:not(:disabled) {
+  border-color: var(--cyan);
+  background: rgba(0, 212, 255, 0.20);
+  color: var(--cyan);
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.22);
+}
+
+.btn.btn-alerts.active:focus-visible {
+  border-color: var(--cyan);
+  background: rgba(0, 212, 255, 0.20);
+  color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.18), 0 0 12px rgba(0, 212, 255, 0.22);
+}
+
+.btn.btn-alerts:hover:not(:disabled) svg,
+.btn.btn-alerts:focus-visible svg,
+.btn.btn-alerts.active svg {
+  color: var(--cyan);
 }
 
 /* Data Tables */
