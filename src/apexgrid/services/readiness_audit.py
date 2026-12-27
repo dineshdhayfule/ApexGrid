@@ -88,8 +88,24 @@ class ReadinessAuditService:
         if weekend_only:
             items.append(ReadinessCheckItem("OK", "Weekend-Only Mode: Historical season rounds bypassed. Predictions use active weekend session telemetry."))
         elif round_num <= 1 or not train_rounds:
-            items.append(ReadinessCheckItem("MISSING", f"Round 1 Season Opener: No prior {year} rounds exist to train predictive models. Minimum 1 completed round is required."))
-            is_ready = False
+            try:
+                cross_races, _, _, cross_train_rounds, _, used_cross = load_cross_season_training_context(
+                    self.data_loader, year, round_num
+                )
+                if used_cross and cross_races is not None and not cross_races.empty and cross_train_rounds:
+                    completed_historical = len(cross_train_rounds)
+                    items.append(
+                        ReadinessCheckItem(
+                            "INFO",
+                            f"Round 1 Season Opener: Using {completed_historical} prior-season ({year - 1}) rounds via cross-season training context.",
+                        )
+                    )
+                else:
+                    items.append(ReadinessCheckItem("MISSING", f"Round 1 Season Opener: No prior {year} rounds exist to train predictive models. Minimum 1 completed round is required."))
+                    is_ready = False
+            except Exception:
+                items.append(ReadinessCheckItem("MISSING", f"Round 1 Season Opener: No prior {year} rounds exist to train predictive models. Minimum 1 completed round is required."))
+                is_ready = False
         elif completed_historical == 0:
             items.append(ReadinessCheckItem("MISSING", f"No completed season rounds found in data/raw/season/{year}/ for Round {round_num}. Minimum 1 completed round is required."))
             is_ready = False

@@ -313,6 +313,7 @@ def build_season_form(
     alpha: float = 0.3,
     default_pos: float = 12.0,
     target_year: Optional[int] = None,
+    current_teams: Optional[Dict[str, str]] = None,
 ) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]:
     """
     Computes driver and team form metrics strictly from completed rounds where Round < target_round.
@@ -427,5 +428,16 @@ def build_season_form(
             t_ewma = float(team_stats[t_name]["team_finish_ewma"])
             w = n_fin / 3.0
             d_info["driver_finish_ewma"] = w * float(d_info["driver_finish_ewma"]) + (1.0 - w) * t_ewma
+
+        # Blend carried-over EWMA 50/50 with new constructor baseline on cross-season/mid-season transfer
+        if current_teams and drv_key in current_teams:
+            curr_team = str(current_teams[drv_key] or "").strip()
+            if curr_team and curr_team != "Unknown" and t_name and curr_team != t_name:
+                if curr_team in team_stats:
+                    new_t_fin = float(team_stats[curr_team]["team_finish_ewma"])
+                    new_t_quali = float(team_stats[curr_team]["team_quali_ewma"])
+                    d_info["driver_finish_ewma"] = 0.5 * float(d_info["driver_finish_ewma"]) + 0.5 * new_t_fin
+                    d_info["driver_quali_ewma"] = 0.5 * float(d_info["driver_quali_ewma"]) + 0.5 * new_t_quali
+                d_info["transferred_team"] = True
 
     return driver_stats, team_stats

@@ -1988,7 +1988,7 @@ export function PredictionView({
           </div>
         </div>
       ) : (
-        <div className={`pred-stack${loading ? ' panel-stale' : ''}`} aria-busy={loading}>
+        <>
           {result.warnings && result.warnings.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {result.warnings.map((w, idx) => (
@@ -2091,8 +2091,7 @@ export function PredictionView({
                   )}
                 </div>
               </div>
-              <div className="panel-body" style={{ padding: '10px 12px', flex: 1 }}>
-                <div className="pred-constructor-strip">
+              <div className="pred-constructor-strip" style={{ padding: '10px 12px', flex: 1 }}>
                   {constructorProj.map((c) => {
                     const activeTeam = selectedTeam === c.team;
                     const tColor = getTeamColor(c.team);
@@ -2133,7 +2132,6 @@ export function PredictionView({
                     );
                   })}
                 </div>
-              </div>
 
               <div className="pred-risk-strip">
                 <div className="pred-risk-item" title="Average half-width of the P10–P90 Monte Carlo finish band: (P90 − P10) / 2">
@@ -2343,7 +2341,7 @@ export function PredictionView({
               </div>
             )}
           </div>
-        </div>
+        </>
       )}
     </div>
   );

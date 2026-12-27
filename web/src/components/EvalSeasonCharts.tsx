@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CustomSelect } from './CustomSelect';
 import { isClassifiedStatus } from '../utils/format';
 import type { SeasonOverviewRound, SeasonSummaryMetrics } from '../types';
 
@@ -506,35 +507,36 @@ export function EvalSeasonCharts({
                 RELIABILITY
               </button>
             </div>
+            {rightChartMode === 'scatter' && scatterData.drivers.length > 0 && (
+              <CustomSelect
+                ariaLabel="Highlight driver on calibration scatter"
+                value={scatterDriver}
+                onChange={(val) => {
+                  setScatterDriver(val);
+                  setScatterFocusIdx(null);
+                  setScatterTip(null);
+                }}
+                options={[
+                  { value: '', label: 'All Drivers' },
+                  ...scatterData.drivers.map((d) => ({ value: d, label: d })),
+                ]}
+                style={{ minWidth: 110, fontSize: 10 }}
+              />
+            )}
+          </div>
+        </div>
+        <div className="panel-body chart-tooltip-host">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 6 }}>
             {rightChartMode === 'baseline' ? (
               <span className="mono" style={{ fontSize: 10, color: 'var(--cyan)' }}>
                 {baseline.deltaText}
               </span>
             ) : rightChartMode === 'scatter' ? (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--cyan)', display: 'inline-block' }} /> ≤2</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--amber)', display: 'inline-block' }} /> ≤5</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--red)', display: 'inline-block' }} /> &gt;5</span>
-                </span>
-                {scatterData.drivers.length > 0 && (
-                  <select
-                    aria-label="Highlight driver on calibration scatter"
-                    value={scatterDriver}
-                    onChange={(e) => {
-                      setScatterDriver(e.target.value);
-                      setScatterFocusIdx(null);
-                      setScatterTip(null);
-                    }}
-                    style={{ padding: '2px 24px 2px 6px', fontSize: 10, height: 22 }}
-                  >
-                    <option value="">All Drivers</option>
-                    {scatterData.drivers.map((d) => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                )}
-              </div>
+              <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--cyan)', display: 'inline-block' }} /> ≤2</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--amber)', display: 'inline-block' }} /> ≤5</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--red)', display: 'inline-block' }} /> &gt;5</span>
+              </span>
             ) : (
               <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--cyan)', display: 'inline-block' }} /> Pod%</span>
@@ -543,8 +545,6 @@ export function EvalSeasonCharts({
               </span>
             )}
           </div>
-        </div>
-        <div className="panel-body chart-tooltip-host">
           {rightChartMode === 'calibration' ? (
             (() => {
               const seriesList = calibrationSeries;

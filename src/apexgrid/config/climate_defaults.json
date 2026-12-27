@@ -29,5 +29,7 @@
   "qatar": {"air_temp": 32.0, "track_temp": 38.0, "humidity": 60.0, "wind_speed": 4.5, "rain_prob": 0.01},
   "abu_dhabi": {"air_temp": 28.0, "track_temp": 33.0, "humidity": 60.0, "wind_speed": 3.0, "rain_prob": 0.01},
   "sepang": {"air_temp": 31.0, "track_temp": 45.0, "humidity": 82.0, "wind_speed": 2.5, "rain_prob": 0.55},
+  "portimao": {"air_temp": 22.0, "track_temp": 34.0, "humidity": 62.0, "wind_speed": 5.0, "rain_prob": 0.15},
+  "istanbul": {"air_temp": 21.0, "track_temp": 32.0, "humidity": 58.0, "wind_speed": 3.5, "rain_prob": 0.25},
   "default": {"air_temp": 23.0, "track_temp": 35.0, "humidity": 60.0, "wind_speed": 3.5, "rain_prob": 0.20}
 }

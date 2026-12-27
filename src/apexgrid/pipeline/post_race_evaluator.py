@@ -52,6 +52,7 @@ class PostRaceEvaluator:
         merged["IsDNF"] = status_cats == "RETIRED"
 
         starters = merged[~merged["IsDNS"]].copy()
+        starters_eval = merged[~merged["IsDNS"] & (status_cats != "DSQ")].copy()
         classified = merged[merged["IsClassified"]].copy().sort_values("NumericFinish").reset_index(drop=True)
         retirements = merged[merged["IsDNF"]].copy()
         dns_drivers = merged[merged["IsDNS"]].copy()
@@ -107,16 +108,47 @@ class PostRaceEvaluator:
         else:
             top1_pred, top3_pred, top5_pred, top10_pred = set(), set(), set(), set()
 
-        if not classified.empty and "Top3Probability" in classified.columns:
-            p_pred_podium = pd.to_numeric(classified["Top3Probability"], errors="coerce") / 100.0
-            valid_brier = p_pred_podium.notna()
-            if valid_brier.any():
-                y_true_podium = (classified.loc[valid_brier, "NumericFinish"] <= 3).astype(int)
-                brier_podium = float(np.mean((p_pred_podium.loc[valid_brier] - y_true_podium) ** 2))
-            else:
-                brier_podium = np.nan
-        else:
-            brier_podium = np.nan
+        def _binary_brier_and_logloss(prob_col: str, target_mask: pd.Series) -> tuple[float, float]:
+            if starters_eval.empty or prob_col not in starters_eval.columns:
+                return np.nan, np.nan
+            p_raw = pd.to_numeric(starters_eval[prob_col], errors="coerce") / 100.0
+            valid = p_raw.notna() & np.isfinite(p_raw)
+            if not valid.any():
+                return np.nan, np.nan
+            p = np.clip(p_raw.loc[valid].to_numpy(dtype=float), 0.0, 1.0)
+            y = target_mask.loc[valid].to_numpy(dtype=float)
+            brier = float(np.mean((p - y) ** 2))
+            p_eps = np.clip(p, 1e-6, 1.0 - 1e-6)
+            logloss = float(-np.mean(y * np.log(p_eps) + (1.0 - y) * np.log(1.0 - p_eps)))
+            return brier, logloss
+
+        is_fin = starters_eval["IsClassified"] & starters_eval["NumericFinish"].notna()
+        y_win = is_fin & (starters_eval["NumericFinish"] == 1)
+        y_pod = is_fin & (starters_eval["NumericFinish"] <= 3)
+        y_top5 = is_fin & (starters_eval["NumericFinish"] <= 5)
+        y_pts = is_fin & (starters_eval["NumericFinish"] <= 10)
+
+        brier_win, logloss_win = _binary_brier_and_logloss("WinProbability", y_win)
+        brier_podium, logloss_podium = _binary_brier_and_logloss("Top3Probability", y_pod)
+        brier_points, _ = _binary_brier_and_logloss("PointsProbability", y_pts)
+
+        rps_score = np.nan
+        if not starters_eval.empty and all(
+            c in starters_eval.columns for c in ("WinProbability", "Top3Probability", "Top5Probability", "PointsProbability")
+        ):
+            p1 = pd.to_numeric(starters_eval["WinProbability"], errors="coerce") / 100.0
+            p3 = pd.to_numeric(starters_eval["Top3Probability"], errors="coerce") / 100.0
+            p5 = pd.to_numeric(starters_eval["Top5Probability"], errors="coerce") / 100.0
+            p10 = pd.to_numeric(starters_eval["PointsProbability"], errors="coerce") / 100.0
+            valid_rps = p1.notna() & p3.notna() & p5.notna() & p10.notna()
+            if valid_rps.any():
+                rps_arr = (
+                    (p1.loc[valid_rps] - y_win.loc[valid_rps].astype(float)) ** 2
+                    + (p3.loc[valid_rps] - y_pod.loc[valid_rps].astype(float)) ** 2
+                    + (p5.loc[valid_rps] - y_top5.loc[valid_rps].astype(float)) ** 2
+                    + (p10.loc[valid_rps] - y_pts.loc[valid_rps].astype(float)) ** 2
+                ) / 4.0
+                rps_score = float(np.mean(rps_arr))
 
         dnf_brier_score = np.nan
         dnf_accuracy = np.nan
@@ -149,8 +181,13 @@ class PostRaceEvaluator:
             "top3_overlap": len(top3_pred & top3_act),
             "top5_overlap": len(top5_pred & top5_act),
             "top10_overlap": len(top10_pred & top10_act),
+            "win_brier_score": brier_win,
             "podium_brier_score": brier_podium,
+            "points_brier_score": brier_points,
             "dnf_brier_score": dnf_brier_score,
+            "rps": rps_score,
+            "win_log_loss": logloss_win,
+            "podium_log_loss": logloss_podium,
             "dnf_accuracy": dnf_accuracy,
             "starters_count": len(starters),
             "classified_count": len(classified),

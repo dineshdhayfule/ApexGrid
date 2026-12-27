@@ -22,6 +22,7 @@ import { DriverSeasonTracker } from './eval/DriverSeasonTracker';
 import { EvalKpiStrip } from './eval/EvalKpiStrip';
 import { EvalRoundDetail } from './eval/EvalRoundDetail';
 import { EvalRoundRail, type OutcomeFilter } from './eval/EvalRoundRail';
+import { UpsetLedger } from './eval/UpsetLedger';
 import type {
   EvaluationDetailResponse,
   EvaluationSummary,
@@ -300,12 +301,14 @@ export function EvaluationsView({
     avgPointsBrier,
     avgDnfBrier,
     avgRps,
+    avgWinLogLoss,
     avgCvMae,
     winBrierEstimated,
     podiumBrierEstimated,
     pointsBrierEstimated,
     dnfBrierEstimated,
     rpsEstimated,
+    winLogLossEstimated,
     cvMaeIsSelection,
   } = useMemo(() => {
     const avgOf = (vals: Array<number | null | undefined>) => {
@@ -318,12 +321,14 @@ export function EvaluationsView({
       avgPointsBrier: avgOf(list.map((ev) => ev.metrics.points_brier)),
       avgDnfBrier: avgOf(list.map((ev) => ev.metrics.dnf_brier)),
       avgRps: avgOf(list.map((ev) => ev.metrics.rps)),
+      avgWinLogLoss: avgOf(list.map((ev) => ev.metrics.win_log_loss)),
       avgCvMae: avgOf(list.map((ev) => ev.metrics.cv_mae)),
       winBrierEstimated: list.some((ev) => ev.metrics.win_brier_estimated),
       podiumBrierEstimated: list.some((ev) => ev.metrics.podium_brier_estimated),
       pointsBrierEstimated: list.some((ev) => ev.metrics.points_brier_estimated),
       dnfBrierEstimated: list.some((ev) => ev.metrics.dnf_brier_estimated),
       rpsEstimated: list.some((ev) => ev.metrics.rps_estimated),
+      winLogLossEstimated: list.some((ev) => ev.metrics.win_log_loss_estimated),
       cvMaeIsSelection: list.some((ev) => ev.metrics.cv_mae_is_selection),
     };
   }, [list]);
@@ -715,12 +720,14 @@ export function EvaluationsView({
           avgPointsBrier={avgPointsBrier}
           avgDnfBrier={avgDnfBrier}
           avgRps={avgRps}
+          avgWinLogLoss={avgWinLogLoss}
           avgCvMae={avgCvMae}
           winBrierEstimated={winBrierEstimated}
           podiumBrierEstimated={podiumBrierEstimated}
           pointsBrierEstimated={pointsBrierEstimated}
           dnfBrierEstimated={dnfBrierEstimated}
           rpsEstimated={rpsEstimated}
+          winLogLossEstimated={winLogLossEstimated}
           cvMaeIsSelection={cvMaeIsSelection}
         />
       )}
@@ -742,6 +749,42 @@ export function EvaluationsView({
         />
       )}
 
+      {/* Upset & Surprise Ledger (directly above Round Inspector) */}
+      {evalRoundsCount > 0 && overviewRounds.length > 0 && (
+        <UpsetLedger
+          rounds={overviewRounds}
+          onSelectRound={handleSelectTrackDirect}
+        />
+      )}
+
+      {/* Timing Rail + Round Evaluation Panel */}
+      {(overviewRounds.length > 0 || detail) && (
+        <div ref={railShellRef} className="grid-sidebar">
+          <EvalRoundRail
+            year={year}
+            rounds={overviewRounds}
+            filter={filter}
+            onFilterChange={setFilter}
+            selectedTrackKey={selectedTrackKey}
+            hoveredTrackKey={hoveredTrackKey}
+            onHoverRound={setHoveredTrackKey}
+            onSelectRound={handleSelectTrackDirect}
+          />
+
+          <EvalRoundDetail
+            year={year}
+            loading={loading}
+            detail={detail}
+            comparison={comparison}
+            overviewRounds={overviewRounds}
+            selectedRoundIdx={selectedRoundIdx}
+            trackedDriver={trackedDriver}
+            onSelectTrack={handleSelectTrackDirect}
+            onJumpToDriver={jumpToDriverTracker}
+          />
+        </div>
+      )}
+
       {/* Collapsible Season Splits & Residual Leaders */}
       {(archetypeSplits.length > 0 || residualLeaders.overperformers.length > 0 || residualLeaders.underperformers.length > 0) && (
         <div className="panel">
@@ -759,8 +802,7 @@ export function EvaluationsView({
           </div>
           {showSeasonBreakdown && (
             <div id="eval-season-breakdown" className="pred-detail-collapse">
-              <div>
-                <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {archetypeSplits.length > 0 && (
                 <div className="grid-2" aria-label="Track archetype performance splits">
                   {archetypeSplits.map((sp) => (
@@ -835,38 +877,9 @@ export function EvaluationsView({
                   </div>
                 </div>
               )}
-                </div>
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* Timing Rail + Round Evaluation Panel */}
-      {(overviewRounds.length > 0 || detail) && (
-        <div ref={railShellRef} className="grid-sidebar">
-          <EvalRoundRail
-            year={year}
-            rounds={overviewRounds}
-            filter={filter}
-            onFilterChange={setFilter}
-            selectedTrackKey={selectedTrackKey}
-            hoveredTrackKey={hoveredTrackKey}
-            onHoverRound={setHoveredTrackKey}
-            onSelectRound={handleSelectTrackDirect}
-          />
-
-          <EvalRoundDetail
-            year={year}
-            loading={loading}
-            detail={detail}
-            comparison={comparison}
-            overviewRounds={overviewRounds}
-            selectedRoundIdx={selectedRoundIdx}
-            trackedDriver={trackedDriver}
-            onSelectTrack={handleSelectTrackDirect}
-            onJumpToDriver={jumpToDriverTracker}
-          />
         </div>
       )}
 

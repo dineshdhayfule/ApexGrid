@@ -214,6 +214,10 @@ class TrackProfileResolver:
                     "Track profile for %s is incomplete; using conservative profile defaults.",
                     canonical_key,
                 )
+            overtaking_ease_val = float(values["overtaking_ease"])
+            if year is not None and int(year) >= 2027:
+                # 2027+ active aero (X/Z-Mode) & 350kW Overtake Mode soften 2022-2025 DRS extremes
+                overtaking_ease_val = round(0.70 * overtaking_ease_val + 0.30 * 0.55, 4)
             return TrackProfile(
                 track_key=str(canonical_key),
                 display_name=str(source.get("display_name") or str(canonical_key).replace("_", " ").title()),
@@ -221,7 +225,7 @@ class TrackProfileResolver:
                 laps=values["laps"],
                 track_length_km=values["track_length_km"],
                 turns=values["turns"],
-                overtaking_ease=values["overtaking_ease"],
+                overtaking_ease=overtaking_ease_val,
                 is_synthetic=synthetic,
                 confidence=0.5 if synthetic else 1.0,
             )

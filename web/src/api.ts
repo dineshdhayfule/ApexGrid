@@ -15,6 +15,7 @@ import type {
   SeasonOverviewResponse,
   SeasonOverviewRound,
   SeasonSummaryMetrics,
+  ChampionshipProjection,
   StageStatus,
   WeekendSession,
 } from './types';
@@ -96,6 +97,8 @@ interface StaticArchiveEvaluation {
   points_brier?: number | null;
   dnf_brier: number | null;
   rps?: number | null;
+  win_log_loss?: number | null;
+  podium_log_loss?: number | null;
   cv_mae?: number | null;
   dnf_accuracy: number | null;
 }
@@ -120,6 +123,7 @@ interface StaticArchiveRound extends StaticStageSnapshot {
   round: number;
   track_key: string;
   race_name: string;
+  championship_projection?: ChampionshipProjection | null;
   stages?: Record<string, StaticStageSnapshot>;
 }
 
@@ -459,6 +463,7 @@ function computeFallbackCalibration(
   pointsBrier: number | null;
   dnfBrier: number | null;
   rps: number | null;
+  winLogLoss: number | null;
 } {
   const sampleProbs: number[] = [];
   for (const p of predictions) {
@@ -481,33 +486,40 @@ function computeFallbackCalibration(
   const ptsSq: number[] = [];
   const dnfSq: number[] = [];
   const rpsSq: number[] = [];
+  const winLl: number[] = [];
   for (const p of predictions) {
     const statusStr = String(p.actual_status ?? '').trim();
     const classified = isClassifiedStatus(p.actual_status);
     const isDns = isDnsStatus(p.actual_status);
-    if (!isDns && statusStr.length > 0) {
+    if (isDns) continue;
+    if (statusStr.length > 0) {
       const pDnf = toUnit(p.dnf_prob);
       if (pDnf != null) {
         dnfSq.push((pDnf - (classified ? 0 : 1)) ** 2);
       }
     }
-    if (!classified || p.actual_pos == null || !Number.isFinite(p.actual_pos) || p.actual_pos <= 0) {
-      continue;
-    }
-    const act = p.actual_pos;
+    const act = classified && p.actual_pos != null && Number.isFinite(p.actual_pos) && p.actual_pos > 0 ? p.actual_pos : null;
     const pWin = toUnit(p.win_prob);
     const pTop3 = toUnit(p.top3_prob);
     const pTop5 = toUnit(p.top5_prob);
     const pPts = toUnit(p.points_prob);
-    if (pWin != null) winSq.push((pWin - (act <= 1 ? 1 : 0)) ** 2);
-    if (pTop3 != null) podSq.push((pTop3 - (act <= 3 ? 1 : 0)) ** 2);
-    if (pPts != null) ptsSq.push((pPts - (act <= 10 ? 1 : 0)) ** 2);
+    const yWin = act != null && act <= 1 ? 1 : 0;
+    const yPod = act != null && act <= 3 ? 1 : 0;
+    const yTop5 = act != null && act <= 5 ? 1 : 0;
+    const yPts = act != null && act <= 10 ? 1 : 0;
+    if (pWin != null) {
+      winSq.push((pWin - yWin) ** 2);
+      const pClip = Math.min(1 - 1e-6, Math.max(1e-6, pWin));
+      winLl.push(-(yWin * Math.log(pClip) + (1 - yWin) * Math.log(1 - pClip)));
+    }
+    if (pTop3 != null) podSq.push((pTop3 - yPod) ** 2);
+    if (pPts != null) ptsSq.push((pPts - yPts) ** 2);
     if (pWin != null && pTop3 != null && pTop5 != null && pPts != null) {
       rpsSq.push(
-        ((pWin - (act <= 1 ? 1 : 0)) ** 2 +
-          (pTop3 - (act <= 3 ? 1 : 0)) ** 2 +
-          (pTop5 - (act <= 5 ? 1 : 0)) ** 2 +
-          (pPts - (act <= 10 ? 1 : 0)) ** 2) /
+        ((pWin - yWin) ** 2 +
+          (pTop3 - yPod) ** 2 +
+          (pTop5 - yTop5) ** 2 +
+          (pPts - yPts) ** 2) /
           4,
       );
     }
@@ -520,6 +532,7 @@ function computeFallbackCalibration(
     pointsBrier: avg(ptsSq),
     dnfBrier: avg(dnfSq),
     rps: avg(rpsSq),
+    winLogLoss: avg(winLl),
   };
 }
 
@@ -532,15 +545,17 @@ function mapEvaluationSummary(round: StaticArchiveRound, year: number): Evaluati
       ev.podium_brier == null ||
       ev.points_brier == null ||
       ev.dnf_brier == null ||
-      ev.rps == null);
+      ev.rps == null ||
+      ev.win_log_loss == null);
   const fallbackCal = needsFallback
     ? computeFallbackCalibration(preds)
-    : { winBrier: null, podiumBrier: null, pointsBrier: null, dnfBrier: null, rps: null };
+    : { winBrier: null, podiumBrier: null, pointsBrier: null, dnfBrier: null, rps: null, winLogLoss: null };
   const winBrierEst = ev.win_brier == null && fallbackCal.winBrier != null;
   const podBrierEst = ev.podium_brier == null && fallbackCal.podiumBrier != null;
   const ptsBrierEst = ev.points_brier == null && fallbackCal.pointsBrier != null;
   const dnfBrierEst = ev.dnf_brier == null && fallbackCal.dnfBrier != null;
   const rpsEst = ev.rps == null && fallbackCal.rps != null;
+  const winLlEst = ev.win_log_loss == null && fallbackCal.winLogLoss != null;
   const cvIsSel = ev.cv_mae == null && round.selection_mae != null;
   return {
     year,
@@ -563,6 +578,9 @@ function mapEvaluationSummary(round: StaticArchiveRound, year: number): Evaluati
       dnf_brier_estimated: dnfBrierEst,
       rps: ev.rps ?? fallbackCal.rps,
       rps_estimated: rpsEst,
+      win_log_loss: ev.win_log_loss ?? fallbackCal.winLogLoss,
+      win_log_loss_estimated: winLlEst,
+      podium_log_loss: ev.podium_log_loss ?? null,
       top10_hit_rate: ev.top10_overlap != null ? (ev.top10_overlap / 10) * 100 : null,
       top10_hits: ev.top10_overlap ?? null,
       top5_overlap: ev.top5_overlap ?? null,
@@ -808,7 +826,7 @@ export const api = {
         track_key: r.track_key,
         display_name: r.race_name,
         stage: r.stage || 'post_race',
-        source: 'archive_2026',
+        source: `archive_${year}`,
         evaluated: Boolean(r.evaluated),
         model_name: r.model_name ?? 'auto',
         selection_method: r.selection_method ?? null,
@@ -822,12 +840,13 @@ export const api = {
         spearman: r.evaluation?.spearman ?? null,
         model_comparison: r.model_comparison ?? [],
         drivers,
+        championship_projection: r.championship_projection ?? null,
       };
     });
 
     return {
       year,
-      source: 'archive_2026',
+      source: `archive_${year}`,
       summary: sanitizeSeasonSummary(seasonFile.summary),
       rounds,
     };

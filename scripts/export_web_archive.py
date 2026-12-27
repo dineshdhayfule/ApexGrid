@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -430,6 +431,8 @@ def _compute_round_evaluation(
     win_brier = _clean_num(metrics.get("win_brier_score"), 4)
     points_brier = _clean_num(metrics.get("points_brier_score"), 4)
     rps_val = _clean_num(metrics.get("rps"), 4)
+    win_log_loss = _clean_num(metrics.get("win_log_loss"), 4)
+    podium_log_loss = _clean_num(metrics.get("podium_log_loss"), 4)
 
     if (
         (win_brier is None or points_brier is None or rps_val is None)
@@ -488,6 +491,8 @@ def _compute_round_evaluation(
         "points_brier": points_brier,
         "dnf_brier": _clean_num(metrics.get("dnf_brier_score"), 4),
         "rps": rps_val,
+        "win_log_loss": win_log_loss,
+        "podium_log_loss": podium_log_loss,
         "cv_mae": _clean_num(cv_mae, 4),
         "dnf_accuracy": dnf_acc_pct,
     }
@@ -520,6 +525,134 @@ def _compute_season_summary(rounds: List[Dict[str, Any]], total_rounds: int) -> 
         "avg_mae_expected": _avg([r["evaluation"].get("mae_expected") for r in evaluated], 2),
         "avg_spearman": _avg([r["evaluation"].get("spearman") for r in evaluated], 4),
         "avg_dnf_accuracy": _avg([r["evaluation"].get("dnf_accuracy") for r in evaluated], 1),
+        "avg_win_brier": _avg([r["evaluation"].get("win_brier") for r in evaluated], 4),
+        "avg_podium_brier": _avg([r["evaluation"].get("podium_brier") for r in evaluated], 4),
+        "avg_points_brier": _avg([r["evaluation"].get("points_brier") for r in evaluated], 4),
+        "avg_rps": _avg([r["evaluation"].get("rps") for r in evaluated], 4),
+        "avg_win_log_loss": _avg([r["evaluation"].get("win_log_loss") for r in evaluated], 4),
+    }
+
+
+def _compute_championship_projection(
+    rounds_so_far: List[Dict[str, Any]],
+    total_rounds: int,
+    sprint_round_nums: set[int],
+    n_simulations: int = 10000,
+    seed: int = 42,
+) -> Optional[Dict[str, Any]]:
+    """Run a remaining-season Monte Carlo projection for WDC and WCC titles."""
+    if not rounds_so_far or total_rounds <= 0:
+        return None
+    completed_nums = [int(r["round"]) for r in rounds_so_far if r.get("round") is not None]
+    if not completed_nums:
+        return None
+    max_done = max(completed_nums)
+    remaining_nums = [r for r in range(max_done + 1, int(total_rounds) + 1)]
+    if not remaining_nums:
+        return None
+
+    driver_pts: Dict[str, float] = {}
+    driver_team: Dict[str, str] = {}
+    driver_recent_exp: Dict[str, List[float]] = {}
+    driver_recent_std: Dict[str, List[float]] = {}
+
+    for rd in sorted(rounds_so_far, key=lambda x: int(x.get("round") or 0)):
+        for p in rd.get("predictions") or []:
+            abbr = _clean_str(p.get("abbr"))
+            if not abbr:
+                continue
+            team = _clean_str(p.get("team")) or driver_team.get(abbr, "Unknown")
+            driver_team[abbr] = team
+            gp_pts = float(p.get("actual_points") or 0.0)
+            sp_pts = float(p.get("sprint_points") or 0.0)
+            driver_pts[abbr] = driver_pts.get(abbr, 0.0) + gp_pts + sp_pts
+
+            exp_pts = p.get("expected_points")
+            if exp_pts is None:
+                pts_prob = float(p.get("points_prob") or 0.0) / 100.0
+                exp_pts = max(0.0, pts_prob * 6.0)
+            driver_recent_exp.setdefault(abbr, []).append(float(exp_pts))
+
+            p10 = p.get("p10")
+            p90 = p.get("p90")
+            spread_std = max(2.0, ((float(p90) - float(p10)) / 2.563) * 1.15) if (p10 is not None and p90 is not None) else 4.5
+            driver_recent_std.setdefault(abbr, []).append(min(8.5, spread_std))
+
+    abbrs = sorted(driver_pts.keys())
+    if not abbrs:
+        return None
+
+    n_rem = len(remaining_nums)
+    n_sprints = sum(1 for r in remaining_nums if r in sprint_round_nums)
+    sprint_scale = 1.0 + (0.28 * n_sprints / max(n_rem, 1))
+
+    rng = np.random.default_rng(seed + max_done)
+    n_drv = len(abbrs)
+    mean_vec = np.zeros(n_drv, dtype=float)
+    std_vec = np.zeros(n_drv, dtype=float)
+    curr_vec = np.zeros(n_drv, dtype=float)
+
+    for idx, abbr in enumerate(abbrs):
+        curr_vec[idx] = driver_pts[abbr]
+        recent = driver_recent_exp.get(abbr, [0.0])[-3:]
+        weights = np.arange(1, len(recent) + 1, dtype=float)
+        mean_vec[idx] = float(np.average(recent, weights=weights)) * sprint_scale
+        stds = driver_recent_std.get(abbr, [4.5])[-3:]
+        std_vec[idx] = float(np.mean(stds))
+
+    # Draw remaining-season total points: (n_simulations, n_drv)
+    rem_mean = mean_vec * n_rem
+    rem_std = std_vec * math.sqrt(n_rem)
+    draws = rng.normal(loc=rem_mean, scale=np.maximum(rem_std, 1.0), size=(n_simulations, n_drv))
+    draws = np.clip(draws, 0.0, 26.0 * n_rem + 8.0 * n_sprints)
+    totals = curr_vec + draws
+
+    wdc_winners = np.argmax(totals, axis=1)
+    wdc_counts = np.bincount(wdc_winners, minlength=n_drv)
+
+    drivers_out: List[Dict[str, Any]] = []
+    for idx, abbr in enumerate(abbrs):
+        col = totals[:, idx]
+        drivers_out.append({
+            "abbr": abbr,
+            "team": driver_team.get(abbr, "Unknown"),
+            "current_points": round(float(curr_vec[idx]), 1),
+            "proj_points_mean": round(float(np.mean(col)), 1),
+            "proj_p10": round(float(np.percentile(col, 10)), 1),
+            "proj_p90": round(float(np.percentile(col, 90)), 1),
+            "title_prob": round(float(wdc_counts[idx] / n_simulations * 100.0), 1),
+        })
+    drivers_out.sort(key=lambda x: (-x["title_prob"], -x["proj_points_mean"], -x["current_points"]))
+
+    teams = sorted({driver_team[a] for a in abbrs})
+    n_tm = len(teams)
+    team_totals = np.zeros((n_simulations, n_tm), dtype=float)
+    team_curr = np.zeros(n_tm, dtype=float)
+    team_idx_map = {t: i for i, t in enumerate(teams)}
+    for idx, abbr in enumerate(abbrs):
+        ti = team_idx_map[driver_team[abbr]]
+        team_totals[:, ti] += totals[:, idx]
+        team_curr[ti] += curr_vec[idx]
+
+    wcc_winners = np.argmax(team_totals, axis=1)
+    wcc_counts = np.bincount(wcc_winners, minlength=n_tm)
+    constructors_out: List[Dict[str, Any]] = []
+    for ti, tm in enumerate(teams):
+        col = team_totals[:, ti]
+        constructors_out.append({
+            "team": tm,
+            "current_points": round(float(team_curr[ti]), 1),
+            "proj_points_mean": round(float(np.mean(col)), 1),
+            "proj_p10": round(float(np.percentile(col, 10)), 1),
+            "proj_p90": round(float(np.percentile(col, 90)), 1),
+            "title_prob": round(float(wcc_counts[ti] / n_simulations * 100.0), 1),
+        })
+    constructors_out.sort(key=lambda x: (-x["title_prob"], -x["proj_points_mean"], -x["current_points"]))
+
+    return {
+        "remaining_rounds": n_rem,
+        "drivers": drivers_out,
+        "constructors": constructors_out,
     }
 
 
@@ -808,8 +941,23 @@ def export_archive(
                 latest_p1 = str(p1_row.get("abbr") or "") if p1_row else ""
 
     summary = _compute_season_summary(rounds_out, total_rounds or len(rounds_out))
+    sprint_round_nums = {
+        int(r["round"]) for r in rounds_out
+        if any(p.get("sprint_points") is not None or p.get("sprint_pos") is not None for p in (r.get("predictions") or []))
+    }
+    eval_so_far: List[Dict[str, Any]] = []
     for r in rounds_out:
         r.pop("_exact_podium", None)
+        if r.get("evaluated"):
+            eval_so_far.append(r)
+            if total_rounds and int(r.get("round") or 0) < total_rounds:
+                proj = _compute_championship_projection(
+                    eval_so_far,
+                    total_rounds=total_rounds,
+                    sprint_round_nums=sprint_round_nums,
+                )
+                if proj is not None:
+                    r["championship_projection"] = proj
 
     predictions_payload = {
         "schema_version": 2,

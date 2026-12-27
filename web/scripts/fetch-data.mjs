@@ -9,8 +9,7 @@ const BASE_URL = (
   'https://raw.githubusercontent.com/dineshdhayfule/ApexGrid/data'
 ).replace(/\/+$/, '');
 
-const FILES = [
-  { name: 'manifest.json', required: true },
+const FALLBACK_FILES = [
   { name: 'predictions_2026.json', required: true },
   { name: 'circuits_2026.json', required: false },
 ];
@@ -63,10 +62,11 @@ async function fetchWithRetry(url) {
 mkdirSync(OUT_DIR, { recursive: true });
 
 let hadFatalError = false;
+let manifestObj = null;
 
-for (const file of FILES) {
-  const url = `${BASE_URL}/${file.name}`;
-  const dest = join(OUT_DIR, file.name);
+async function downloadJsonFile(name, required) {
+  const url = `${BASE_URL}/${name}`;
+  const dest = join(OUT_DIR, name);
   const hasLocal = existsSync(dest);
 
   try {
@@ -77,18 +77,43 @@ for (const file of FILES) {
     }
 
     writeFileSync(dest, text, 'utf8');
-    console.log(`[fetch-data] HTTP ${status} ${file.name} (${Buffer.byteLength(text, 'utf8')} bytes)`);
+    console.log(`[fetch-data] HTTP ${status} ${name} (${Buffer.byteLength(text, 'utf8')} bytes)`);
+    return parsed;
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     if (hasLocal) {
-      console.warn(`[fetch-data] WARN: Failed to fetch ${file.name} (${reason}); keeping existing local file.`);
-    } else if (file.required) {
-      console.error(`[fetch-data] ERROR: Missing required ${file.name} remotely (${reason}) and locally.`);
+      console.warn(`[fetch-data] WARN: Failed to fetch ${name} (${reason}); keeping existing local file.`);
+    } else if (required) {
+      console.error(`[fetch-data] ERROR: Missing required ${name} remotely (${reason}) and locally.`);
       hadFatalError = true;
     } else {
-      console.warn(`[fetch-data] WARN: Optional ${file.name} unavailable (${reason}).`);
+      console.warn(`[fetch-data] WARN: Optional ${name} unavailable (${reason}).`);
+    }
+    return null;
+  }
+}
+
+manifestObj = await downloadJsonFile('manifest.json', true);
+
+const dynamicFiles = [];
+if (manifestObj && typeof manifestObj.files === 'object' && manifestObj.files !== null) {
+  const seen = new Set();
+  for (const entry of Object.values(manifestObj.files)) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (typeof entry.predictions === 'string' && entry.predictions && !seen.has(entry.predictions)) {
+      seen.add(entry.predictions);
+      dynamicFiles.push({ name: entry.predictions, required: true });
+    }
+    if (typeof entry.circuits === 'string' && entry.circuits && !seen.has(entry.circuits)) {
+      seen.add(entry.circuits);
+      dynamicFiles.push({ name: entry.circuits, required: false });
     }
   }
+}
+
+const filesToFetch = dynamicFiles.length > 0 ? dynamicFiles : FALLBACK_FILES;
+for (const file of filesToFetch) {
+  await downloadJsonFile(file.name, file.required);
 }
 
 if (hadFatalError) {

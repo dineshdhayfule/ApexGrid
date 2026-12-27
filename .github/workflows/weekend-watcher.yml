@@ -114,19 +114,26 @@ jobs:
             git worktree add --orphan -b data "$WORKTREE"
           fi
 
+          YEAR="${{ github.event.inputs.year }}"
+          if [ -z "$YEAR" ]; then
+            YEAR="$(date -u +%Y)"
+          fi
+          ACTIVE_PREDS="predictions_${YEAR}.json"
+
           for f in /tmp/apexgrid-data/predictions_*.json; do
             [ -f "$f" ] || continue
             NEW_SIZE=$(wc -c < "$f")
             BASE_NAME=$(basename "$f")
-            if [ -f "$WORKTREE/$BASE_NAME" ]; then
+            if [ "$NEW_SIZE" -lt 1000 ]; then
+              echo "ERROR: $BASE_NAME is too small (${NEW_SIZE}B); aborting publish." >&2
+              exit 1
+            fi
+            if [ "$BASE_NAME" = "$ACTIVE_PREDS" ] && [ -f "$WORKTREE/$BASE_NAME" ]; then
               OLD_SIZE=$(wc -c < "$WORKTREE/$BASE_NAME")
               if [ "$OLD_SIZE" -gt 1000 ] && [ "$NEW_SIZE" -lt $((OLD_SIZE * 80 / 100)) ]; then
                 echo "ERROR: $BASE_NAME shrunk from ${OLD_SIZE}B to ${NEW_SIZE}B; aborting publish." >&2
                 exit 1
               fi
-            elif [ "$NEW_SIZE" -lt 1000 ]; then
-              echo "ERROR: $BASE_NAME is too small (${NEW_SIZE}B); aborting publish." >&2
-              exit 1
             fi
           done
 

@@ -378,8 +378,17 @@ class DriverRegistry:
                         "default_team": team_name,
                     }
                     added += 1
-                elif team_name != "Unknown" and self._catalog[code].get("default_team") in {None, "", "Unknown"}:
-                    self._catalog[code]["default_team"] = team_name
+                else:
+                    if team_name != "Unknown":
+                        self._catalog[code]["default_team"] = team_name
+                    if number is not None:
+                        self._catalog[code]["number"] = number
+                    if (
+                        full_name
+                        and full_name.upper() not in {"NAN", "NONE", "NONE NONE"}
+                        and self._catalog[code].get("full_name") in {None, "", code}
+                    ):
+                        self._catalog[code]["full_name"] = full_name
 
                 self._exact.setdefault(code, code)
                 if full_name and full_name.upper() not in {"NAN", "NONE", "NONE NONE"}:

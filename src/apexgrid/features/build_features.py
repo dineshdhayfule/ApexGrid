@@ -1355,6 +1355,15 @@ class FeatureEngineer:
                 target_year_val = int(yr_nums.max())
 
         # Strict chronological form and grid conversion up to Round < target_round
+        current_teams = (
+            {
+                str(r["Abbreviation"]): str(r[q_grid_team_col])
+                for _, r in q_grid.iterrows()
+                if pd.notna(r.get("Abbreviation")) and pd.notna(r.get(q_grid_team_col))
+            }
+            if q_grid_team_col is not None
+            else {}
+        )
         if not weekend_only and season_races_df is not None and not season_races_df.empty:
             dform, tform = build_season_form(
                 target_round,
@@ -1362,6 +1371,7 @@ class FeatureEngineer:
                 season_qualis_df,
                 alpha=self.ewma_alpha,
                 target_year=target_year_val,
+                current_teams=current_teams,
             )
             prior_target_races = (
                 season_races_df[pd.to_numeric(season_races_df["Round"], errors="coerce") < target_round]

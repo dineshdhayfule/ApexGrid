@@ -984,7 +984,8 @@ export function StandingsView({
                   onClick={() => setBoardTab('wdc')}
                   onKeyDown={(e) => handleBoardTabKeyDown(e, 0)}
                 >
-                  WDC (Drivers)
+                  <span className="standings-tab-long">WDC (Drivers)</span>
+                  <span className="standings-tab-short">WDC</span>
                 </button>
                 <button
                   ref={(el) => { boardTabRefs.current[1] = el; }}
@@ -998,7 +999,8 @@ export function StandingsView({
                   onClick={() => setBoardTab('wcc')}
                   onKeyDown={(e) => handleBoardTabKeyDown(e, 1)}
                 >
-                  WCC (Constructors)
+                  <span className="standings-tab-long">WCC (Constructors)</span>
+                  <span className="standings-tab-short">WCC</span>
                 </button>
                 <button
                   ref={(el) => { boardTabRefs.current[2] = el; }}
@@ -1700,7 +1702,7 @@ export function StandingsView({
                   <Trophy size={13} color="var(--amber)" aria-hidden="true" />
                   {boardTab === 'wdc' ? `Drivers' Championship (${year})` : `Constructors' Championship (${year})`}
                 </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <div className="standings-table-actions">
                   <button
                     type="button"
                     className={`export-btn ${downloadedCsv ? 'copied' : ''}`}
@@ -1976,6 +1978,104 @@ export function StandingsView({
             </div>
           </div>
           )}
+
+          {/* Title Probability & Projected Final Standings (full-width below 2-col row) */}
+          {(() => {
+            if (boardTab === 'sprint') return null;
+            const refRound =
+              standingsMode === 'through' && selectedRound
+                ? (completedRounds.find((r) => r.track_key === selectedRound.track_key) ??
+                    completedRounds[completedRounds.length - 1] ??
+                    null)
+                : (completedRounds[completedRounds.length - 1] ?? null);
+            const proj = refRound?.championship_projection;
+            if (!proj || proj.remaining_rounds <= 0) return null;
+            const isWcc = boardTab === 'wcc';
+            const rows = isWcc ? proj.constructors.slice(0, 6) : proj.drivers.slice(0, 8);
+            if (rows.length === 0) return null;
+            return (
+              <div className="panel standings-table-panel" style={{ marginTop: 14 }} aria-label="Championship trajectory projection">
+                <div className="panel-header">
+                  <span className="panel-title">
+                    <TrendingUp size={13} color="var(--cyan)" aria-hidden="true" />
+                    Title Probability &amp; Projected Final Standings
+                  </span>
+                  <span className="kpi-sub">
+                    {proj.remaining_rounds} ROUND{proj.remaining_rounds === 1 ? '' : 'S'} REMAINING · 10,000 MONTE CARLO DRAWS
+                  </span>
+                </div>
+                <div className="table-wrap">
+                  <table className="timing-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" className="num">Pos</th>
+                        <th scope="col">{isWcc ? 'Constructor' : 'Driver'}</th>
+                        <th scope="col" className="num">Current</th>
+                        <th scope="col" className="num">Proj Mean</th>
+                        <th scope="col" className="num">P10–P90 Band</th>
+                        <th scope="col" style={{ minWidth: 160 }}>P(Champion)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((item, idx) => {
+                        const key = 'abbr' in item ? String(item.abbr) : item.team;
+                        const color = getTeamColor(item.team);
+                        return (
+                          <tr key={key}>
+                            <td className="num mono" style={{ fontWeight: 700, color: idx < 3 ? getPodiumColorVar(idx + 1) : 'var(--text)' }}>
+                              {idx + 1}
+                            </td>
+                            <td>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                                <span className="team-stripe" style={{ background: color, height: 14 }} />
+                                <strong className="driver-abbr">{key}</strong>
+                                {'abbr' in item && (
+                                  <span className="driver-team-inline">{item.team}</span>
+                                )}
+                              </span>
+                            </td>
+                            <td className="num mono">
+                              {item.current_points.toFixed(0)}
+                            </td>
+                            <td className="num mono" style={{ color: 'var(--cyan)', fontWeight: 700 }}>
+                              {item.proj_points_mean.toFixed(1)}
+                            </td>
+                            <td className="num mono" style={{ color: 'var(--text-secondary)' }}>
+                              {item.proj_p10.toFixed(0)}–{item.proj_p90.toFixed(0)}
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <div
+                                  style={{
+                                    flex: 1,
+                                    height: 6,
+                                    background: 'var(--surface-2)',
+                                    borderRadius: 3,
+                                    overflow: 'hidden',
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      width: `${Math.min(100, Math.max(0, item.title_prob))}%`,
+                                      height: '100%',
+                                      background: color,
+                                    }}
+                                  />
+                                </div>
+                                <span className="mono" style={{ fontSize: 11, fontWeight: 700, minWidth: 44, textAlign: 'right' }}>
+                                  {item.title_prob.toFixed(1)}%
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
           </div>
 
           {/* Constructor Breakdown: Points Composition Stacked Bar & Teammate Head-to-Head */}

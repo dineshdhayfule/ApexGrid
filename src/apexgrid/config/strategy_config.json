@@ -227,6 +227,20 @@
       "pit_loss_seconds": 25.0,
       "deg_multiplier": 0.95
     },
+    "portimao": {
+      "sc_probability": 0.45,
+      "vsc_probability": 0.35,
+      "red_flag_probability": 0.12,
+      "pit_loss_seconds": 21.0,
+      "deg_multiplier": 1.25
+    },
+    "istanbul": {
+      "sc_probability": 0.50,
+      "vsc_probability": 0.35,
+      "red_flag_probability": 0.15,
+      "pit_loss_seconds": 21.5,
+      "deg_multiplier": 1.35
+    },
     "default_permanent": {
       "sc_probability": 0.50,
       "vsc_probability": 0.40,

@@ -12,10 +12,8 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from apexgrid.utils.driver_mapping import (
-    DRIVER_CATALOG,
     filter_competing_drivers,
     is_course_vehicle,
-    normalize_driver_code,
 )
 
 logger = logging.getLogger("apexgrid.roster_resolver")
@@ -485,6 +483,16 @@ class RosterResolver:
         # Get latest rounds in reverse chronological order
         rounds_seen = sorted(all_prior["Round"].dropna().unique().astype(int), reverse=True) if "Round" in all_prior.columns else [1]
 
+        from apexgrid.utils.driver_mapping import DriverRegistry
+        from apexgrid.utils.team_mapping import TeamRegistry
+
+        driver_registry = DriverRegistry()
+        team_registry = TeamRegistry()
+        driver_registry.register_from_df(prior_qualis)
+        driver_registry.register_from_df(prior_races)
+        team_registry.register_from_df(prior_qualis)
+        team_registry.register_from_df(prior_races)
+
         for team in active_teams:
             if len(team_slots[team]) >= 2:
                 continue
@@ -496,16 +504,17 @@ class RosterResolver:
 
                 # Check qualifying first (preserves drivers who suffered race DNS like Hirakawa in Round 19)
                 if not prior_qualis.empty:
+                    q_team_series = prior_qualis["TeamName"].map(team_registry.normalize)
                     if "Round" in prior_qualis.columns:
-                        q_round = prior_qualis[(prior_qualis["Round"] == r) & (prior_qualis["TeamName"] == team)]
+                        q_round = prior_qualis[(prior_qualis["Round"] == r) & (q_team_series == team)]
                     else:
-                        q_round = prior_qualis[prior_qualis["TeamName"] == team]
+                        q_round = prior_qualis[q_team_series == team]
                     for _, qrow in q_round.iterrows():
-                        abbr = normalize_driver_code(str(qrow.get("Abbreviation", qrow.get("Driver", ""))))
+                        abbr = driver_registry.normalize_code(str(qrow.get("Abbreviation", qrow.get("Driver", ""))))
                         if abbr and not is_course_vehicle(abbr) and abbr not in team_slots[team]:
                             team_slots[team].append(abbr)
                             if abbr not in entries_by_driver:
-                                cat_info = DRIVER_CATALOG.get(abbr, {})
+                                cat_info = driver_registry.get_metadata(abbr)
                                 entries_by_driver[abbr] = {
                                     "Abbreviation": abbr,
                                     "FullName": cat_info.get("full_name", abbr),
@@ -520,16 +529,17 @@ class RosterResolver:
 
                 # Then check race
                 if len(team_slots[team]) < 2 and not prior_races.empty:
+                    r_team_series = prior_races["TeamName"].map(team_registry.normalize)
                     if "Round" in prior_races.columns:
-                        r_round = prior_races[(prior_races["Round"] == r) & (prior_races["TeamName"] == team)]
+                        r_round = prior_races[(prior_races["Round"] == r) & (r_team_series == team)]
                     else:
-                        r_round = prior_races[prior_races["TeamName"] == team]
+                        r_round = prior_races[r_team_series == team]
                     for _, rrow in r_round.iterrows():
-                        abbr = normalize_driver_code(str(rrow.get("Abbreviation", rrow.get("Driver", ""))))
+                        abbr = driver_registry.normalize_code(str(rrow.get("Abbreviation", rrow.get("Driver", ""))))
                         if abbr and not is_course_vehicle(abbr) and abbr not in team_slots[team]:
                             team_slots[team].append(abbr)
                             if abbr not in entries_by_driver:
-                                cat_info = DRIVER_CATALOG.get(abbr, {})
+                                cat_info = driver_registry.get_metadata(abbr)
                                 entries_by_driver[abbr] = {
                                     "Abbreviation": abbr,
                                     "FullName": cat_info.get("full_name", abbr),

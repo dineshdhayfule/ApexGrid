@@ -10,12 +10,14 @@ interface EvalKpiStripProps {
   avgPointsBrier: number | null;
   avgDnfBrier: number | null;
   avgRps?: number | null;
+  avgWinLogLoss?: number | null;
   avgCvMae?: number | null;
   winBrierEstimated?: boolean;
   podiumBrierEstimated?: boolean;
   pointsBrierEstimated?: boolean;
   dnfBrierEstimated?: boolean;
   rpsEstimated?: boolean;
+  winLogLossEstimated?: boolean;
   cvMaeIsSelection?: boolean;
 }
 
@@ -27,12 +29,14 @@ export const EvalKpiStrip = memo(function EvalKpiStrip({
   avgPointsBrier,
   avgDnfBrier,
   avgRps = null,
+  avgWinLogLoss = null,
   avgCvMae = null,
   winBrierEstimated = false,
   podiumBrierEstimated = false,
   pointsBrierEstimated = false,
   dnfBrierEstimated = false,
   rpsEstimated = false,
+  winLogLossEstimated = false,
   cvMaeIsSelection = false,
 }: EvalKpiStripProps) {
   const evalRoundsCount = s.evaluated_rounds ?? 0;
@@ -108,14 +112,14 @@ export const EvalKpiStrip = memo(function EvalKpiStrip({
         <span
           className="kpi-sub"
           title={
-            winBrierEstimated || podiumBrierEstimated || pointsBrierEstimated || dnfBrierEstimated || rpsEstimated
-              ? 'Brier / RPS: lower is better (0 = ideal, 1 = worst). * Estimated client-side from archive probabilities (not pre-exported).'
-              : 'Brier / RPS: lower is better (0 = ideal, 1 = worst)'
+            winBrierEstimated || podiumBrierEstimated || pointsBrierEstimated || dnfBrierEstimated || rpsEstimated || winLogLossEstimated
+              ? 'Brier / RPS / Log-Loss: lower is better (0 = ideal). * Estimated client-side from archive probabilities (not pre-exported).'
+              : 'Brier / RPS / Log-Loss: lower is better (0 = ideal)'
           }
         >
-          {avgWinBrier !== null || avgPointsBrier !== null || avgDnfBrier !== null || avgRps !== null
-            ? `W${winBrierEstimated ? '*' : ''} ${avgWinBrier?.toFixed(3) ?? '—'} · P${pointsBrierEstimated ? '*' : ''} ${avgPointsBrier?.toFixed(3) ?? '—'} · DNF${dnfBrierEstimated ? '*' : ''} ${avgDnfBrier?.toFixed(3) ?? '—'} · RPS${rpsEstimated ? '*' : ''} ${avgRps?.toFixed(3) ?? '—'} · ↓ 0 = ideal`
-            : 'Monte Carlo Calibration · ↓ 0 = ideal'}
+          {avgWinBrier !== null || avgPointsBrier !== null || avgDnfBrier !== null || avgRps !== null || avgWinLogLoss !== null
+            ? `W${winBrierEstimated ? '*' : ''} ${avgWinBrier?.toFixed(3) ?? '—'} · P${pointsBrierEstimated ? '*' : ''} ${avgPointsBrier?.toFixed(3) ?? '—'} · RPS${rpsEstimated ? '*' : ''} ${avgRps?.toFixed(3) ?? '—'} · LL${winLogLossEstimated ? '*' : ''} ${avgWinLogLoss?.toFixed(3) ?? '—'}`
+            : 'Monte Carlo Calibration · ↓ 0'}
         </span>
       </div>
     </div>

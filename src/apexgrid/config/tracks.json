@@ -541,7 +541,7 @@
       "overtaking_ease": 0.5,
       "historical_data_available": false,
       "historical_years": [],
-      "ergast_circuit_id": "madrid",
+      "ergast_circuit_id": "madring",
       "turns": 20,
       "drs_zones": 2,
       "first_gp_year": 2026,
@@ -1033,6 +1033,79 @@
         "imola"
       ],
       "timezone": "Europe/Rome"
+    },
+    "portimao": {
+      "display_name": "Portuguese Grand Prix",
+      "circuit_name": "Algarve International Circuit",
+      "country": "Portugal",
+      "event_name_patterns": [
+        "Portuguese",
+        "Portugal",
+        "Algarve"
+      ],
+      "circuit_type": "permanent",
+      "track_length_km": 4.653,
+      "laps": 66,
+      "straightness": 0.45,
+      "speed_bias": 0.67,
+      "overtaking_ease": 0.54,
+      "historical_data_available": false,
+      "historical_years": [],
+      "ergast_circuit_id": "portimao",
+      "turns": 15,
+      "drs_zones": 1,
+      "first_gp_year": 2020,
+      "lap_record": {
+        "time": "1:18.750",
+        "driver": "Lewis Hamilton",
+        "year": 2020
+      },
+      "downforce_level": "Medium-High",
+      "tyre_stress": "High",
+      "full_throttle_pct": 68,
+      "f1_website_slugs": [
+        "portugal",
+        "portuguese",
+        "portimao"
+      ],
+      "timezone": "Europe/Lisbon"
+    },
+    "istanbul": {
+      "display_name": "Turkish Grand Prix",
+      "circuit_name": "Intercity Istanbul Park",
+      "country": "Turkey",
+      "event_name_patterns": [
+        "Turkish",
+        "Turkey",
+        "Istanbul",
+        "İstanbul"
+      ],
+      "circuit_type": "permanent",
+      "track_length_km": 5.338,
+      "laps": 58,
+      "straightness": 0.44,
+      "speed_bias": 0.69,
+      "overtaking_ease": 0.56,
+      "historical_data_available": false,
+      "historical_years": [],
+      "ergast_circuit_id": "istanbul",
+      "turns": 14,
+      "drs_zones": 2,
+      "first_gp_year": 2005,
+      "lap_record": {
+        "time": "1:24.770",
+        "driver": "Juan Pablo Montoya",
+        "year": 2005
+      },
+      "downforce_level": "High",
+      "tyre_stress": "High",
+      "full_throttle_pct": 69,
+      "f1_website_slugs": [
+        "turkey",
+        "turkish",
+        "istanbul"
+      ],
+      "timezone": "Europe/Istanbul"
     }
   }
 }

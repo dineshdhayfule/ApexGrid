@@ -175,6 +175,9 @@ export interface EvaluationMetrics {
   dnf_brier_estimated?: boolean;
   rps: number | null;
   rps_estimated?: boolean;
+  win_log_loss?: number | null;
+  win_log_loss_estimated?: boolean;
+  podium_log_loss?: number | null;
   top10_hit_rate: number | null;
   top10_hits: number | null;
   top5_overlap: number | null;
@@ -243,6 +246,36 @@ export interface SeasonSummaryMetrics {
   avg_mae_expected: number | null;
   avg_spearman: number | null;
   avg_dnf_accuracy: number | null;
+  avg_win_brier?: number | null;
+  avg_podium_brier?: number | null;
+  avg_points_brier?: number | null;
+  avg_rps?: number | null;
+  avg_win_log_loss?: number | null;
+}
+
+export interface ChampionshipDriverProj {
+  abbr: string;
+  team: string;
+  current_points: number;
+  proj_points_mean: number;
+  proj_p10: number;
+  proj_p90: number;
+  title_prob: number;
+}
+
+export interface ChampionshipConstructorProj {
+  team: string;
+  current_points: number;
+  proj_points_mean: number;
+  proj_p10: number;
+  proj_p90: number;
+  title_prob: number;
+}
+
+export interface ChampionshipProjection {
+  remaining_rounds: number;
+  drivers: ChampionshipDriverProj[];
+  constructors: ChampionshipConstructorProj[];
 }
 
 export interface SeasonOverviewDriverPoint {
@@ -273,7 +306,7 @@ export interface SeasonOverviewRound {
   track_key: string;
   display_name: string;
   stage: string;
-  source: 'live_output' | 'archive_2026';
+  source: 'live_output' | `archive_${number}`;
   evaluated?: boolean;
   model_name?: string | null;
   selection_method?: string | null;
@@ -287,11 +320,12 @@ export interface SeasonOverviewRound {
   spearman: number | null;
   model_comparison: ModelComparisonRow[];
   drivers: SeasonOverviewDriverPoint[];
+  championship_projection?: ChampionshipProjection | null;
 }
 
 export interface SeasonOverviewResponse {
   year: number;
-  source: 'live_output' | 'archive_2026' | 'mixed' | 'empty';
+  source: 'live_output' | `archive_${number}` | 'mixed' | 'empty';
   summary: SeasonSummaryMetrics | null;
   rounds: SeasonOverviewRound[];
 }

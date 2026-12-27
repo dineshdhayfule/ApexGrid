@@ -642,6 +642,75 @@ export function DashboardView({
             </div>
 
             <div className="dash-right-col">
+              <div className={`panel${predLoading ? ' panel-stale' : ''}`}>
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <Activity size={13} color="var(--cyan)" aria-hidden="true" />
+                    Simulation Snapshot
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="badge mono">{STAGE_LABELS[defaultQuickStage] || defaultQuickStage}</span>
+                    <button
+                      type="button"
+                      className="btn-markings"
+                      onClick={() => onInspectStage(selectedRound, defaultQuickStage)}
+                    >
+                      INSPECT PREDICTION
+                    </button>
+                  </div>
+                </div>
+                <div className="panel-body" style={{ padding: '10px 12px' }}>
+                  {predError && !predLoading ? (
+                    <ErrorBanner
+                      message={`Simulation snapshot unavailable: ${predError}`}
+                      onRetry={() => setPredRetryNonce((n) => n + 1)}
+                    />
+                  ) : (
+                  <div className="sim-snapshot-grid">
+                    <div className="panel-elevated track-info-cell">
+                      <span className="kpi-label">Predicted P1</span>
+                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
+                        {p1Row ? p1Row.abbreviation : '—'}
+                      </span>
+                    </div>
+                    <div className="panel-elevated track-info-cell">
+                      <span className="kpi-label">Win Prob</span>
+                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--cyan)' }}>
+                        {p1WinPct}
+                      </span>
+                    </div>
+                    <div className="panel-elevated track-info-cell">
+                      <span className="kpi-label">Model Blend</span>
+                      <span
+                        className="mono"
+                        title={blendLabel}
+                        style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                      >
+                        {blendLabel}
+                      </span>
+                    </div>
+                    <div
+                      className="panel-elevated track-info-cell"
+                      title={
+                        prediction?.n_simulations_estimated
+                          ? 'Draw count not exported in archive JSON; showing default estimate.'
+                          : 'Monte Carlo simulation draws'
+                      }
+                    >
+                      <span className="kpi-label">Sim Draws</span>
+                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
+                        {animDraws != null
+                          ? prediction?.n_simulations_estimated
+                            ? `~${Math.round(animDraws).toLocaleString()} est.`
+                            : Math.round(animDraws).toLocaleString()
+                          : '—'}
+                      </span>
+                    </div>
+                  </div>
+                  )}
+                </div>
+              </div>
+
               <div className="dash-kpi-grid">
                 <div className="kpi">
                   <span className="kpi-label">Circuit Type</span>
@@ -758,62 +827,6 @@ export function DashboardView({
                       <strong>{paceSecPerKm !== null ? `${paceSecPerKm} s/km` : '—'}</strong>
                     </div>
                   </div>
-                </div>
-              </div>
-
-              <div className={`panel${predLoading ? ' panel-stale' : ''}`}>
-                <div className="panel-header">
-                  <div className="panel-title">
-                    <Activity size={13} color="var(--cyan)" aria-hidden="true" />
-                    Simulation Snapshot
-                  </div>
-                  <span className="badge mono">{STAGE_LABELS[defaultQuickStage] || defaultQuickStage}</span>
-                </div>
-                <div className="panel-body">
-                  {predError && !predLoading ? (
-                    <ErrorBanner
-                      message={`Simulation snapshot unavailable: ${predError}`}
-                      onRetry={() => setPredRetryNonce((n) => n + 1)}
-                    />
-                  ) : (
-                  <div className="sim-snapshot-grid">
-                    <div className="panel-elevated track-info-cell">
-                      <span className="kpi-label">Predicted P1</span>
-                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                        {p1Row ? p1Row.abbreviation : '—'}
-                      </span>
-                    </div>
-                    <div className="panel-elevated track-info-cell">
-                      <span className="kpi-label">Win Prob</span>
-                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--cyan)' }}>
-                        {p1WinPct}
-                      </span>
-                    </div>
-                    <div className="panel-elevated track-info-cell">
-                      <span className="kpi-label">Model Blend</span>
-                      <span className="mono" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>
-                        {blendLabel}
-                      </span>
-                    </div>
-                    <div
-                      className="panel-elevated track-info-cell"
-                      title={
-                        prediction?.n_simulations_estimated
-                          ? 'Draw count not exported in archive JSON; showing default estimate.'
-                          : 'Monte Carlo simulation draws'
-                      }
-                    >
-                      <span className="kpi-label">Sim Draws</span>
-                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                        {animDraws != null
-                          ? prediction?.n_simulations_estimated
-                            ? `~${Math.round(animDraws).toLocaleString()} est.`
-                            : Math.round(animDraws).toLocaleString()
-                          : '—'}
-                      </span>
-                    </div>
-                  </div>
-                  )}
                 </div>
               </div>
             </div>
@@ -1027,31 +1040,29 @@ export function DashboardView({
             </div>
             {showReadinessLog && (
               <div id="readiness-audit-log" className="pred-detail-collapse">
-                <div>
-                  {selectedRound.readiness.items.length === 0 ? (
-                    <div className="panel-body" style={{ color: 'var(--text-muted)' }}>
-                      No audit messages returned.
-                    </div>
-                  ) : (
-                    selectedRound.readiness.items.map((item, idx) => (
-                      <div key={idx} className="audit-item">
-                        {item.status === 'OK' || item.status === 'VALIDATED' ? (
-                          <CheckCircle2 size={14} color="var(--green)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-                        ) : item.status === 'WARN' || item.status === 'EXPERIMENTAL' || item.status === 'INFO' ? (
-                          <AlertTriangle size={14} color="var(--amber)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-                        ) : (
-                          <ShieldAlert size={14} color="var(--red)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-                        )}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <span className={statusBadgeClass(item.status)} style={{ alignSelf: 'flex-start' }}>
-                            {item.status}
-                          </span>
-                          <span style={{ color: 'var(--text-secondary)', lineHeight: 1.4 }}>{item.message}</span>
-                        </div>
+                {selectedRound.readiness.items.length === 0 ? (
+                  <div className="panel-body" style={{ color: 'var(--text-muted)' }}>
+                    No audit messages returned.
+                  </div>
+                ) : (
+                  selectedRound.readiness.items.map((item, idx) => (
+                    <div key={idx} className="audit-item">
+                      {item.status === 'OK' || item.status === 'VALIDATED' ? (
+                        <CheckCircle2 size={14} color="var(--green)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                      ) : item.status === 'WARN' || item.status === 'EXPERIMENTAL' || item.status === 'INFO' ? (
+                        <AlertTriangle size={14} color="var(--amber)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                      ) : (
+                        <ShieldAlert size={14} color="var(--red)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                      )}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <span className={statusBadgeClass(item.status)} style={{ alignSelf: 'flex-start' }}>
+                          {item.status}
+                        </span>
+                        <span style={{ color: 'var(--text-secondary)', lineHeight: 1.4 }}>{item.message}</span>
                       </div>
-                    ))
-                  )}
-                </div>
+                    </div>
+                  ))
+                )}
               </div>
             )}
           </div>

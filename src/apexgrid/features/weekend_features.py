@@ -120,6 +120,41 @@ def build_practice_features(
     output["practice_laps_norm"] = output["practice_laps"] / 70.0
     output["practice_sessions"] = output[["fp1_best_lap", "fp2_best_lap", "fp3_best_lap"]].notna().sum(axis=1)
 
+    # Non-leaking speed-trap / clipping stability features when FastF1 speed columns exist
+    speed_st_vals: Dict[str, List[float]] = {}
+    clip_ratios: Dict[str, List[float]] = {}
+    for session in ("fp1", "fp2", "fp3"):
+        sdf = session_dfs.get(session)
+        if sdf is None or sdf.empty:
+            continue
+        abbr_col = "Abbreviation" if "Abbreviation" in sdf.columns else ("Driver" if "Driver" in sdf.columns else None)
+        if not abbr_col or "SpeedST" not in sdf.columns:
+            continue
+        tmp = sdf[[abbr_col, "SpeedST"] + (["SpeedFL"] if "SpeedFL" in sdf.columns else [])].copy()
+        tmp["_abbr"] = normalize_driver_series(tmp[abbr_col])
+        tmp["_st"] = pd.to_numeric(tmp["SpeedST"], errors="coerce")
+        tmp = tmp[tmp["_st"] > 100.0]
+        if tmp.empty:
+            continue
+        for drv, grp in tmp.groupby("_abbr"):
+            speed_st_vals.setdefault(str(drv), []).extend(grp["_st"].dropna().tolist())
+            if "SpeedFL" in grp.columns:
+                fl = pd.to_numeric(grp["SpeedFL"], errors="coerce")
+                valid_pair = (fl > 100.0) & grp["_st"].notna()
+                if valid_pair.any():
+                    clip_ratios.setdefault(str(drv), []).extend((grp.loc[valid_pair, "_st"] / fl.loc[valid_pair]).tolist())
+
+    output["practice_speed_stability"] = output["Abbreviation"].map(
+        lambda d: (
+            float(1.0 - min(1.0, np.std(speed_st_vals[d]) / max(np.mean(speed_st_vals[d]), 1.0)))
+            if d in speed_st_vals and len(speed_st_vals[d]) >= 3
+            else np.nan
+        )
+    )
+    output["practice_clipping_ratio"] = output["Abbreviation"].map(
+        lambda d: float(np.mean(clip_ratios[d])) if d in clip_ratios and clip_ratios[d] else np.nan
+    )
+
     return output
 
 
