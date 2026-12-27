@@ -114,6 +114,22 @@ jobs:
             git worktree add --orphan -b data "$WORKTREE"
           fi
 
+          for f in /tmp/apexgrid-data/predictions_*.json; do
+            [ -f "$f" ] || continue
+            NEW_SIZE=$(wc -c < "$f")
+            BASE_NAME=$(basename "$f")
+            if [ -f "$WORKTREE/$BASE_NAME" ]; then
+              OLD_SIZE=$(wc -c < "$WORKTREE/$BASE_NAME")
+              if [ "$OLD_SIZE" -gt 1000 ] && [ "$NEW_SIZE" -lt $((OLD_SIZE * 80 / 100)) ]; then
+                echo "ERROR: $BASE_NAME shrunk from ${OLD_SIZE}B to ${NEW_SIZE}B; aborting publish." >&2
+                exit 1
+              fi
+            elif [ "$NEW_SIZE" -lt 1000 ]; then
+              echo "ERROR: $BASE_NAME is too small (${NEW_SIZE}B); aborting publish." >&2
+              exit 1
+            fi
+          done
+
           cp -f /tmp/apexgrid-data/manifest.json "$WORKTREE"/
           cp -f /tmp/apexgrid-data/circuits_*.json "$WORKTREE"/
           cp -f /tmp/apexgrid-data/predictions_*.json "$WORKTREE"/
