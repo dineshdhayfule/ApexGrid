@@ -21,10 +21,25 @@ on:
         default: false
         type: boolean
       test_notification:
-        description: "Send a test OneSignal push notification without running or overwriting data exports"
+        description: "Send a OneSignal push notification without running or overwriting data exports"
         required: false
         default: false
         type: boolean
+      custom_title:
+        description: "Optional custom push notification title (used when test_notification is enabled)"
+        required: false
+        default: ""
+        type: string
+      custom_message:
+        description: "Optional custom push notification message body (used when test_notification is enabled)"
+        required: false
+        default: ""
+        type: string
+      custom_url:
+        description: "Optional custom path or full URL (e.g. /prediction?y=2026&r=01)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -89,6 +104,7 @@ jobs:
           if [ -z "$YEAR" ]; then
             YEAR="$(date -u +%Y)"
           fi
+          echo "year=$YEAR" >> "$GITHUB_OUTPUT"
           ARGS="--year $YEAR --output-dir /tmp/apexgrid-data"
           if [ -n "${{ github.event.inputs.round }}" ]; then
             ARGS="$ARGS --round ${{ github.event.inputs.round }}"
@@ -114,10 +130,7 @@ jobs:
             git worktree add --orphan -b data "$WORKTREE"
           fi
 
-          YEAR="${{ github.event.inputs.year }}"
-          if [ -z "$YEAR" ]; then
-            YEAR="$(date -u +%Y)"
-          fi
+          YEAR="${{ steps.watcher.outputs.year }}"
           ACTIVE_PREDS="predictions_${YEAR}.json"
 
           for f in /tmp/apexgrid-data/predictions_*.json; do
@@ -176,6 +189,10 @@ jobs:
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
           SITE_URL: ${{ vars.SITE_URL }}
           IS_TEST_NOTIFICATION: ${{ github.event.inputs.test_notification }}
+          CUSTOM_TITLE: ${{ github.event.inputs.custom_title }}
+          CUSTOM_MESSAGE: ${{ github.event.inputs.custom_message }}
+          CUSTOM_URL: ${{ github.event.inputs.custom_url }}
+          YEAR: ${{ steps.watcher.outputs.year }}
           EVENT_NAME: ${{ steps.watcher.outputs.event_name }}
           ROUND_NUM: ${{ steps.watcher.outputs.round_num }}
           STAGE: ${{ steps.watcher.outputs.stage }}
@@ -187,49 +204,75 @@ jobs:
             exit 0
           fi
           python3 - << 'PYEOF'
-          import json, os, urllib.request
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
 
-          app_id = os.environ["ONESIGNAL_APP_ID"]
-          api_key = os.environ["ONESIGNAL_REST_API_KEY"]
+          app_id = os.environ["ONESIGNAL_APP_ID"].strip()
+          api_key = os.environ["ONESIGNAL_REST_API_KEY"].strip()
           site_url = os.environ.get("SITE_URL", "").strip().rstrip("/")
-          is_test = os.environ.get("IS_TEST_NOTIFICATION", "").lower() == "true"
+          is_test = os.environ.get("IS_TEST_NOTIFICATION", "").strip().lower() == "true"
+
+          custom_title = os.environ.get("CUSTOM_TITLE", "").strip()
+          custom_message = os.environ.get("CUSTOM_MESSAGE", "").strip()
+          custom_url = os.environ.get("CUSTOM_URL", "").strip()
+
+          year = os.environ.get("YEAR", "").strip()
+          round_num = os.environ.get("ROUND_NUM", "").strip()
 
           if is_test:
-              headings_en = "ApexGrid Test Notification"
-              contents_en = "OneSignal web push notification test succeeded."
+              headings_en = custom_title or "ApexGrid Test Notification"
+              contents_en = custom_message or "OneSignal web push notification test succeeded."
+              if custom_url:
+                  launch_url = custom_url if custom_url.startswith("http") else f"{site_url}/{custom_url.lstrip('/')}"
+              else:
+                  launch_url = site_url
           else:
-              event_name = os.environ.get("EVENT_NAME", "Grand Prix")
-              round_num = os.environ.get("ROUND_NUM", "")
-              stage = os.environ.get("STAGE", "post_race").replace("_", " ")
-              p1 = os.environ.get("P1_FAVORITE", "")
-              model_name = os.environ.get("SELECTED_MODEL", "auto")
+              event_name = os.environ.get("EVENT_NAME", "Grand Prix").strip() or "Grand Prix"
+              stage = os.environ.get("STAGE", "post_race").replace("_", " ").strip()
+              p1 = os.environ.get("P1_FAVORITE", "").strip()
+              model_name = os.environ.get("SELECTED_MODEL", "auto").strip()
 
               rd_prefix = f"R{int(round_num):02d} " if round_num.isdigit() else ""
               p1_text = f" · P1 Favorite: {p1}" if p1 else ""
               headings_en = f"ApexGrid {rd_prefix}{event_name} ({stage})"
               contents_en = f"Model: {model_name}{p1_text}. Telemetry & predictions updated."
+              if site_url and year.isdigit() and round_num.isdigit():
+                  launch_url = f"{site_url}/prediction?y={year}&r={int(round_num):02d}"
+              else:
+                  launch_url = site_url
 
           body = {
               "app_id": app_id,
+              "target_channel": "push",
               "included_segments": ["Subscribed Users"],
               "headings": {"en": headings_en},
               "contents": {"en": contents_en},
           }
+          if launch_url:
+              body["url"] = launch_url
           if site_url:
-              body["url"] = site_url
               body["chrome_web_icon"] = f"{site_url}/notification-icon.png"
               body["firefox_icon"] = f"{site_url}/notification-icon.png"
-          payload = json.dumps(body).encode("utf-8")
 
           req = urllib.request.Request(
               "https://api.onesignal.com/notifications",
-              data=payload,
+              data=json.dumps(body).encode("utf-8"),
               headers={
                   "Authorization": f"Key {api_key}",
                   "Content-Type": "application/json",
               },
               method="POST",
           )
-          with urllib.request.urlopen(req, timeout=15) as resp:
-              print("OneSignal status:", resp.status)
+
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  print("OneSignal status:", resp.status)
+                  print("OneSignal response:", resp.read().decode("utf-8", errors="replace"))
+          except urllib.error.HTTPError as err:
+              err_body = err.read().decode("utf-8", errors="replace")
+              print(f"OneSignal HTTP {err.code}: {err_body}", file=sys.stderr)
+              sys.exit(1)
           PYEOF
