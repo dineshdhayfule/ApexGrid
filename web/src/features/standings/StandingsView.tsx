@@ -854,7 +854,7 @@ export function StandingsView({
                       </span>
                     </div>
                   )}
-                  <div className="standings-chart-controls">
+                  <div className="standings-chart-controls" data-scroll-container>
                     <div className="seg-control" role="group" aria-label="Chart metric mode">
                       {(['points', 'positions'] as const).map((m) => (
                         <button

@@ -108,6 +108,27 @@
   padding: 5px 9px;
 }
 
+.tracker-stats-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .tracker-stats-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    min-width: 0;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .tracker-stats-strip .badge {
+    flex-shrink: 0;
+  }
+}
+
 .tracker-round-strip {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));

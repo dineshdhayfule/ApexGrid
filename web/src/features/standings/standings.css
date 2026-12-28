@@ -441,6 +441,26 @@ display: inline-flex;
   }
 }
 
+@media (max-width: 640px) {
+  .standings-chart-controls {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .standings-chart-controls .seg-control {
+    flex-shrink: 0;
+  }
+  .standings-chart-controls .seg-btn {
+    min-height: 34px;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 480px) {
   .standings-tab-long {
 display: none;

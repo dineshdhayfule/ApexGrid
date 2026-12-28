@@ -1693,16 +1693,31 @@ min-width: 90px;
 }
 
 @media (max-width: 640px) {
-  .pred-ribbon-controls {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: end;
+  .pred-ribbon-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    width: 100%;
-    flex: 1 1 100%;
+  }
+  .pred-ribbon-controls {
+    display: contents;
+  }
+  .pred-ribbon-round-field {
+    flex: 1 1 calc(100% - 76px);
+    max-width: none;
+    min-width: 0;
   }
   .pred-ribbon-stage-field {
-    grid-column: 1 / -1;
+    order: 3;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+  .pred-ribbon-actions {
+    order: 4;
+    margin-left: auto;
+    flex-shrink: 0;
   }
   .pred-table-header,
   .pred-toolbar-merged,

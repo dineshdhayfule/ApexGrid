@@ -13,7 +13,7 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
   return (
     <div className="grid-2">
       <div className="panel">
-        <div className="panel-header">
+        <div className="panel-header panel-header-inline">
           <span className="panel-title">
             <Award size={13} color="var(--green)" aria-hidden="true" />
             Sunday Movers (Net Grid-to-Flag)
@@ -81,7 +81,7 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
       </div>
 
       <div className="panel">
-        <div className="panel-header" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <div className="panel-header panel-header-inline">
           <span className="panel-title">
             <ShieldCheck size={13} color="var(--ice)" aria-hidden="true" />
             Constructor Reliability ({year})

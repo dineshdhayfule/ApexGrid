@@ -202,7 +202,7 @@ export const DriverSeasonTracker = memo(
         </div>
 
         <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }} aria-live="polite">
+          <div className="tracker-stats-strip" data-scroll-container aria-live="polite">
             <span
               className={`badge ${isDriverPinned(trackerSummary.abbr) || isTeamPinned(trackerSummary.team) ? 'badge-amber' : ''}`}
             >

@@ -556,7 +556,7 @@ export function DashboardView({
                     {selectedRound.country}
                   </span>
                 </div>
-                <div className="blueprint-header-controls" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div className="blueprint-header-controls">
                   {rounds.length > 1 && (
                     <div className="blueprint-mobile-stepper" aria-label="Step Grand Prix round">
                       <RoundStepper
@@ -623,15 +623,12 @@ export function DashboardView({
 
             <div className="dash-right-col">
               <div className="panel">
-                <div className="panel-header">
+                <div className="panel-header panel-header-inline">
                   <div className="panel-title">
                     <Activity size={13} color="var(--ice)" aria-hidden="true" />
                     Simulation Snapshot
                   </div>
-                  <div className="readiness-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="badge mono">{STAGE_LABELS[defaultQuickStage] || defaultQuickStage}</span>
-                    
-                  </div>
+                  <span className="badge mono">{STAGE_LABELS[defaultQuickStage] || defaultQuickStage}</span>
                 </div>
                 <div className="panel-body" style={{ padding: '10px 12px' }}>
                   {predLoading ? (

@@ -382,6 +382,13 @@ grid-template-columns: 1fr;
 }
 
 
+.blueprint-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .blueprint-panel-title {
   min-width: 0;
   flex: 1 1 auto;
@@ -676,11 +683,30 @@ flex: 1 1 auto;
 
 @media (max-width: 640px) {
   .blueprint-header-controls {
-    display: flex;
-    align-items: center;
+    flex-wrap: nowrap;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
+    min-width: 0;
+  }
+  .blueprint-header-controls .blueprint-mobile-stepper {
+    margin-left: 0;
+    flex-shrink: 0;
+  }
+  .blueprint-header-controls .round-stepper-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+  .blueprint-header-controls .btn-markings {
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+  .blueprint-header-controls .badge {
+    padding: 2px 6px;
+    font-size: 9.5px;
   }
   .readiness-header-actions {
     width: 100%;
