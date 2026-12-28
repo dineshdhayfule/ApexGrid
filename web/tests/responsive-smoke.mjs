@@ -10,6 +10,7 @@ const VIEWPORTS = [
   { width: 920, height: 900 },
   { width: 768, height: 1024 },
   { width: 480, height: 800 },
+  { width: 375, height: 812 },
   { width: 360, height: 800 },
   { width: 320, height: 700 },
 ];
@@ -398,6 +399,27 @@ async function main() {
         await measure(vpLabel, 'Evaluation / Round Log');
       }
 
+      if (vp.width === 1280 || vp.width === 375) {
+        const stripVisible = await page.evaluate(() => {
+          const el = document.querySelector('.tracker-round-strip');
+          if (!el) return null;
+          return getComputedStyle(el).display !== 'none';
+        });
+        const expectedVisible = vp.width === 375;
+        if (stripVisible !== null && stripVisible !== expectedVisible) {
+          allFindings.push({
+            viewport: vpLabel,
+            state: 'Evaluation / Tracker Strip',
+            selector: '.tracker-round-strip',
+            text: `expected display !== none to be ${expectedVisible}, got ${stripVisible}`,
+            elWidth: vp.width,
+            boundWidth: vp.width,
+            boundType: 'visibility-mismatch',
+            overflowPx: 1,
+          });
+        }
+      }
+
       // 4. Standings tab
       await page.locator('#nav-tab-standings').click();
       await page.waitForTimeout(300);
@@ -423,6 +445,29 @@ async function main() {
 
       if (await clickIfVisible(page.getByRole('button', { name: 'SHOW MATRIX', exact: true }), page, 220)) {
         await measure(vpLabel, 'Standings / SHOW MATRIX');
+      }
+
+      const reliabilityCheck = await page.evaluate(() => {
+        const hasScatterBtn = Array.from(document.querySelectorAll('button')).some((b) =>
+          (b.textContent || '').includes('DNF SCATTER'),
+        );
+        const relPanel = Array.from(document.querySelectorAll('.panel')).find((p) =>
+          (p.textContent || '').includes('Constructor Reliability'),
+        );
+        const hasTable = Boolean(relPanel && relPanel.querySelector('table.timing-table'));
+        return { hasScatterBtn, hasTable };
+      });
+      if (reliabilityCheck.hasScatterBtn || !reliabilityCheck.hasTable) {
+        allFindings.push({
+          viewport: vpLabel,
+          state: 'Standings / Reliability Table',
+          selector: '.panel (Constructor Reliability)',
+          text: `hasScatterBtn=${reliabilityCheck.hasScatterBtn}, hasTable=${reliabilityCheck.hasTable}`,
+          elWidth: vp.width,
+          boundWidth: vp.width,
+          boundType: 'reliability-table-check',
+          overflowPx: 1,
+        });
       }
     }
 

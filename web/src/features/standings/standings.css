@@ -1,0 +1,505 @@
+.movers-butterfly {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.movers-bf-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 84px 0 66px;
+  font-size: 9.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.movers-bf-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.movers-bf-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.movers-bf-driver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.movers-bf-track {
+  position: relative;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.movers-bf-zero {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-strong);
+  z-index: 1;
+}
+
+.movers-bf-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 2px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.movers-bf-bar.is-pos {
+  background: var(--green);
+  border-radius: 0 2px 2px 0;
+}
+
+.movers-bf-bar.is-neg {
+  background: var(--red-text);
+  border-radius: 2px 0 0 2px;
+}
+
+.movers-bf-val {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.movers-bf-val.is-pos strong {
+  color: var(--green);
+}
+
+.movers-bf-val.is-neg strong {
+  color: var(--red-text);
+}
+
+.movers-bf-races {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+  .movers-bf-axis {
+    padding: 0 68px 0 58px;
+  }
+  .movers-bf-row {
+    grid-template-columns: 48px minmax(0, 1fr) 64px;
+    gap: 8px;
+  }
+}
+
+.standings-table-panel .table-wrap {
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.standings-table-panel .timing-table td {
+  padding: 5px 9px;
+}
+
+.standings-h2h-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+
+.standings-chart-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.standings-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.standings-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+.standings-legend-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.standings-legend-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.standings-legend-btn.isolated {
+  border-color: var(--ice);
+  color: var(--text);
+}
+
+.standings-legend-btn.dimmed {
+  opacity: 0.35;
+}
+
+.standings-legend-reset {
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--red);
+  background: var(--red-dim);
+  color: var(--red-text);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.standings-chart-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+}
+
+.standings-gap-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 7px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.standings-comp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.standings-comp-row {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.standings-comp-row:hover {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  border-color: var(--border);
+}
+
+.standings-comp-row.isolated {
+  border-color: color-mix(in srgb, var(--ice) 45%, transparent);
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
+}
+
+.standings-comp-list:has(.standings-comp-row:hover) .standings-comp-row:not(:hover) {
+  opacity: 0.45;
+}
+
+.standings-comp-team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.standings-comp-track {
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.standings-comp-bar {
+  display: flex;
+  height: 100%;
+  gap: 1px;
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.standings-comp-vals {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.standings-heatmap-wrap {
+  max-height: 360px;
+  overflow: auto;
+  padding: 6px 10px 10px;
+  position: relative;
+}
+
+.standings-heatmap-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 10px;
+}
+
+.standings-heatmap-table th {
+  padding: 4px 3px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-align: center;
+  background: var(--surface-1);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.standings-heatmap-table .sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--surface-1);
+  text-align: left;
+  padding: 3px 8px 3px 4px;
+  white-space: nowrap;
+}
+
+.heatmap-sprint-tag {
+  margin-left: 1px;
+  color: var(--amber);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.heatmap-swap-badge {
+  font-size: 9px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--amber-dim);
+  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+}
+
+.heatmap-cell {
+  text-align: center;
+  padding: 3px 4px;
+  border-radius: 2px;
+  min-width: 24px;
+  font-weight: 600;
+  transition: box-shadow 0.12s ease, outline-color 0.12s ease, background-color 0.12s ease;
+}
+
+.heatmap-empty {
+  background: var(--surface-0);
+  color: var(--text-muted);
+}
+
+.heatmap-zero {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.heatmap-mid {
+  background: var(--amber-dim);
+  color: var(--amber);
+}
+
+.heatmap-high {
+  background: color-mix(in srgb, var(--ice) 18%, transparent);
+  color: var(--ice);
+}
+
+.heatmap-win {
+  background: color-mix(in srgb, var(--ice) 34%, transparent);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--ice);
+}
+
+.heatmap-dnf {
+  background: color-mix(in srgb, var(--red) 22%, transparent);
+  color: var(--red-text);
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .standings-comp-row {
+grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .standings-comp-vals {
+grid-column: 1 / -1;
+    justify-content: flex-end;
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+}
+
+.heatmap-driver-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  padding: 1px 4px;
+  color: var(--text);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.heatmap-driver-btn:hover, .heatmap-driver-btn.active {
+  border-color: var(--ice);
+  background: var(--ice-dim);
+}
+
+.heatmap-row-active .heatmap-cell {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ice) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--ice) 45%, transparent);
+}
+
+.heatmap-col-hover {
+  color: var(--ice) !important;
+  background: color-mix(in srgb, var(--ice) 8%, transparent) !important;
+}
+
+.heatmap-row-hover .heatmap-cell {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ice) 25%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--ice) 25%, transparent);
+}
+
+.heatmap-cell-hover {
+  outline: 1px solid var(--ice);
+  outline-offset: -1px;
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 480px) {
+  .standings-heatmap-wrap {
+padding: 4px 6px 8px;
+  }
+}
+
+.standings-chart-mobile-stepper {
+  display: none;
+}
+
+.standings-tab-short {
+  display: none;
+}
+
+.standings-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .standings-chart-mobile-stepper {
+display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .standings-tab-long {
+display: none;
+  }
+  .standings-tab-short {
+display: inline;
+  }
+  .standings-table-actions {
+width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.heatmap-row-pinned .heatmap-cell {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--amber) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--amber) 45%, transparent);
+}
+
+.standings-legend-btn:active:not(:disabled), .standings-legend-reset:active:not(:disabled), .heatmap-driver-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.standings-comp-bar > div {
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.standings-title-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.standings-legend-round-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.standings-legend-round-pill.is-scrubbing {
+  border-color: var(--ice);
+  background: var(--ice-dim);
+  color: var(--ice);
+}
+
+.standings-legend-btn.is-scrubbing {
+  border-color: color-mix(in srgb, var(--ice) 28%, transparent);
+}
+
+.standings-legend-delta {
+  color: var(--green);
+  font-size: 9.5px;
+  font-weight: 700;
+  margin-left: 2px;
+}

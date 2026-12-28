@@ -1,0 +1,76 @@
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton, .live-dot, .status-dot.online, .pitwall-session-card.is-live, .apex-enter, .btn-icon-reload.is-spinning svg, .bp-draw, .bp-drs-reveal, .apex-line-draw, .sf-pulse-ring, .eval-bar-rise, .eval-bar-grow-x, .eval-scatter-dot, .spark-bar-rise, .pred-row-stagger, .apex-delta-flash, .pred-detail-collapse {
+    animation: none !important;
+  }
+  .bp-draw,
+  .apex-line-draw {
+    stroke-dashoffset: 0 !important;
+  }
+  .nav-sliding-indicator {
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .topbar-actions {
+    gap: 8px;
+  }
+  .seg-btn,
+  .eval-rail-row,
+  .btn,
+  .sub-tab,
+  .export-btn,
+  .tracker-round-chip,
+  .pwa-update-reload,
+  .pwa-update-dismiss {
+    min-height: 36px;
+  }
+  .round-stepper-btn,
+  .btn-icon-reload {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .pin-btn,
+  .heatmap-driver-btn,
+  .standings-legend-btn,
+  .pitwall-stage-pill,
+  .pred-chip-btn,
+  .pred-search-clear,
+  .pred-search-input {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .pin-btn {
+    justify-content: center;
+  }
+  .whatif-step-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .topbar .seg-btn,
+  .btn-alerts,
+  .cselect-trigger,
+  .cselect-option,
+  .pill-btn {
+    height: auto;
+    min-height: 44px;
+  }
+  .btn-markings {
+    height: auto;
+    min-height: 34px;
+    padding: 4px 10px;
+  }
+}

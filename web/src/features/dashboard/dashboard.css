@@ -1,0 +1,705 @@
+.dash-circuit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.dash-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sim-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.blueprint-canvas {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--surface-0);
+  box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.25);
+  overflow: hidden;
+}
+
+.blueprint-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.blueprint-fallback {
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+.blueprint-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--surface-1);
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.blueprint-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.blueprint-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.blueprint-legend i.legend-drs-dash {
+  width: 12px;
+  height: 0;
+  border-top: 2px dashed var(--ice);
+  border-radius: 0;
+}
+
+.blueprint-legend i.legend-sf-tick {
+  width: 3px;
+  height: 10px;
+  background: var(--red);
+  border-radius: 1px;
+}
+
+.blueprint-legend i.legend-start-tick {
+  width: 2px;
+  height: 9px;
+  background: var(--medal-silver);
+  border-radius: 1px;
+}
+
+.blueprint-legend-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+
+.blueprint-legend-btn:focus-visible {
+  outline: 1px solid var(--ice);
+  outline-offset: 1px;
+}
+
+.track-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.track-info-cell {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+@media (min-width: 921px) {
+  .dash-right-col {
+gap: 20px;
+  }
+  .dash-kpi-grid {
+row-gap: 20px;
+    column-gap: 12px;
+  }
+}
+
+@media (max-width: 920px) {
+  .dash-circuit-grid {
+grid-template-columns: 1fr;
+  }
+  .dash-right-col {
+gap: 10px;
+  }
+  .dash-kpi-grid {
+gap: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .track-info-grid, .sim-snapshot-grid {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .blueprint-legend {
+gap: 6px 8px;
+    font-size: 9.5px;
+    padding: 5px 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .blueprint-legend {
+gap: 4px 7px;
+    font-size: 9px;
+    line-height: 1.2;
+    padding: 4px 6px;
+  }
+}
+
+.bp-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: apex-stroke-draw 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bp-drs-reveal {
+  animation: apex-drs-reveal 0.25s ease-out 0.48s backwards;
+}
+
+.bp-sector-ribbon {
+  transition: opacity 0.15s ease, stroke-width 0.15s ease;
+  cursor: pointer;
+}
+
+.bp-drs-rail {
+  transition: opacity 0.15s ease, stroke-width 0.15s ease;
+  cursor: pointer;
+}
+
+.bp-drs-rail:hover {
+  stroke-width: 4;
+  opacity: 1;
+}
+
+.bp-corner-marker {
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.bp-corner-marker:hover text {
+  fill: var(--ice);
+}
+
+.dna-axis-hit circle {
+  transition: r 0.18s ease, opacity 0.18s ease;
+}
+
+.dna-axis-hit {
+  cursor: pointer;
+}
+
+.sim-snapshot-grid .track-info-cell span.mono {
+  transition: color 0.2s ease, opacity 0.18s ease;
+}
+
+.dash-dna-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.35fr);
+  gap: 12px;
+}
+
+.dash-spark-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14px, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 112px;
+  padding-top: 6px;
+}
+
+.dash-spark-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.dash-spark-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dash-spark-track {
+  flex: 1;
+  width: 100%;
+  max-width: 14px;
+  display: flex;
+  align-items: flex-end;
+  background: var(--surface-0);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.dash-spark-bar {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  transition: background 0.15s ease;
+}
+
+.dash-spark-col:hover .dash-spark-bar {
+  background: color-mix(in srgb, var(--ice) 45%, transparent) !important;
+}
+
+.dash-spark-col.active .dash-spark-bar {
+  background: var(--ice) !important;
+}
+
+.dash-spark-lbl {
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.dash-spark-col.active .dash-spark-lbl {
+  color: var(--ice);
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .dash-dna-grid {
+grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .dash-spark-strip {
+grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(22px, 1fr);
+    overflow-x: auto;
+    gap: 4px;
+    height: 92px;
+  }
+  .dash-spark-lbl {
+font-size: 10px;
+  }
+}
+
+.blueprint-mobile-stepper {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .blueprint-mobile-stepper {
+display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .dash-kpi-grid {
+grid-template-columns: 1fr;
+  }
+}
+
+.blueprint-sector-note {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.pitwall-ribbon-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pitwall-ribbon-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  min-width: 0;
+}
+
+.pitwall-ribbon-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.pitwall-ribbon-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.pitwall-inspect-btn {
+  white-space: nowrap;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 11px;
+  border-radius: 12px;
+  
+}
+
+
+.blueprint-panel-title {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.blueprint-panel-title > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .blueprint-panel-title > span {
+    white-space: normal;
+  }
+}
+
+.pitwall-ribbon-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  min-width: 0;
+}
+
+
+
+.pitwall-meta-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pitwall-meta-tz {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pitwall-session-rail-wrap {
+  padding: 11px 16px 13px;
+  background: var(--surface-1);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  min-width: 0;
+}
+
+.pitwall-session-rail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.pitwall-session-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-0);
+  box-shadow: var(--top-highlight);
+  min-width: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.pitwall-session-card.is-completed {
+  background: var(--surface-0);
+  border-color: var(--border);
+}
+
+.pitwall-session-card.is-next {
+  border-color: rgba(56, 189, 248, 0.52);
+  background: rgba(56, 189, 248, 0.05);
+  box-shadow: inset 0 2px 0 var(--ice);
+}
+
+.pitwall-session-card.is-active-stage {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.pitwall-session-card.is-live {
+  border-color: rgba(225, 6, 0, 0.72);
+  background: rgba(225, 6, 0, 0.07);
+  box-shadow: inset 0 2px 0 var(--red);
+  animation: apex-live-border 1.8s ease-in-out infinite;
+}
+
+.pitwall-session-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pitwall-session-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pitwall-session-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pitwall-status-badge {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pitwall-session-countdown {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--amber);
+}
+
+.pitwall-session-countdown.is-next {
+  color: var(--ice);
+}
+
+.pitwall-session-countdown.is-live {
+  color: var(--red-text);
+}
+
+.pitwall-session-times {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.pitwall-time-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pitwall-time-label {
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pitwall-time-track {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pitwall-time-local {
+  color: var(--ice);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pitwall-session-stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  margin-top: auto;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pitwall-stage-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex: 1 1 calc(50% - 3px);
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.pitwall-stage-pill:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: var(--text);
+}
+
+.pitwall-stage-pill:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 1px;
+}
+
+.pitwall-stage-pill.is-available {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.06);
+  color: var(--text-secondary);
+}
+
+.pitwall-stage-pill.is-active {
+  border-color: var(--ice);
+  background: var(--ice-dim);
+  color: var(--ice);
+}
+
+.pitwall-stage-pill:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pitwall-stage-pill-label {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.pitwall-stage-pill-status {
+  font-size: 9.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1024px) {
+  .pitwall-ribbon-actions {
+margin-left: 0;
+  }
+  .pitwall-session-rail {
+grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(210px, 1fr);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .pitwall-session-card {
+scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 768px) {
+  .pitwall-ribbon-top {
+padding: 10px 12px;
+  }
+  .pitwall-session-rail-wrap {
+padding: 8px 12px 10px;
+  }
+  .pitwall-ribbon-actions {
+width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .pitwall-inspect-btn {
+flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .blueprint-header-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .readiness-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 380px) {
+  .pitwall-ribbon-top {
+padding: 10px;
+  }
+  .pitwall-session-rail-wrap {
+padding: 8px 10px 10px;
+  }
+  .pitwall-ribbon-actions {
+gap: 6px;
+  }
+  .pitwall-inspect-btn {
+padding: 0 10px;
+    font-size: 10.5px;
+  }
+}

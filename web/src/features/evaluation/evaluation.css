@@ -1,0 +1,206 @@
+.eval-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.eval-rail-panel {
+  align-self: start;
+  position: sticky;
+  top: 72px;
+  scroll-margin-top: 72px;
+}
+
+.tracker-panel {
+  scroll-margin-top: 72px;
+}
+
+.eval-rail-list {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 200px);
+  max-height: calc(100dvh - 200px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.eval-rail-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.eval-rail-row:hover, .eval-rail-row.chart-hover {
+  background: var(--panel-elevated);
+  border-left-color: color-mix(in srgb, var(--ice) 45%, transparent);
+}
+
+.eval-rail-row.selected {
+  background: color-mix(in srgb, var(--ice) 8%, transparent);
+  border-left-color: var(--ice);
+}
+
+.eval-rail-row:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: -2px;
+}
+
+.eval-rail-rd {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.eval-rail-gp {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eval-rail-sub {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.tracker-row {
+  cursor: pointer;
+}
+
+.tracker-row:hover {
+  background: var(--panel-elevated);
+}
+
+.tracker-row:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: -2px;
+}
+
+.eval-bar-rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: apex-bar-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eval-detail .table-wrap {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.eval-detail .timing-table td {
+  padding: 5px 9px;
+}
+
+.tracker-round-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+  .tracker-round-strip {
+    display: none;
+  }
+}
+
+.tracker-round-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 4px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.tracker-round-chip:hover {
+  border-color: color-mix(in srgb, var(--ice) 45%, transparent);
+  background: var(--surface-3);
+}
+
+.tracker-round-chip.active {
+  border-color: var(--ice);
+  background: var(--ice-dim);
+}
+
+.tracker-chip-rd {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.tracker-chip-act {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tracker-round-chip.pos .tracker-chip-act {
+  color: var(--green);
+}
+
+.tracker-round-chip.neg .tracker-chip-act {
+  color: var(--red-text);
+}
+
+.tracker-round-chip.zero .tracker-chip-act {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1160px) {
+  .eval-kpi-strip {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .eval-rail-panel {
+position: static;
+  }
+  .eval-rail-list {
+max-height: 360px;
+  }
+}
+
+@media (min-width: 921px) {
+  .eval-charts-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 920px) {
+  .eval-charts-grid {
+grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .eval-kpi-strip > :last-child:nth-child(odd) {
+grid-column: 1 / -1;
+  }
+}
+
+.tracker-round-chip:active:not(:disabled), .eval-rail-row:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const simSrcPath = resolve(__dirname, '..', 'src', 'utils', 'whatIfSim.ts');
+const simSrcPath = resolve(__dirname, '..', 'src', 'features', 'prediction', 'whatIfSim.ts');
 const simSource = readFileSync(simSrcPath, 'utf8');
 const { outputText } = ts.transpileModule(simSource, {
   compilerOptions: {
@@ -16,8 +16,16 @@ const { outputText } = ts.transpileModule(simSource, {
   },
 });
 
+const formatSrcPath = resolve(__dirname, '..', 'src', 'shared', 'utils', 'format.ts');
+const formatOut = ts.transpileModule(readFileSync(formatSrcPath, 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+});
+const formatMod = { exports: {} };
+const baseRequire = createRequire(import.meta.url);
+new Function('exports', 'require', 'module', formatOut.outputText)(formatMod.exports, baseRequire, formatMod);
+
 const mod = { exports: {} };
-const require = createRequire(import.meta.url);
+const require = (id) => (id.endsWith('/format') ? formatMod.exports : baseRequire(id));
 const fn = new Function('exports', 'require', 'module', outputText);
 fn(mod.exports, require, mod);
 const {
