@@ -4,7 +4,6 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from sklearn.calibration import CalibratedClassifierCV
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, f1_score, precision_score, recall_score
@@ -59,19 +58,14 @@ class DNFHazardModel:
             raise ValueError("DNF hazard training requires both FINISHED and RETIRED labels.")
         if len(rows) < 6 or labels.value_counts().min() < 2:
             raise ValueError(
-                "Insufficient labelled rows for calibrated DNF hazard training "
+                "Insufficient labelled rows for DNF hazard training "
                 f"(rows={len(rows)}, class_counts={labels.value_counts().to_dict()})."
             )
 
-        min_class_count = int(labels.value_counts().min())
-        cv_folds = max(2, min(3, min_class_count))
-        base = Pipeline([
-            ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(C=0.5, max_iter=500, random_state=self.random_state)),
-        ])
         self.model = Pipeline([
             ("imputer", SimpleImputer(strategy="median", keep_empty_features=True)),
-            ("classifier", CalibratedClassifierCV(base, method="sigmoid", cv=cv_folds)),
+            ("scaler", StandardScaler()),
+            ("clf", LogisticRegression(C=0.05, max_iter=500, random_state=self.random_state)),
         ])
         self.model.fit(self._features(rows), labels)
         self.training_rows = len(rows)
