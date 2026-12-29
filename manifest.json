@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-23T18:58:53Z",
+  "generated_at": "2026-12-29T13:57:07Z",
   "default_season": 2026,
   "model_mode": "auto",
   "last_published_key": "2026_r23_post_race_complete",
@@ -10,9 +10,29 @@
     "post_race"
   ],
   "seasons": [
+    2022,
+    2023,
+    2024,
+    2025,
     2026
   ],
   "files": {
+    "2022": {
+      "predictions": "predictions_2022.json",
+      "circuits": "circuits_2022.json"
+    },
+    "2023": {
+      "predictions": "predictions_2023.json",
+      "circuits": "circuits_2023.json"
+    },
+    "2024": {
+      "predictions": "predictions_2024.json",
+      "circuits": "circuits_2024.json"
+    },
+    "2025": {
+      "predictions": "predictions_2025.json",
+      "circuits": "circuits_2025.json"
+    },
     "2026": {
       "predictions": "predictions_2026.json",
       "circuits": "circuits_2026.json"
