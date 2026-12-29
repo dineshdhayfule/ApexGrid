@@ -33,9 +33,7 @@
   .btn,
   .sub-tab,
   .export-btn,
-  .tracker-round-chip,
-  .pwa-update-reload,
-  .pwa-update-dismiss {
+  .tracker-round-chip {
     min-height: 36px;
   }
   .round-stepper-btn,

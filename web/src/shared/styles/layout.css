@@ -140,75 +140,9 @@
   color: var(--text-primary);
 }
 
-.pwa-update-toast {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--surface-1) 96%, transparent);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(10px);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-primary);
-}
-
-.pwa-update-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.pwa-update-reload {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 4px;
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  background: rgba(56, 189, 248, 0.14);
-  color: var(--ice);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pwa-update-reload:hover {
-  background: rgba(56, 189, 248, 0.24);
-}
-
-.pwa-update-dismiss {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px;
-  border-radius: 4px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.pwa-update-dismiss:hover {
-  color: var(--text-primary);
-}
-
 @media (max-width: 640px) {
   .pwa-install-label {
 display: none;
-  }
-  .pwa-update-toast {
-left: 14px;
-    right: 14px;
-    bottom: 14px;
-    justify-content: space-between;
   }
 }
 

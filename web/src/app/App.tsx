@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { BarChart3, Bell, Cpu, Download, LayoutDashboard, RefreshCw, Trophy, X } from 'lucide-react';
+import { BarChart3, Bell, Cpu, Download, LayoutDashboard, Trophy } from 'lucide-react';
 import { api, clearArchiveCache } from '../shared/api/api';
 import { DashboardView } from '../features/dashboard/DashboardView';
 import { ErrorBoundary } from '../shared/components/ErrorBoundary';
@@ -267,7 +267,7 @@ export default function App() {
     bootOneSignal,
     handleToggleAlerts,
   } = useOneSignalAlerts();
-  const { isOnline, needRefresh, canInstall, applyUpdate, dismissUpdate, promptInstall } = usePwa();
+  const { isOnline, canInstall, promptInstall } = usePwa();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navRef = useRef<HTMLElement | null>(null);
   const [navInd, setNavInd] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -955,27 +955,6 @@ export default function App() {
           </nav>
         </div>
       </footer>
-
-      {needRefresh && (
-        <div className="pwa-update-toast" role="status" aria-live="polite">
-          <span>New ApexGrid update available</span>
-          <div className="pwa-update-actions">
-            <button type="button" className="pwa-update-reload" onClick={applyUpdate}>
-              <RefreshCw size={12} aria-hidden="true" />
-              Reload
-            </button>
-            <button
-              type="button"
-              className="pwa-update-dismiss"
-              onClick={dismissUpdate}
-              aria-label="Dismiss update notification"
-              title="Dismiss"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

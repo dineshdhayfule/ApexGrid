@@ -44,7 +44,7 @@ export default defineConfig(({ command, mode }) => {
     (env.VITE_PRUNE_LOCAL_DATA === '1' || env.VITE_PRUNE_LOCAL_DATA === 'true')
   const basePath = env.VITE_BASE_PATH || '/'
   const pwaPlugin = VitePWA({
-    registerType: 'prompt',
+    registerType: 'autoUpdate',
     filename: 'OneSignalSDKWorker.js',
     includeAssets: [
       'icons/apple-touch-icon.png',
@@ -87,6 +87,8 @@ export default defineConfig(({ command, mode }) => {
       ],
     },
     workbox: {
+      skipWaiting: true,
+      clientsClaim: true,
       importScripts: ['https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'],
       globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       navigateFallback: 'index.html',

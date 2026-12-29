@@ -8,10 +8,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 export interface PwaState {
   isOnline: boolean;
-  needRefresh: boolean;
   canInstall: boolean;
-  applyUpdate: () => void;
-  dismissUpdate: () => void;
   promptInstall: () => Promise<void>;
 }
 
@@ -25,10 +22,7 @@ export function usePwa(): PwaState {
   );
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
-  } = useRegisterSW({
+  useRegisterSW({
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
       // Periodically check for updated race data / app shell every 30 minutes
@@ -61,14 +55,6 @@ export function usePwa(): PwaState {
     };
   }, []);
 
-  const applyUpdate = useCallback(() => {
-    void updateServiceWorker(true);
-  }, [updateServiceWorker]);
-
-  const dismissUpdate = useCallback(() => {
-    setNeedRefresh(false);
-  }, [setNeedRefresh]);
-
   const promptInstall = useCallback(async () => {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
@@ -80,10 +66,7 @@ export function usePwa(): PwaState {
 
   return {
     isOnline,
-    needRefresh,
     canInstall: deferredPrompt !== null,
-    applyUpdate,
-    dismissUpdate,
     promptInstall,
   };
 }
