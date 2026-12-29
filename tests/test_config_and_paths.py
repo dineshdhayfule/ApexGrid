@@ -240,3 +240,24 @@ def test_paths_resolution_and_fastf1_cache_activation(isolated_root):
     assert meta is not None
     assert meta["schema_version"] == 1
     assert isinstance(meta["fastf1_version"], str) and meta["fastf1_version"]
+
+
+def test_load_runtime_dotenv_populates_fastf1_credentials(tmp_path, monkeypatch):
+    import os
+
+    from apexgrid import load_runtime_dotenv
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("F1_USERNAME=driver@example.com\nF1_PASSWORD=secret123\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("F1_USERNAME", raising=False)
+    monkeypatch.delenv("F1_PASSWORD", raising=False)
+
+    load_runtime_dotenv()
+    assert os.environ["F1_USERNAME"] == "driver@example.com"
+    assert os.environ["F1_PASSWORD"] == "secret123"
+
+    # Explicit environment variables are never overwritten
+    monkeypatch.setenv("F1_USERNAME", "override@example.com")
+    load_runtime_dotenv()
+    assert os.environ["F1_USERNAME"] == "override@example.com"
