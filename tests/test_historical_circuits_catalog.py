@@ -44,7 +44,7 @@ def test_load_circuits_catalog_status_and_records_accuracy(monkeypatch: pytest.M
     menu, _ = _make_menu(monkeypatch)
     catalog = menu._load_circuits_catalog()
 
-    assert len(catalog) == 78
+    assert len(catalog) == 79
     by_id = {c["ergast_id"]: c for c in catalog}
 
     assert by_id["silverstone"]["status"] == "Active"
@@ -62,7 +62,7 @@ def test_load_circuits_catalog_status_and_records_accuracy(monkeypatch: pytest.M
     active = [c for c in catalog if c["status"] == "Active"]
     historic = [c for c in catalog if c["status"] == "Historic"]
     assert len(active) == 24
-    assert len(historic) == 54
+    assert len(historic) == 55
 
 
 def test_view_circuit_stats_selects_by_index_id_and_alias(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -100,7 +100,7 @@ def test_view_circuit_stats_supports_filter_and_exit_zero(monkeypatch: pytest.Mo
     monkeypatch.setattr(hm_mod, "prompt_str", lambda *a, **k: next(prompts, "0"))
 
     menu.view_circuit_stats()
-    assert rendered_counts == [78, 24, 54, 78]
+    assert rendered_counts == [79, 24, 55, 79]
     assert queried == []
 
 
