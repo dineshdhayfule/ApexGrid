@@ -1,3 +1,5 @@
+import { CustomSelect } from './CustomSelect';
+
 interface SeasonSelectorProps {
   year: number;
   seasons?: number[];
@@ -16,28 +18,16 @@ export function SeasonSelector({
   const options = seasons && seasons.length > 0 ? seasons : [year];
 
   return (
-    <div className="field">
-      {/* <label id={`${idPrefix}-year-label`} htmlFor={`${idPrefix}-year-group`}>Season</label> */}
+    <div className="field season-field">
       <div className="season-control">
-        <div
-          id={`${idPrefix}-year-group`}
-          className="pill-group"
-          role="group"
-          aria-labelledby={`${idPrefix}-year-label`}
-        >
-          {options.map((y) => (
-            <button
-              key={y}
-              type="button"
-              disabled={disabled}
-              className={`pill-btn ${year === y ? 'active' : ''}`}
-              aria-pressed={year === y}
-              onClick={() => onChange(y)}
-            >
-              {y}
-            </button>
-          ))}
-        </div>
+        <CustomSelect
+          id={`${idPrefix}-year-select`}
+          value={String(year)}
+          options={options.map((y) => ({ value: String(y), label: String(y) }))}
+          onChange={(val) => onChange(Number(val))}
+          disabled={disabled}
+          ariaLabel="Season"
+        />
       </div>
     </div>
   );

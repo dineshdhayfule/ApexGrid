@@ -89,7 +89,7 @@ export function StandingsView({
   const [isolatedKeys, setIsolatedKeys] = useState<Set<string>>(() => new Set());
   const [hoveredSeriesKey, setHoveredSeriesKey] = useState<string | null>(null);
   const [showHeatmap, setShowHeatmap] = useState(false);
-  const [teamBreakdownTab, setTeamBreakdownTab] = useState<'composition' | 'h2h'>('composition');
+  const [teamBreakdownTab, setTeamBreakdownTab] = useState<'composition' | 'h2h'>('h2h');
   const [titleHoverIdx, setTitleHoverIdx] = useState<number | null>(null);
   const [heatmapHover, setHeatmapHover] = useState<{ row: string; col: number; tip: string } | null>(null);
   const [wdcSort, setWdcSort] = useState<{ key: WdcSortKey; dir: 'asc' | 'desc' }>({ key: 'points', dir: 'desc' });
@@ -526,11 +526,8 @@ export function StandingsView({
 
       {/* Top Bar */}
       <div className="panel">
-        <div
-          className="panel-body"
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 }}
-        >
-          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div className="panel-body selector-bar-body">
+          <div className="selector-controls-group">
             <SeasonSelector year={year} seasons={seasons} onChange={onYearChange} idPrefix="standings" />
             <div className="field">
               <div className="seg-control" role="tablist" aria-label="Championship standings type">
@@ -617,11 +614,13 @@ export function StandingsView({
           </div>
 
           {analytics && (
-            <span className="badge mono">
-              {standingsMode === 'through' && selectedRound
-                ? `${analytics.rounds.length} ROUNDS · ${throughLabel}`
-                : `${analytics.rounds.length} ROUNDS COMPLETED`}
-            </span>
+            <div className="selector-meta-group">
+              <span className="badge mono selector-pill">
+                {standingsMode === 'through' && selectedRound
+                  ? `${analytics.rounds.length} ROUNDS · ${throughLabel}`
+                  : `${analytics.rounds.length} ROUNDS COMPLETED`}
+              </span>
+            </div>
           )}
         </div>
       </div>
@@ -1603,21 +1602,21 @@ export function StandingsView({
               <div className="seg-control" role="group" aria-label="Constructor breakdown mode">
                 <button
                   type="button"
-                  className={`seg-btn ${teamBreakdownTab === 'composition' ? 'active' : ''}`}
-                  style={{ padding: '3px 9px', fontSize: 10 }}
-                  aria-pressed={teamBreakdownTab === 'composition'}
-                  onClick={() => setTeamBreakdownTab('composition')}
-                >
-                  COMPOSITION
-                </button>
-                <button
-                  type="button"
                   className={`seg-btn ${teamBreakdownTab === 'h2h' ? 'active' : ''}`}
                   style={{ padding: '3px 9px', fontSize: 10 }}
                   aria-pressed={teamBreakdownTab === 'h2h'}
                   onClick={() => setTeamBreakdownTab('h2h')}
                 >
                   TEAMMATE H2H
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${teamBreakdownTab === 'composition' ? 'active' : ''}`}
+                  style={{ padding: '3px 9px', fontSize: 10 }}
+                  aria-pressed={teamBreakdownTab === 'composition'}
+                  onClick={() => setTeamBreakdownTab('composition')}
+                >
+                  COMPOSITION
                 </button>
               </div>
             </div>

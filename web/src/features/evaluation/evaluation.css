@@ -225,3 +225,19 @@ grid-column: 1 / -1;
 .tracker-round-chip:active:not(:disabled), .eval-rail-row:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
 }
+
+@media (max-width: 768px) {
+  .eval-ribbon .selector-meta-group {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .eval-ribbon .selector-meta-group {
+    gap: 6px;
+  }
+  .eval-ribbon .selector-pill {
+    margin-right: auto;
+  }
+}

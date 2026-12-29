@@ -33,9 +33,9 @@
 }
 
 .pred-ribbon-round-field {
-  flex: 0 1 auto;
+  flex: 1 1 240px;
   min-width: 0;
-  max-width: 360px;
+  max-width: 420px;
 }
 
 .pred-ribbon-stage-field {
@@ -1704,7 +1704,7 @@ min-width: 90px;
     display: contents;
   }
   .pred-ribbon-round-field {
-    flex: 1 1 calc(100% - 76px);
+    flex: 1 1 180px;
     max-width: none;
     min-width: 0;
   }
