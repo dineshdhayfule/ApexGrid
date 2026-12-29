@@ -120,6 +120,15 @@ def _map_sessions_list(raw_sessions: Any) -> List[Dict[str, str]]:
     return []
 
 
+def _resolve_event_track_key(year: int, ev: CalendarEvent) -> str:
+    """Resolve canonical track_key, disambiguating same-circuit double-headers."""
+    t_key = ev.circuit_key or ev.location.lower().replace(" ", "_")
+    ev_name = (getattr(ev, "event_name", None) or "").lower()
+    if t_key == "austria" and ("styria" in ev_name or (year == 2021 and int(ev.round_number) == 8)):
+        return "styria"
+    return t_key
+
+
 def _discover_season_rounds(
     root_dir: Path,
     year: int,
@@ -140,7 +149,7 @@ def _discover_season_rounds(
     if events:
         rounds: List[Dict[str, Any]] = []
         for ev in events:
-            t_key = ev.circuit_key or ev.location.lower().replace(" ", "_")
+            t_key = _resolve_event_track_key(year, ev)
             cfg = tracks_config.get(t_key, {})
             sessions_list = _map_sessions_list(getattr(ev, "sessions", None))
             rounds.append(
@@ -259,6 +268,39 @@ def _load_sprint_results(root_dir: Path, year: int, round_num: int) -> Dict[str,
     return out
 
 
+def _normalize_team_name(raw_name: Optional[str]) -> str:
+    """Map engine-suffixed constructor names to their canonical constructor name."""
+    s = (raw_name or "").strip()
+    if not s:
+        return ""
+    key = s.lower()
+    canonical_rules = (
+        ("aston martin", "Aston Martin"),
+        ("kick sauber", "Kick Sauber"),
+        ("red bull racing", "Red Bull Racing"),
+        ("racing bulls", "Racing Bulls"),
+        ("haas f1 team", "Haas F1 Team"),
+        ("alfa romeo", "Alfa Romeo"),
+        ("alphatauri", "AlphaTauri"),
+        ("mclaren", "McLaren"),
+        ("williams", "Williams"),
+        ("alpine", "Alpine"),
+        ("red bull", "Red Bull Racing"),
+        ("sauber", "Kick Sauber"),
+        ("haas", "Haas F1 Team"),
+        ("audi", "Audi"),
+        ("cadillac", "Cadillac"),
+        ("mercedes", "Mercedes"),
+        ("ferrari", "Ferrari"),
+    )
+    for pattern, canonical in canonical_rules:
+        if pattern in key:
+            return canonical
+    if key == "rb" or key.startswith("rb "):
+        return "RB"
+    return s
+
+
 def _map_prediction_rows(
     sim_results: pd.DataFrame,
     actual_df: Optional[pd.DataFrame],
@@ -300,7 +342,7 @@ def _map_prediction_rows(
         )
         entry: Dict[str, Any] = {
             "abbr": abbr,
-            "team": _clean_str(row.get("TeamName")) or "",
+            "team": _normalize_team_name(_clean_str(row.get("TeamName"))),
             "quali_pos": _clean_int(row.get("QualifyingPosition")),
             "grid_pos": _clean_int(row.get("ActualStartingGrid")),
             "is_pit_lane_start": is_pit,
@@ -876,7 +918,7 @@ def export_archive(
                         model="auto",
                         n_simulations=10000,
                         round_num=r_num,
-                        weekend_only=False,
+                        weekend_only=round1_verified,
                     )
                     sim_df = res["predictions"]
                     actual_df = res.get("actual_race_df")

@@ -1024,3 +1024,19 @@ padding: 10px 12px;
   border-color: var(--ice);
   color: var(--ice);
 }
+
+.pred-bands-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.pred-bands-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}

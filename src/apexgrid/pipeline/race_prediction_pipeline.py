@@ -280,7 +280,12 @@ class RacePredictionPipeline:
             event = calendar.get_event_by_round(year, target_round)
             if event is not None:
                 event_key = event.circuit_key
-                if event_key and canon_key and event_key != canon_key:
+                is_styria_alias = (
+                    canon_key == "styria"
+                    and event_key == "austria"
+                    and ("styria" in (event.event_name or "").lower() or (year == 2021 and target_round == 8))
+                )
+                if event_key and canon_key and event_key != canon_key and not is_styria_alias:
                     raise ValueError(
                         f"Round {target_round} in {year} is {event_key}, not the requested circuit {canon_key}."
                     )

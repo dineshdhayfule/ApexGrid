@@ -150,6 +150,13 @@
       "pit_loss_seconds": 20.0,
       "deg_multiplier": 1.15
     },
+    "styria": {
+      "sc_probability": 0.45,
+      "vsc_probability": 0.40,
+      "red_flag_probability": 0.10,
+      "pit_loss_seconds": 20.0,
+      "deg_multiplier": 1.15
+    },
     "barcelona": {
       "sc_probability": 0.35,
       "vsc_probability": 0.30,
@@ -227,6 +234,13 @@
       "pit_loss_seconds": 25.0,
       "deg_multiplier": 0.95
     },
+    "le_castellet": {
+      "sc_probability": 0.45,
+      "vsc_probability": 0.35,
+      "red_flag_probability": 0.10,
+      "pit_loss_seconds": 21.0,
+      "deg_multiplier": 1.05
+    },
     "portimao": {
       "sc_probability": 0.45,
       "vsc_probability": 0.35,
@@ -240,6 +254,13 @@
       "red_flag_probability": 0.15,
       "pit_loss_seconds": 21.5,
       "deg_multiplier": 1.35
+    },
+    "sochi": {
+      "sc_probability": 0.55,
+      "vsc_probability": 0.40,
+      "red_flag_probability": 0.15,
+      "pit_loss_seconds": 22.0,
+      "deg_multiplier": 0.90
     },
     "default_permanent": {
       "sc_probability": 0.50,

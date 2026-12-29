@@ -1,9 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, Copy, Download, X } from 'lucide-react';
 import { api } from '../../shared/api/api';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
-import { isClassifiedStatus } from '../../shared/utils/format';
+import { formatCompactModel, isClassifiedStatus, isDnsStatus } from '../../shared/utils/format';
+import {
+  copyEvalRoundCardPng,
+  copyEvalSeasonCardPng,
+  copyTextToClipboard,
+  downloadCsvFile,
+  downloadEvalRoundCardPng,
+  downloadEvalSeasonCardPng,
+  rowsToCsv,
+  type EvalExportPreset,
+  type EvalRoundExportOptions,
+  type EvalSeasonExportOptions,
+} from '../../shared/utils/export';
+import { CustomSelect } from '../../shared/components/CustomSelect';
 import { ErrorBanner } from '../../shared/components/ErrorBanner';
+import { ExportPopover } from '../../shared/components/ExportPopover';
+import { RoundStepper } from '../../shared/components/RoundStepper';
+import { SeasonSelector } from '../../shared/components/SeasonSelector';
 import { EvalSeasonCharts } from './EvalSeasonCharts';
 import { DriverSeasonTracker } from './DriverSeasonTracker';
 import { EvalKpiStrip } from './EvalKpiStrip';
@@ -31,6 +48,8 @@ interface EvaluationsViewProps {
 
 export function EvaluationsView({
   year,
+  seasons,
+  onYearChange,
   selectedTrackKey: parentTrackKey,
   onSelectTrack,
   trackedDriver: controlledTrackedDriver,
@@ -64,11 +83,25 @@ export function EvaluationsView({
   const [hoveredTrackKey, setHoveredTrackKey] = useState<string | null>(null);
   const [circuitTypes, setCircuitTypes] = useState<Record<string, string>>({});
   const [showSeasonBreakdown, setShowSeasonBreakdown] = useState<boolean>(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportPreset, setExportPreset] = useState<EvalExportPreset>('season');
+  const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [csvFeedback, setCsvFeedback] = useState<'idle' | 'copied' | 'downloaded'>('idle');
 
   const railShellRef = useRef<HTMLDivElement | null>(null);
   const trackerRef = useRef<HTMLDivElement | null>(null);
+  const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pngTimerRef = useRef<number | null>(null);
+  const csvTimerRef = useRef<number | null>(null);
   const parentTrackRef = useRef(parentTrackKey);
   parentTrackRef.current = parentTrackKey;
+
+  useEffect(() => {
+    return () => {
+      if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
+      if (csvTimerRef.current !== null) window.clearTimeout(csvTimerRef.current);
+    };
+  }, []);
 
   const preferredScrollBehavior = useCallback(
     (): ScrollBehavior =>
@@ -248,6 +281,191 @@ export function EvaluationsView({
 
   const s = overview?.summary;
   const evalRoundsCount = s?.evaluated_rounds ?? 0;
+  const canPrevRound = selectedRoundIdx > 0;
+  const canNextRound = selectedRoundIdx >= 0 && selectedRoundIdx < overviewRounds.length - 1;
+
+  const buildEvalCsv = (): { filename: string; csv: string } | null => {
+    if (detail && detail.driver_deltas.length > 0) {
+      const csv = rowsToCsv(
+        ['Driver', 'Team', 'Grid', 'PredPos', 'ExpectedFinish', 'ActualPos', 'Delta', 'Status', 'WinPct', 'PodPct', 'PtsPct', 'DnfPct'],
+        detail.driver_deltas.map((d) => [
+          d.abbreviation,
+          d.team_name,
+          d.is_pit_lane_start ? 'PL' : (d.grid ?? ''),
+          d.predicted_position ?? '',
+          d.expected_finish != null ? d.expected_finish.toFixed(2) : '',
+          d.actual_position ?? '',
+          d.delta ?? '',
+          d.status ?? '',
+          d.win_probability != null ? d.win_probability.toFixed(1) : '',
+          d.podium_probability != null ? d.podium_probability.toFixed(1) : '',
+          d.points_probability != null ? d.points_probability.toFixed(1) : '',
+          d.dnf_probability != null ? d.dnf_probability.toFixed(1) : '',
+        ]),
+      );
+      const slug = detail.track_key.replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
+      return { filename: `apexgrid-${year}-${slug}-eval.csv`, csv };
+    }
+    if (overviewRounds.length > 0) {
+      const csv = rowsToCsv(
+        ['Round', 'Track', 'GrandPrix', 'WinnerHit', 'WinnerInPodium', 'PredWinner', 'ActualWinner', 'MAE', 'Spearman'],
+        overviewRounds.map((r) => [
+          r.round_num ?? '',
+          r.track_key,
+          r.display_name,
+          r.winner_hit ? 'YES' : 'NO',
+          r.winner_in_podium ? 'YES' : 'NO',
+          r.pred_winner ?? '',
+          r.actual_winner ?? '',
+          r.mae_expected != null ? r.mae_expected.toFixed(2) : '',
+          r.spearman != null ? r.spearman.toFixed(4) : '',
+        ]),
+      );
+      return { filename: `apexgrid-${year}-eval-season.csv`, csv };
+    }
+    return null;
+  };
+
+  const setTransientCsvFeedback = (next: 'copied' | 'downloaded') => {
+    setCsvFeedback(next);
+    if (csvTimerRef.current !== null) window.clearTimeout(csvTimerRef.current);
+    csvTimerRef.current = window.setTimeout(() => {
+      setCsvFeedback('idle');
+      csvTimerRef.current = null;
+    }, 2200);
+  };
+
+  const handleDownloadCsv = () => {
+    const payload = buildEvalCsv();
+    if (!payload) return;
+    downloadCsvFile(payload.filename, payload.csv);
+    setTransientCsvFeedback('downloaded');
+    setExportOpen(false);
+  };
+
+  const handleCopyCsv = async () => {
+    const payload = buildEvalCsv();
+    if (!payload) return;
+    const ok = await copyTextToClipboard(payload.csv);
+    if (ok) {
+      setTransientCsvFeedback('copied');
+      setExportOpen(false);
+    }
+  };
+
+  const buildSeasonExportOpts = (): EvalSeasonExportOptions | null => {
+    if (!s || overviewRounds.length === 0) return null;
+    const roundDots = overviewRounds.map((r) => ({
+      code: r.track_key.slice(0, 3).toUpperCase(),
+      outcome: r.winner_hit
+        ? ('winner' as const)
+        : r.winner_in_podium
+          ? ('podium' as const)
+          : ('miss' as const),
+    }));
+    const modelName = detail?.source_file
+      ? formatCompactModel(overviewRounds.find((r) => r.track_key === detail.track_key)?.model_name)
+      : formatCompactModel(overviewRounds[0]?.model_name);
+    return {
+      year,
+      evaluatedRounds: evalRoundsCount,
+      totalRounds: overviewRounds.length,
+      winnerHits: s.winner_hits,
+      winnerInPodiumHits: s.winner_in_podium_hits,
+      avgMae: s.avg_mae_expected,
+      avgSpearman: s.avg_spearman,
+      avgTop10Overlap: s.avg_top10_overlap,
+      avgDnfAccuracy: s.avg_dnf_accuracy,
+      modelLabel: modelName,
+      rounds: roundDots,
+    };
+  };
+
+  const buildRoundExportOpts = (): EvalRoundExportOptions | null => {
+    if (!detail || detail.driver_deltas.length === 0) return null;
+    const predSorted = [...detail.driver_deltas]
+      .filter((d) => d.predicted_position != null)
+      .sort((a, b) => (a.predicted_position ?? 99) - (b.predicted_position ?? 99))
+      .slice(0, 3);
+    const actSorted = [...detail.driver_deltas]
+      .filter((d) => d.actual_position != null && isClassifiedStatus(d.status))
+      .sort((a, b) => (a.actual_position ?? 99) - (b.actual_position ?? 99))
+      .slice(0, 3);
+    const actSet = new Set(actSorted.map((a) => a.abbreviation));
+    const predTop3 = predSorted.map((d) => {
+      const act = actSorted.find((a) => a.abbreviation === d.abbreviation);
+      const classified = isClassifiedStatus(d.status);
+      const badge =
+        act && act.actual_position === d.predicted_position
+          ? 'EXACT'
+          : actSet.has(d.abbreviation)
+            ? 'PODIUM'
+            : !classified
+              ? isDnsStatus(d.status)
+                ? 'DNS'
+                : 'DNF'
+              : d.actual_position != null
+                ? `P${d.actual_position}`
+                : '—';
+      return {
+        pos: d.predicted_position ?? 0,
+        abbr: d.abbreviation,
+        teamColor: getTeamColor(d.team_name),
+        badge,
+      };
+    });
+    const actTop3 = actSorted.map((d) => ({
+      pos: d.actual_position ?? 0,
+      abbr: d.abbreviation,
+      teamColor: getTeamColor(d.team_name),
+      badge: d.predicted_position != null ? `PRED P${d.predicted_position}` : undefined,
+    }));
+    const modelName = overviewRounds.find((r) => r.track_key === detail.track_key)?.model_name;
+    return {
+      year,
+      displayName: detail.display_name,
+      trackKey: detail.track_key,
+      roundNum: detail.round_num,
+      predictedTop3: predTop3,
+      actualTop3: actTop3,
+      mae: detail.metrics.mae_expected_finish,
+      spearman: detail.metrics.spearman,
+      top10Hits: detail.metrics.top10_hits,
+      dnfAccuracy: detail.metrics.dnf_accuracy,
+      modelLabel: formatCompactModel(modelName),
+    };
+  };
+
+  const handleDownloadPng = () => {
+    if (exportPreset === 'round') {
+      const opts = buildRoundExportOpts();
+      if (!opts) return;
+      downloadEvalRoundCardPng(opts);
+    } else {
+      const opts = buildSeasonExportOpts();
+      if (!opts) return;
+      downloadEvalSeasonCardPng(opts);
+    }
+    setExportOpen(false);
+  };
+
+  const handleCopyPng = async () => {
+    let ok = false;
+    if (exportPreset === 'round') {
+      const opts = buildRoundExportOpts();
+      if (opts) ok = await copyEvalRoundCardPng(opts);
+    } else {
+      const opts = buildSeasonExportOpts();
+      if (opts) ok = await copyEvalSeasonCardPng(opts);
+    }
+    setPngFeedback(ok ? 'copied' : 'error');
+    if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
+    pngTimerRef.current = window.setTimeout(() => {
+      setPngFeedback('idle');
+      pngTimerRef.current = null;
+    }, 2200);
+    if (ok) setExportOpen(false);
+  };
 
   const {
     avgWinBrier,
@@ -357,6 +575,171 @@ export function EvaluationsView({
       <div className="view-heading-bar">
         <h1 className="view-h1">{year} Model Evaluations</h1>
        
+      </div>
+
+      {/* Command Ribbon */}
+      <div className="panel eval-ribbon">
+        <div className="panel-body selector-bar-body">
+          <div className="selector-controls-group">
+            <SeasonSelector year={year} seasons={seasons} onChange={onYearChange} idPrefix="eval" />
+
+            {overviewRounds.length > 0 && (
+              <div className="field field-grow selector-round-field">
+                <div className="round-picker-row">
+                  <RoundStepper
+                    canPrev={canPrevRound}
+                    canNext={canNextRound}
+                    onPrev={() => canPrevRound && handleSelectTrackDirect(overviewRounds[selectedRoundIdx - 1].track_key)}
+                    onNext={() => canNextRound && handleSelectTrackDirect(overviewRounds[selectedRoundIdx + 1].track_key)}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <CustomSelect
+                      id="eval-round-select"
+                      value={selectedTrackKey}
+                      options={overviewRounds.map((r) => ({
+                        value: r.track_key,
+                        label: `${r.round_num != null ? `R${String(r.round_num).padStart(2, '0')}- ` : ''}${r.display_name}`,
+                      }))}
+                      onChange={handleSelectTrackDirect}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="selector-meta-group">
+            {overviewRounds.length > 0 && (
+              <span className="badge mono selector-pill">
+                {evalRoundsCount} / {overviewRounds.length} EVALUATED
+              </span>
+            )}
+
+            <div className="pred-export-wrap">
+              <button
+                ref={exportTriggerRef}
+                type="button"
+                className={`export-btn ${pngFeedback === 'copied' || csvFeedback === 'copied' || csvFeedback === 'downloaded' ? 'copied' : ''}`}
+                disabled={!s && !detail && overviewRounds.length === 0}
+                aria-expanded={exportOpen}
+                aria-haspopup="dialog"
+                onClick={() => setExportOpen((v) => !v)}
+                title="Open PNG & CSV export options"
+              >
+                {pngFeedback === 'copied' || csvFeedback === 'copied' ? <Check size={11} aria-hidden="true" /> : <Download size={11} aria-hidden="true" />}
+                {pngFeedback === 'copied'
+                  ? 'COPIED PNG'
+                  : csvFeedback === 'copied'
+                    ? 'COPIED CSV'
+                    : csvFeedback === 'downloaded'
+                      ? 'SAVED CSV'
+                      : 'EXPORT'}
+                <ChevronDown size={11} aria-hidden="true" />
+              </button>
+
+              <ExportPopover
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                triggerRef={exportTriggerRef}
+                ariaLabel="Export PNG and CSV options"
+              >
+                <div className="pred-export-pop-head">
+                  <span>Export &amp; Share</span>
+                  <button
+                    type="button"
+                    className="pred-export-close"
+                    aria-label="Close export menu"
+                    onClick={() => {
+                      setExportOpen(false);
+                      exportTriggerRef.current?.focus();
+                    }}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="pred-export-presets" role="radiogroup" aria-label="Evaluation export preset">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={exportPreset === 'season'}
+                    disabled={!s}
+                    className={`pred-export-preset${exportPreset === 'season' ? ' active' : ''}`}
+                    onClick={() => setExportPreset('season')}
+                  >
+                    <span className="pred-export-radio" aria-hidden="true" />
+                    <span className="pred-export-preset-copy">
+                      <strong>Season Model Report Card</strong>
+                      <small>1200×630 · KPIs &amp; round outcome strip</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={exportPreset === 'round'}
+                    disabled={!detail}
+                    className={`pred-export-preset${exportPreset === 'round' ? ' active' : ''}`}
+                    onClick={() => setExportPreset('round')}
+                  >
+                    <span className="pred-export-radio" aria-hidden="true" />
+                    <span className="pred-export-preset-copy">
+                      <strong>Selected Round Accuracy Card</strong>
+                      <small>1200×630 · Pred vs Actual podium</small>
+                    </span>
+                  </button>
+                </div>
+
+                {pngFeedback === 'error' && (
+                  <div className="pred-export-err" role="status">
+                    Image clipboard blocked — use Download PNG.
+                  </div>
+                )}
+
+                <div className="pred-export-actions">
+                  <button
+                    type="button"
+                    className="pred-export-btn-primary"
+                    disabled={exportPreset === 'round' ? !detail : !s || overviewRounds.length === 0}
+                    onClick={handleDownloadPng}
+                  >
+                    <Download size={12} aria-hidden="true" />
+                    Download PNG
+                  </button>
+                  <button
+                    type="button"
+                    className="pred-export-btn-secondary"
+                    disabled={exportPreset === 'round' ? !detail : !s || overviewRounds.length === 0}
+                    onClick={handleCopyPng}
+                  >
+                    <Copy size={12} aria-hidden="true" />
+                    Copy Image
+                  </button>
+                </div>
+
+                <div className="pred-export-actions">
+                  <button
+                    type="button"
+                    className="pred-export-btn-secondary"
+                    disabled={!detail && overviewRounds.length === 0}
+                    onClick={handleDownloadCsv}
+                  >
+                    <Download size={12} aria-hidden="true" />
+                    {csvFeedback === 'downloaded' ? 'Saved CSV' : 'Download CSV'}
+                  </button>
+                  <button
+                    type="button"
+                    className="pred-export-btn-secondary"
+                    disabled={!detail && overviewRounds.length === 0}
+                    onClick={handleCopyCsv}
+                  >
+                    {csvFeedback === 'copied' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                    {csvFeedback === 'copied' ? 'Copied CSV' : 'Copy CSV'}
+                  </button>
+                </div>
+              </ExportPopover>
+            </div>
+          </div>
+        </div>
       </div>
 
       

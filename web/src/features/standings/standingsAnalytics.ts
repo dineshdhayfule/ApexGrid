@@ -1,4 +1,5 @@
 import { isClassifiedStatus, isDnsStatus } from '../../shared/utils/format';
+import { normalizeTeamName } from '../../shared/utils/teams';
 import type { SeasonOverviewRound } from '../../shared/api/types';
 
 export interface DriverStanding {
@@ -108,6 +109,7 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
     const teamScoredCount = new Map<string, number>();
 
     for (const d of r.drivers) {
+      const teamName = normalizeTeamName(d.team_name) || d.team_name;
       const gpPts = d.points != null && Number.isFinite(d.points) ? d.points : 0;
       const sprPts = d.sprint_points != null && Number.isFinite(d.sprint_points) ? d.sprint_points : 0;
       const pts = gpPts + sprPts;
@@ -118,7 +120,7 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
 
       const ds = driverMap.get(d.abbreviation) ?? {
         abbr: d.abbreviation,
-        team: d.team_name,
+        team: teamName,
         points: 0,
         wins: 0,
         podiums: 0,
@@ -129,7 +131,7 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
         bestFinish: null,
         cumPoints: Array(rounds.length).fill(0),
       };
-      if (d.team_name) ds.team = d.team_name;
+      if (teamName) ds.team = teamName;
       ds.points += pts;
       if (!isDns) ds.starts += 1;
       if (quali === 1) ds.poles += 1;
@@ -144,8 +146,8 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
       ds.cumPoints[rIdx] = ds.points;
       driverMap.set(d.abbreviation, ds);
 
-      const cs = teamMap.get(d.team_name) ?? {
-        team: d.team_name,
+      const cs = teamMap.get(teamName) ?? {
+        team: teamName,
         points: 0,
         wins: 0,
         podiums: 0,
@@ -172,28 +174,28 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
         cs.predDnfSum += d.dnf_probability;
         cs.predDnfCount += 1;
       }
-      teamMap.set(d.team_name, cs);
+      teamMap.set(teamName, cs);
 
       if (d.sprint_pos != null || d.sprint_points != null || d.sprint_status != null) {
         const sPos = d.sprint_pos;
         const sCls = isClassifiedStatus(d.sprint_status);
         const sDrv = sprintDriverMap.get(d.abbreviation) ?? {
           abbr: d.abbreviation,
-          team: d.team_name,
+          team: teamName,
           points: 0,
           wins: 0,
           podiums: 0,
           entries: 0,
         };
-        if (d.team_name) sDrv.team = d.team_name;
+        if (teamName) sDrv.team = teamName;
         sDrv.points += sprPts;
         sDrv.entries += 1;
         if (sCls && sPos === 1) sDrv.wins += 1;
         if (sCls && sPos != null && sPos >= 1 && sPos <= 3) sDrv.podiums += 1;
         sprintDriverMap.set(d.abbreviation, sDrv);
 
-        const sTm = sprintTeamMap.get(d.team_name) ?? {
-          team: d.team_name,
+        const sTm = sprintTeamMap.get(teamName) ?? {
+          team: teamName,
           points: 0,
           wins: 0,
           podiums: 0,
@@ -203,33 +205,33 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
         sTm.entries += 1;
         if (sCls && sPos === 1) sTm.wins += 1;
         if (sCls && sPos != null && sPos >= 1 && sPos <= 3) sTm.podiums += 1;
-        sprintTeamMap.set(d.team_name, sTm);
+        sprintTeamMap.set(teamName, sTm);
       }
 
       if (gpPts > 0) {
-        teamScoredCount.set(d.team_name, (teamScoredCount.get(d.team_name) ?? 0) + 1);
+        teamScoredCount.set(teamName, (teamScoredCount.get(teamName) ?? 0) + 1);
       }
 
-      const td = teamDrivers.get(d.team_name) ?? new Map<string, number>();
+      const td = teamDrivers.get(teamName) ?? new Map<string, number>();
       td.set(d.abbreviation, (td.get(d.abbreviation) ?? 0) + 1);
-      teamDrivers.set(d.team_name, td);
+      teamDrivers.set(teamName, td);
 
-      const tdp = teamDriverPts.get(d.team_name) ?? new Map<string, number>();
+      const tdp = teamDriverPts.get(teamName) ?? new Map<string, number>();
       tdp.set(d.abbreviation, (tdp.get(d.abbreviation) ?? 0) + pts);
-      teamDriverPts.set(d.team_name, tdp);
+      teamDriverPts.set(teamName, tdp);
 
-      const tdg = teamDriverGpPts.get(d.team_name) ?? new Map<string, number>();
+      const tdg = teamDriverGpPts.get(teamName) ?? new Map<string, number>();
       tdg.set(d.abbreviation, (tdg.get(d.abbreviation) ?? 0) + gpPts);
-      teamDriverGpPts.set(d.team_name, tdg);
+      teamDriverGpPts.set(teamName, tdg);
 
-      const tds = teamDriverSprPts.get(d.team_name) ?? new Map<string, number>();
+      const tds = teamDriverSprPts.get(teamName) ?? new Map<string, number>();
       tds.set(d.abbreviation, (tds.get(d.abbreviation) ?? 0) + sprPts);
-      teamDriverSprPts.set(d.team_name, tds);
+      teamDriverSprPts.set(teamName, tds);
 
-      teamSprintPts.set(d.team_name, (teamSprintPts.get(d.team_name) ?? 0) + sprPts);
+      teamSprintPts.set(teamName, (teamSprintPts.get(teamName) ?? 0) + sprPts);
 
       const dTeams = driverTeamsMap.get(d.abbreviation) ?? new Set<string>();
-      if (d.team_name) dTeams.add(d.team_name);
+      if (teamName) dTeams.add(teamName);
       driverTeamsMap.set(d.abbreviation, dTeams);
 
       const dCells = driverRoundCells.get(d.abbreviation) ?? new Array(rounds.length).fill(null);
@@ -240,18 +242,18 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
         classified,
         isDns,
         status: d.status,
-        team: d.team_name,
+        team: teamName,
         actualPos: act,
       };
       driverRoundCells.set(d.abbreviation, dCells);
 
       const mv = moverMap.get(d.abbreviation) ?? {
         abbr: d.abbreviation,
-        team: d.team_name,
+        team: teamName,
         netGain: 0,
         races: 0,
       };
-      if (d.team_name) mv.team = d.team_name;
+      if (teamName) mv.team = teamName;
       if (classified && !d.is_pit_lane_start && d.grid != null && act != null && act > 0) {
         mv.netGain += d.grid - act;
         mv.races += 1;
@@ -314,8 +316,8 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
     let raceA = 0;
     let raceB = 0;
     for (const r of rounds) {
-      const da = r.drivers.find((d) => d.abbreviation === aAbbr && d.team_name === cs.team);
-      const db = r.drivers.find((d) => d.abbreviation === bAbbr && d.team_name === cs.team);
+      const da = r.drivers.find((d) => d.abbreviation === aAbbr && (normalizeTeamName(d.team_name) || d.team_name) === cs.team);
+      const db = r.drivers.find((d) => d.abbreviation === bAbbr && (normalizeTeamName(d.team_name) || d.team_name) === cs.team);
       if (!da || !db) continue;
       const qa = da.quali_pos ?? da.grid;
       const qb = db.quali_pos ?? db.grid;

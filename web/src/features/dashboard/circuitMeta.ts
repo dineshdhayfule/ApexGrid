@@ -35,6 +35,11 @@ export const CIRCUIT_META: Record<string, CircuitMetaEntry> = {
   abu_dhabi: { pitLossSec: 21.5, direction: 'Counter-Clockwise', elevationM: 11 },
   jeddah: { pitLossSec: 20.5, direction: 'Counter-Clockwise', elevationM: 5 },
   imola: { pitLossSec: 25.0, direction: 'Counter-Clockwise', elevationM: 34 },
+  le_castellet: { pitLossSec: 21.0, direction: 'Clockwise', elevationM: 432 },
+  styria: { pitLossSec: 20.0, direction: 'Clockwise', elevationM: 65 },
+  portimao: { pitLossSec: 21.0, direction: 'Clockwise', elevationM: 28 },
+  sochi: { pitLossSec: 22.0, direction: 'Clockwise', elevationM: 8 },
+  istanbul: { pitLossSec: 21.5, direction: 'Counter-Clockwise', elevationM: 39 },
 };
 
 export function getCircuitMeta(trackKey: string): CircuitMetaEntry | null {

@@ -99,6 +99,8 @@ jobs:
         if: github.event.inputs.test_notification != 'true'
         env:
           PYTHONPATH: .
+          F1_USERNAME: ${{ secrets.F1_USERNAME }}
+          F1_PASSWORD: ${{ secrets.F1_PASSWORD }}
         run: |
           YEAR="${{ github.event.inputs.year }}"
           if [ -z "$YEAR" ]; then

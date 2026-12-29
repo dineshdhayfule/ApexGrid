@@ -93,5 +93,15 @@ dist/
 /reports/
 /web/node_modules/
 /web/public/data/predictions_*.json
+/web/public/data/circuits_*.json
 /web/public/data/manifest.json
 /web/.vite/
+
+#docs
+/docs/ 
+
+# scripts
+/scripts/analyze_five_season_benchmark.py
+/scripts/benchmark_five_season_walk_forward.py
+/scripts/experiment_dnf_calibration.py
+/scripts/run_season_predictions.py

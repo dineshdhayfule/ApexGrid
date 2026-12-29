@@ -51,6 +51,7 @@ interface StaticCircuitsFile {
 interface StaticArchiveDriverRow {
   abbr: string;
   team: string;
+  team_color?: string | null;
   quali_pos: number | null;
   grid_pos: number | null;
   is_pit_lane_start?: boolean;
@@ -423,6 +424,7 @@ function mapPredictionRow(row: StaticArchiveDriverRow): DriverPredictionRow {
   return {
     abbreviation: row.abbr,
     team_name: row.team,
+    team_color: row.team_color ?? null,
     qualifying_position: row.quali_pos ?? null,
     grid_penalty:
       row.grid_pos != null && row.quali_pos != null ? row.grid_pos - row.quali_pos : null,
@@ -871,6 +873,7 @@ export const api = {
         actual_position: p.actual_pos ?? null,
         abbreviation: p.abbr,
         team_name: p.team,
+        team_color: p.team_color ?? null,
         quali_pos: p.quali_pos ?? null,
         grid: p.grid_pos ?? null,
         is_pit_lane_start: Boolean(p.is_pit_lane_start),

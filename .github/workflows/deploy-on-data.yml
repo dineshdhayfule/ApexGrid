@@ -1,0 +1,25 @@
+name: Deploy Cloudflare Pages on Data Push
+
+on:
+  push:
+    branches:
+      - data
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  trigger-pages-rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages rebuild
+        env:
+          CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$CLOUDFLARE_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK_URL"
+          else
+            echo "CLOUDFLARE_DEPLOY_HOOK_URL not configured; skipping rebuild hook."
+          fi

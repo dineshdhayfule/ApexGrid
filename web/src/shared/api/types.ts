@@ -108,6 +108,7 @@ export interface ModelManifest {
 export interface DriverPredictionRow {
   abbreviation: string;
   team_name: string;
+  team_color?: string | null;
   qualifying_position: number | null;
   grid_penalty: number | null;
   actual_starting_grid: number | null;
@@ -210,6 +211,7 @@ export interface DriverDelta {
   actual_position: number | null;
   abbreviation: string;
   team_name: string;
+  team_color?: string | null;
   quali_pos?: number | null;
   grid: number | null;
   is_pit_lane_start?: boolean;

@@ -320,6 +320,44 @@
       ],
       "timezone": "Europe/Vienna"
     },
+    "styria": {
+      "display_name": "Styrian Grand Prix",
+      "circuit_name": "Red Bull Ring",
+      "country": "Austria",
+      "event_name_patterns": [
+        "Styrian",
+        "Styria",
+        "Spielberg",
+        "Red Bull Ring"
+      ],
+      "circuit_type": "permanent",
+      "track_length_km": 4.318,
+      "laps": 71,
+      "straightness": 0.57,
+      "speed_bias": 0.76,
+      "overtaking_ease": 0.55,
+      "historical_data_available": true,
+      "historical_years": [
+        2021
+      ],
+      "ergast_circuit_id": "red_bull_ring",
+      "turns": 10,
+      "drs_zones": 3,
+      "first_gp_year": 2020,
+      "lap_record": {
+        "time": "1:05.619",
+        "driver": "Carlos Sainz",
+        "year": 2020
+      },
+      "downforce_level": "Medium",
+      "tyre_stress": "Medium",
+      "full_throttle_pct": 77,
+      "f1_website_slugs": [
+        "styria",
+        "styrian"
+      ],
+      "timezone": "Europe/Vienna"
+    },
     "silverstone": {
       "display_name": "British Grand Prix",
       "circuit_name": "Silverstone Circuit",
@@ -1106,6 +1144,84 @@
         "istanbul"
       ],
       "timezone": "Europe/Istanbul"
+    },
+    "sochi": {
+      "display_name": "Russian Grand Prix",
+      "circuit_name": "Sochi Autodrom",
+      "country": "Russia",
+      "event_name_patterns": [
+        "Russian",
+        "Russia",
+        "Sochi"
+      ],
+      "circuit_type": "street",
+      "track_length_km": 5.848,
+      "laps": 53,
+      "straightness": 0.56,
+      "speed_bias": 0.71,
+      "overtaking_ease": 0.48,
+      "historical_data_available": true,
+      "historical_years": [
+        2021
+      ],
+      "ergast_circuit_id": "sochi",
+      "turns": 18,
+      "drs_zones": 2,
+      "first_gp_year": 2014,
+      "lap_record": {
+        "time": "1:35.761",
+        "driver": "Lewis Hamilton",
+        "year": 2019
+      },
+      "downforce_level": "Medium",
+      "tyre_stress": "Low",
+      "full_throttle_pct": 71,
+      "f1_website_slugs": [
+        "russia",
+        "russian",
+        "sochi"
+      ],
+      "timezone": "Europe/Moscow"
+    },
+    "le_castellet": {
+      "display_name": "French Grand Prix",
+      "circuit_name": "Circuit Paul Ricard",
+      "country": "France",
+      "event_name_patterns": [
+        "French",
+        "France",
+        "Paul Ricard",
+        "Le Castellet"
+      ],
+      "circuit_type": "permanent",
+      "track_length_km": 5.842,
+      "laps": 53,
+      "straightness": 0.49,
+      "speed_bias": 0.67,
+      "overtaking_ease": 0.45,
+      "historical_data_available": true,
+      "historical_years": [
+        2022
+      ],
+      "ergast_circuit_id": "ricard",
+      "turns": 15,
+      "drs_zones": 2,
+      "first_gp_year": 1971,
+      "lap_record": {
+        "time": "1:32.740",
+        "driver": "Sebastian Vettel",
+        "year": 2019
+      },
+      "downforce_level": "Medium",
+      "tyre_stress": "High",
+      "full_throttle_pct": 66,
+      "f1_website_slugs": [
+        "france",
+        "french",
+        "paul-ricard",
+        "le-castellet"
+      ],
+      "timezone": "Europe/Paris"
     }
   }
 }
