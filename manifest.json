@@ -10,6 +10,7 @@
     "post_race"
   ],
   "seasons": [
+    2021,
     2022,
     2023,
     2024,
@@ -17,6 +18,10 @@
     2026
   ],
   "files": {
+    "2021": {
+      "predictions": "predictions_2021.json",
+      "circuits": "circuits_2021.json"
+    },
     "2022": {
       "predictions": "predictions_2022.json",
       "circuits": "circuits_2022.json"
