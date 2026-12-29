@@ -296,7 +296,7 @@ class RacePredictionPipeline:
         if target_round is None or event is None:
             raise MissingSessionTelemetryError(year=year, round_num=None)
 
-        if event.circuit_key:
+        if event.circuit_key and canon_key != "styria":
             track_key = event.circuit_key
         track_profile = TrackProfileResolver.get_profile(
             track_key,
@@ -788,7 +788,10 @@ class RacePredictionPipeline:
         training_features = data_ctx["training_features"]
         target_features = data_ctx["target_features"]
 
-        w_ml, w_grid = self.predictor.resolve_blending_weights(circuit_type=circuit_type)
+        w_ml, w_grid = self.predictor.resolve_blending_weights(
+            circuit_type=circuit_type,
+            stage=stage,
+        )
 
         if weekend_only:
             selected_rf_weight, selected_xgb_weight, selected_ridge_weight = 0.0, 0.0, 0.0

@@ -236,7 +236,169 @@ def test_dnf_hazard_model_fit_and_bounded_predictions():
     )
     model = DNFHazardModel()
     model.fit(df)
+    assert list(model.model.named_steps.keys()) == ["imputer", "scaler", "clf"]
+    clf = model.model.named_steps["clf"]
+    assert clf.__class__.__name__ == "LogisticRegression"
+    assert clf.C == pytest.approx(0.05)
+    assert "classifier" not in model.model.named_steps
+
     probs = model.predict_proba(df[df["Round"] == 2])
     assert probs.shape == (10,)
     assert np.isfinite(probs).all()
     assert ((probs >= 0.0) & (probs <= 1.0)).all()
+
+
+def test_dnf_hazard_model_fallback_and_monte_carlo_alignment():
+    from apexgrid.features.build_features import apply_stage_feature_mask
+    from apexgrid.simulation.monte_carlo import MonteCarloSimulator
+
+    # Insufficient rows / single class triggers ValueError fallback
+    small_df = pd.DataFrame(
+        [
+            {
+                "Round": 1,
+                "DNFTarget": 1 if i == 0 else 0,
+                "driver_dnf_rate": 0.1,
+                "GridPosition": float(i + 1),
+                "rain_probability": 0.1,
+                "wet_conditions_indicator": 0.0,
+            }
+            for i in range(6)
+        ]
+    )
+    with pytest.raises(ValueError, match="Insufficient labelled rows"):
+        DNFHazardModel().fit(small_df)
+
+    # Pre-qualifying mask leaves GridPosition NaN while preserving 4-feature pipeline
+    train_df = pd.DataFrame(
+        [
+            {
+                "Round": r,
+                "Abbreviation": f"D{i}",
+                "DNFTarget": 1 if (i % 5 == 0) else 0,
+                "driver_dnf_rate": 0.2 if (i % 5 == 0) else 0.05,
+                "GridPosition": float(i + 1),
+                "rain_probability": 0.1,
+                "wet_conditions_indicator": 0.0,
+            }
+            for r in (1, 2)
+            for i in range(10)
+        ]
+    )
+    masked_train = apply_stage_feature_mask(train_df, "after_fp3")
+    assert masked_train["GridPosition"].isna().all()
+    dnf_model = DNFHazardModel(random_state=42).fit(masked_train)
+    probs = dnf_model.predict_proba(masked_train[masked_train["Round"] == 2])
+    assert np.isfinite(probs).all()
+    assert ((probs >= 0.0) & (probs <= 1.0)).all()
+
+    # Monte Carlo driver-to-probability alignment & DNS/DSQ slicing
+    target_df = pd.DataFrame(
+        [
+            {"Abbreviation": "VER", "TeamName": "Red Bull", "StartingGridStatus": "CLASSIFIED", "rain_probability": 0.0},
+            {"Abbreviation": "STR", "TeamName": "Aston Martin", "StartingGridStatus": "DNS", "rain_probability": 0.0},
+            {"Abbreviation": "NOR", "TeamName": "McLaren", "StartingGridStatus": "CLASSIFIED", "rain_probability": 0.0},
+        ]
+    )
+    sim = MonteCarloSimulator({"monte_carlo": {"default_simulations": 200, "fallback_sigma": 2.0}})
+    res, _ = sim.simulate(
+        target_df=target_df,
+        deterministic_scores=np.array([1.0, 10.0, 2.0]),
+        driver_dnf_probs=np.array([0.05, 0.90, 0.10]),
+        driver_dnf_driver_ids=["VER", "STR", "NOR"],
+        n_simulations=200,
+        seed=42,
+    )
+    assert len(res) == 3
+    str_row = res[res["Abbreviation"] == "STR"].iloc[0]
+    assert pd.isna(str_row["DNFProbability"])
+    with pytest.raises(ValueError, match="do not match"):
+        sim.simulate(
+            target_df=target_df,
+            deterministic_scores=np.array([1.0, 10.0, 2.0]),
+            driver_dnf_probs=np.array([0.05, 0.90, 0.10]),
+            driver_dnf_driver_ids=["NOR", "STR", "VER"],
+            n_simulations=50,
+            seed=42,
+        )
+
+
+def test_post_qualifying_and_before_race_use_ml_only_blending(model_config):
+    predictor = Predictor(model_config)
+    predictor.feature_cols = ["grid_norm"]
+
+    for stage in ("after_qualifying", "before_race"):
+        for c_type in ("street", "permanent", "temporary"):
+            assert predictor.resolve_blending_weights(c_type, stage=stage) == pytest.approx((1.0, 0.0))
+            assert predictor.resolve_blending_weights(
+                c_type, stage=stage, completed_season_rounds=2
+            ) == pytest.approx((1.0, 0.0))
+
+    imputer = MagicMock()
+    imputer.transform.side_effect = lambda X: X.values
+    rf = MagicMock()
+    rf.predict.return_value = np.array([10.0, 10.0])
+
+    df_actual = pd.DataFrame(
+        [
+            {"Abbreviation": "VER", "TeamName": "Red Bull", "GridPosition": 2, "grid_norm": 0.05},
+            {"Abbreviation": "NOR", "TeamName": "McLaren", "GridPosition": 4, "grid_norm": 0.15},
+        ]
+    )
+    for stage in ("after_qualifying", "before_race"):
+        _, scores = predictor.predict_deterministic(
+            df_actual,
+            imputer=imputer,
+            rf_model=rf,
+            circuit_type="street",
+            model_mode="rf",
+            stage=stage,
+            completed_season_rounds=2,
+        )
+        assert scores[0] == pytest.approx(10.0)
+
+    # after_fp3 provisional-grid blending remains active (permanent 0.35 * 0.65 = 0.2275 grid / 0.7725 ML)
+    df_prov = df_actual.rename(columns={"GridPosition": "provisional_grid_position"})
+    _, fp3_scores = predictor.predict_deterministic(
+        df_prov,
+        imputer=imputer,
+        rf_model=rf,
+        circuit_type="permanent",
+        model_mode="rf",
+        stage="after_fp3",
+    )
+    expected_fp3 = (1.0 - 0.35 * 0.65) * 10.0 + (0.35 * 0.65) * 2.0
+    assert fp3_scores[0] == pytest.approx(expected_fp3)
+
+
+def test_walk_forward_post_qualifying_agrees_with_ml_only_and_early_season(model_config):
+    rows = []
+    for r in range(1, 8):
+        for i in range(1, 5):
+            rows.append(
+                {
+                    "Round": r,
+                    "Abbreviation": f"D{i}",
+                    "TeamName": f"T{i}",
+                    "ActualFinish": float(i),
+                    "PaceEligible": 1,
+                    "GridPosition": float(5 - i),
+                    "grid_norm": float(4 - i) / 3.0,
+                }
+            )
+    df = pd.DataFrame(rows)
+    cfg = {
+        **model_config,
+        "features": ["grid_norm"],
+        "validation": {"min_train_rounds": 3, "min_train_samples": 6},
+    }
+    evaluator = ModelEvaluator(cfg)
+    for stage in ("after_qualifying", "before_race"):
+        wf_default = evaluator.evaluate_walk_forward(df, stage=stage, feature_cols=["grid_norm"])
+        wf_unblended = evaluator.evaluate_walk_forward(
+            df, stage=stage, apply_grid_blending=False, feature_cols=["grid_norm"]
+        )
+        np.testing.assert_allclose(
+            wf_default["round_predictions"]["100% RF"],
+            wf_unblended["round_predictions"]["100% RF"],
+        )

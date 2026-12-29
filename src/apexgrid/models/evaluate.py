@@ -513,7 +513,10 @@ class ModelEvaluator:
                 if pd.notna(ot_val) and np.isfinite(float(ot_val)):
                     eff_ot_ease = float(ot_val)
 
-            if apply_grid_blending and (not is_pre_quali) and has_grid_data:
+            if stage_str in {"after_qualifying", "before_race"}:
+                eff_grid_w = 0.0
+                eff_ml_w = 1.0
+            elif apply_grid_blending and (not is_pre_quali) and has_grid_data:
                 c_weights = self.circuit_weights.get(c_type, self.circuit_weights.get("default", {"grid_weight": 0.35, "ml_weight": 0.65}))
                 eff_grid_w = float(c_weights.get("grid_weight", self.grid_weight))
                 if eff_ot_ease is not None:

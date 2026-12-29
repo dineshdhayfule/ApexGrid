@@ -144,6 +144,10 @@ class Predictor:
             grid_w = base_grid_w * discount
             return 1.0 - grid_w, grid_w
 
+        stage_clean = str(stage).lower().strip() if stage is not None else ""
+        if stage_clean in {"after_qualifying", "before_race"}:
+            return 1.0, 0.0
+
         ot_val = None
         if overtaking_ease is not None:
             try:
