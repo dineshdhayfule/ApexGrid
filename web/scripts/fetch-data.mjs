@@ -3,6 +3,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+if (process.env.SKIP_FETCH_DATA === '1') {
+  console.log('[fetch-data] SKIP_FETCH_DATA=1 set; skipping remote archive fetch.');
+  process.exit(0);
+}
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = resolve(__dirname, '..', 'public', 'data');
 const BASE_URL = (
