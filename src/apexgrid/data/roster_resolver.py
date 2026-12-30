@@ -372,6 +372,9 @@ class RosterResolver:
                 latest_session_key = s
                 break
 
+        if latest_session_key is None:
+            return None
+
         latest_rows = session_extracted[latest_session_key].copy()
 
         # If the latest session is missing drivers (< expected_grid_size),

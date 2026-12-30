@@ -1021,9 +1021,10 @@ class FeatureEngineer:
                 )
                 q_pos_val = q_dict.get("QualifyingPosition")
                 q_pos_val = float(q_pos_val) if (q_pos_val is not None and pd.notna(q_pos_val)) else np.nan
-                quali_pos_norm = float(
-                    q_dict.get("quali_pos_norm")
-                    if pd.notna(q_dict.get("quali_pos_norm"))
+                raw_quali_norm = q_dict.get("quali_pos_norm")
+                quali_pos_norm = (
+                    float(raw_quali_norm)
+                    if (raw_quali_norm is not None and pd.notna(raw_quali_norm))
                     else ((q_pos_val - 1.0) / float(max(round_grid_size - 1, 1)) if pd.notna(q_pos_val) else np.nan)
                 )
                 pen_places = (
@@ -1210,7 +1211,7 @@ class FeatureEngineer:
         )
 
         has_actual_qualifying = (quali_df is not None and not quali_df.empty)
-        if has_actual_qualifying:
+        if quali_df is not None and not quali_df.empty:
             q_sess = quali_df.copy()
             if "Abbreviation" not in q_sess.columns:
                 if "Driver" in q_sess.columns:

@@ -7,7 +7,7 @@ import json
 import re
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from typing import Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 
@@ -15,6 +15,24 @@ from apexgrid.data.grid_sources import read_bounded_response
 from apexgrid.features.grid_features import GridProvenance, GridPublicationStatus, StartingGridStatus
 from apexgrid.utils.driver_mapping import DRIVER_CATALOG
 from apexgrid.utils.logging_utils import get_logger
+
+if TYPE_CHECKING:
+    from typing import Protocol
+
+    from apexgrid.data.grid_sources.protocol import GridRetrieverProtocol
+
+    class _F1WebsiteHost(GridRetrieverProtocol, Protocol):
+        def _fetch_f1_website_live(
+            self,
+            track_key: str,
+            year: int,
+            round_num: int,
+            quali_df: Optional[pd.DataFrame] = None,
+            timeout: float = 10.0,
+        ) -> Optional[Dict[str, Any]]: ...
+
+        def _resolve_f1_website_slugs(self, track_key: str) -> List[str]: ...
+
 
 logger = get_logger("grid_retriever")
 
@@ -65,7 +83,7 @@ class F1WebsiteGridMixin:
     """Adapter for retrieving and parsing published starting grids from formula1.com."""
 
     def _retrieve_f1_website(
-        self,
+        self: _F1WebsiteHost,
         track_key: str,
         year: int,
         round_num: int,
@@ -148,7 +166,7 @@ class F1WebsiteGridMixin:
             logger.error(f"Error parsing official F1 website grid: {e}")
             return None, {}
 
-    def _resolve_f1_website_slugs(self, track_key: str) -> List[str]:
+    def _resolve_f1_website_slugs(self: _F1WebsiteHost, track_key: str) -> List[str]:
         """Resolve candidate formula1.com URL slugs from tracks.json and circuit_mapping."""
         from apexgrid.utils.circuit_mapping import resolve_circuit_key
         from apexgrid.utils.paths import resolve_config_file
@@ -171,7 +189,7 @@ class F1WebsiteGridMixin:
         return candidates
 
     def _fetch_f1_website_live(
-        self,
+        self: _F1WebsiteHost,
         track_key: str,
         year: int,
         round_num: int,
@@ -219,7 +237,7 @@ class F1WebsiteGridMixin:
                     target_race_id, target_slug = cand_id, cand_slug
                     break
 
-        if not target_race_id:
+        if not target_race_id or not target_slug:
             logger.warning(
                 f"Could not match track '{track_key}' (Round {round_num}) in F1 season {year} calendar"
             )
@@ -291,7 +309,7 @@ class F1WebsiteGridMixin:
                         num_norm = str(raw_num).strip()
                     quali_number_lookup[num_norm] = d_code
 
-        raw_parsed = []
+        raw_parsed: List[Dict[str, Any]] = []
         for cells in rows[1:]:
             if len(cells) < 4:
                 continue
@@ -309,12 +327,12 @@ class F1WebsiteGridMixin:
             number_driver = quali_number_lookup.get(num_str)
             if abbr_canonical is None and number_driver is not None:
                 abbr_canonical = number_driver
-                full_name = DRIVER_CATALOG.get(number_driver, {}).get("full_name", clean_driver)
+                full_name = str(DRIVER_CATALOG.get(number_driver, {}).get("full_name", clean_driver))
             if abbr_canonical is None:
                 match = re.fullmatch(r"(.+?)\s+([A-Z]{3})", clean_driver)
                 if match:
                     candidate_name, candidate_code = match.groups()
-                    known_name = DRIVER_CATALOG.get(candidate_code, {}).get("full_name", "")
+                    known_name = str(DRIVER_CATALOG.get(candidate_code, {}).get("full_name", ""))
                     candidate_norm = re.sub(r"[^a-z]", "", candidate_name.lower())
                     known_norm = re.sub(r"[^a-z]", "", known_name.lower())
                     if known_norm and candidate_norm == known_norm:
@@ -365,23 +383,23 @@ class F1WebsiteGridMixin:
 
         physical = [e for e in raw_parsed if e["is_pit"] == 0]
         pit = [e for e in raw_parsed if e["is_pit"] == 1]
-        physical.sort(key=lambda x: x["grid_pos"])
+        physical.sort(key=lambda x: int(x["grid_pos"]))
 
         total_entrants = len(raw_parsed)
         grid_entries = []
 
-        for rank, e in enumerate(physical, start=1):
-            abbr = e["abbr"]
+        for rank, entry in enumerate(physical, start=1):
+            abbr = entry["abbr"]
             q_pos = quali_lookup.get(abbr)
-            grid_p = e["grid_pos"]
+            grid_p = entry["grid_pos"]
             delta = (grid_p - q_pos) if (q_pos is not None and grid_p is not None) else 0
             pen_places = max(0, delta)
 
             grid_entries.append({
                 "driver": abbr,
-                "full_name": e["full_name"],
-                "team": e["team"],
-                "car_number": e["car_number"],
+                "full_name": entry["full_name"],
+                "team": entry["team"],
+                "car_number": entry["car_number"],
                 "grid_pos": grid_p,
                 "qualifying_pos": q_pos,
                 "simulation_start_rank": rank,
@@ -393,18 +411,18 @@ class F1WebsiteGridMixin:
             })
 
         pit_start_rank = len(physical) + 1
-        for i, e in enumerate(pit):
+        for i, entry in enumerate(pit):
             rank = pit_start_rank + i
-            abbr = e["abbr"]
+            abbr = entry["abbr"]
             q_pos = quali_lookup.get(abbr)
             delta = (rank - q_pos) if q_pos is not None else 0
             pen_places = max(0, delta)
 
             grid_entries.append({
                 "driver": abbr,
-                "full_name": e["full_name"],
-                "team": e["team"],
-                "car_number": e["car_number"],
+                "full_name": entry["full_name"],
+                "team": entry["team"],
+                "car_number": entry["car_number"],
                 "grid_pos": None,
                 "qualifying_pos": q_pos,
                 "simulation_start_rank": rank,

@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
 from apexgrid.features.grid_features import GridProvenance, GridPublicationStatus, StartingGridStatus
 from apexgrid.utils.logging_utils import get_logger
+
+if TYPE_CHECKING:
+    from apexgrid.data.grid_sources.protocol import GridRetrieverProtocol
 
 logger = get_logger("grid_retriever")
 
@@ -18,7 +21,7 @@ class HistoricalRaceGridMixin:
     """Adapter for extracting pre-race starting grids from historical race archives."""
 
     def _retrieve_historical_race_grid(
-        self,
+        self: GridRetrieverProtocol,
         track_key: str,
         year: int,
         round_num: int,
@@ -114,7 +117,7 @@ class HistoricalRaceGridMixin:
         norm_df = normalize_driver(race_df)
 
         car_col = "DriverNumber" if "DriverNumber" in norm_df.columns else "CarNumber"
-        grouped_cars = {}
+        grouped_cars: Dict[Any, List[Any]] = {}
         for _, r in norm_df.iterrows():
             c_num = r.get(car_col)
             raw_g = pd.to_numeric(r.get(grid_col), errors="coerce")

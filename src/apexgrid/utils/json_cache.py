@@ -88,7 +88,10 @@ def read_json_cache(path: Path) -> Optional[JSONCacheEntry]:
         if fetched_at.tzinfo is None:
             fetched_at = fetched_at.replace(tzinfo=timezone.utc)
 
-        ttl_seconds = float(raw.get("ttl_seconds"))
+        raw_ttl = raw.get("ttl_seconds")
+        if raw_ttl is None:
+            raise ValueError("Cache entry has an invalid TTL.")
+        ttl_seconds = float(raw_ttl)
         if not math.isfinite(ttl_seconds) or ttl_seconds < 0:
             raise ValueError("Cache entry has an invalid TTL.")
 

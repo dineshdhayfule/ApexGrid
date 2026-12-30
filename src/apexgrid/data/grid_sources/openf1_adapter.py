@@ -5,7 +5,7 @@ from __future__ import annotations
 import http.client
 import json
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 from urllib.error import HTTPError, URLError
 
 import numpy as np
@@ -16,6 +16,37 @@ from apexgrid.features.grid_features import GridProvenance, GridPublicationStatu
 from apexgrid.utils.driver_mapping import DRIVER_CATALOG
 from apexgrid.utils.logging_utils import get_logger
 
+if TYPE_CHECKING:
+    from typing import Protocol
+
+    from apexgrid.data.grid_sources.protocol import GridRetrieverProtocol
+
+    class _OpenF1Host(GridRetrieverProtocol, Protocol):
+        def _fetch_openf1_live(
+            self,
+            track_key: str,
+            year: int,
+            round_num: int,
+            quali_df: Optional[pd.DataFrame] = None,
+            expected_grid_size: int = 22,
+            timeout: float = 10.0,
+        ) -> Optional[Dict[str, Any]]: ...
+
+        def _match_openf1_meeting(
+            self,
+            meetings: List[Dict[str, Any]],
+            track_key: str,
+            round_num: int,
+        ) -> Optional[Dict[str, Any]]: ...
+
+        def _openf1_to_dataframe(
+            self,
+            data: Dict[str, Any],
+            quali_df: Optional[pd.DataFrame] = None,
+            expected_grid_size: int = 22,
+        ) -> pd.DataFrame: ...
+
+
 logger = get_logger("grid_retriever")
 
 
@@ -23,7 +54,7 @@ class OpenF1GridMixin:
     """Adapter for retrieving and parsing starting grids from the OpenF1 API."""
 
     def _retrieve_openf1(
-        self,
+        self: _OpenF1Host,
         track_key: str,
         year: int,
         round_num: int,
@@ -105,7 +136,7 @@ class OpenF1GridMixin:
         return df, metadata
 
     def _match_openf1_meeting(
-        self,
+        self: _OpenF1Host,
         meetings: List[Dict[str, Any]],
         track_key: str,
         round_num: int,
@@ -172,7 +203,7 @@ class OpenF1GridMixin:
         return None
 
     def _fetch_openf1_live(
-        self,
+        self: _OpenF1Host,
         track_key: str,
         year: int,
         round_num: int,
@@ -312,16 +343,16 @@ class OpenF1GridMixin:
         if expected_grid_size >= 22:
             num_counts: Dict[int, int] = {}
             for cat_info in DRIVER_CATALOG.values():
-                cat_num = cat_info.get("number")
-                if cat_num is not None:
-                    num_counts[cat_num] = num_counts.get(cat_num, 0) + 1
+                raw_cat_num = cat_info.get("number")
+                if isinstance(raw_cat_num, int):
+                    num_counts[raw_cat_num] = num_counts.get(raw_cat_num, 0) + 1
             for code, cat_info in DRIVER_CATALOG.items():
-                cat_num = cat_info.get("number")
-                if cat_num and num_counts.get(cat_num, 0) == 1:
-                    if cat_num not in num_to_code:
-                        num_to_code[cat_num] = code
-                    if cat_num not in num_to_team and cat_info.get("default_team"):
-                        num_to_team[cat_num] = cat_info["default_team"]
+                raw_cat_num = cat_info.get("number")
+                if isinstance(raw_cat_num, int) and raw_cat_num and num_counts.get(raw_cat_num, 0) == 1:
+                    if raw_cat_num not in num_to_code:
+                        num_to_code[raw_cat_num] = code
+                    if raw_cat_num not in num_to_team and cat_info.get("default_team"):
+                        num_to_team[raw_cat_num] = str(cat_info["default_team"])
 
         quali_map = {}
         if quali_df is not None and not quali_df.empty:
@@ -339,7 +370,7 @@ class OpenF1GridMixin:
                         logger.debug(f"Skipping non-numeric qualifying position '{p_val}' for {d_abbr}")
 
         total_entrants = len(records)
-        parsed_entries = []
+        parsed_entries: List[Dict[str, Any]] = []
         for r in records:
             num = r.get("driver_number")
             try:
@@ -354,8 +385,8 @@ class OpenF1GridMixin:
             if not np.isfinite(pos_val) or pos_val <= 0:
                 pos_val = np.nan
 
-            code = num_to_code.get(num_key, f"D{num}")
-            team = num_to_team.get(num_key, "Unknown")
+            code = num_to_code.get(num_key, f"D{num}") if num_key is not None else f"D{num}"
+            team = num_to_team.get(num_key, "Unknown") if num_key is not None else "Unknown"
             q_pos = quali_map.get(code, pos_val if pd.notna(pos_val) else np.nan)
 
             is_pit = 1 if (pd.isna(pos_val) or r.get("is_pit_lane_start") == 1) else 0

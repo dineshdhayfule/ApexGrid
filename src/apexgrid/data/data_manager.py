@@ -525,22 +525,22 @@ class DataManager:
                 raise ValueError(f"Unsafe track directory traversal: '{clean_track}'")
             if track_dir.exists() and self._is_managed_discovery_root(track_dir):
                 for root, _, files in os.walk(track_dir):
-                    for f in files:
-                        p = Path(root) / f
+                    for fname in files:
+                        p = Path(root) / fname
                         prot, _ = self.is_protected(p, include_historical=include_historical)
                         if not prot:
                             event_files["track_data"].append(p)
 
             # 3. Prediction outputs in outputs/{clean_track}
-            out_root = self.outputs_dir
-            if not self._is_managed_discovery_root(out_root):
+            out_root: Optional[Path] = self.outputs_dir
+            if out_root is not None and not self._is_managed_discovery_root(out_root):
                 logger.warning("Skipping Grand Prix output discovery outside managed roots: %s", out_root)
                 out_root = None
             if out_root is None:
                 out_dir = None
             else:
                 out_dir = (out_root / clean_track).resolve()
-            if out_dir is not None and not out_dir.is_relative_to(out_root):
+            if out_dir is not None and out_root is not None and not out_dir.is_relative_to(out_root):
                 raise ValueError(f"Unsafe output directory traversal: '{clean_track}'")
             if out_dir is not None and out_dir.exists():
                 for f in out_dir.iterdir():

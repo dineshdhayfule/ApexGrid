@@ -88,7 +88,8 @@ class StartingGridRetriever(F1WebsiteGridMixin, OpenF1GridMixin, HistoricalRaceG
     ) -> Dict[str, Any]:
         from apexgrid.utils.circuit_mapping import resolve_circuit_key
 
-        circuit = resolve_circuit_key(track_key, root_dir=root_dir) or str(track_key).strip().lower()
+        resolved_root = Path(root_dir) if root_dir is not None else None
+        circuit = resolve_circuit_key(track_key, root_dir=resolved_root) or str(track_key).strip().lower()
         if not re.fullmatch(r"[a-z0-9_-]+", circuit):
             raise ValueError(f"Invalid circuit identifier for grid cache: {track_key!r}")
         stage_key = re.sub(r"[^a-z0-9_-]+", "_", str(stage or "after_qualifying").lower().strip()).strip("_")
@@ -503,7 +504,8 @@ class StartingGridRetriever(F1WebsiteGridMixin, OpenF1GridMixin, HistoricalRaceG
         # SOURCE 5: Historical Race Results Grid Fallback (Ergast Archive)
         # ---------------------------------------------------------------------
         from apexgrid.utils.season_utils import get_active_season
-        df_hist, meta_hist = (None, {})
+        df_hist: Optional[pd.DataFrame] = None
+        meta_hist: Dict[str, Any] = {}
         if stage_clean == "post_race" or year < get_active_season():
             df_hist, meta_hist = self._retrieve_historical_race_grid(
                 track_key=track_key,

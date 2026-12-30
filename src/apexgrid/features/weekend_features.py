@@ -146,7 +146,7 @@ def build_practice_features(
 
     output["practice_speed_stability"] = output["Abbreviation"].map(
         lambda d: (
-            float(1.0 - min(1.0, np.std(speed_st_vals[d]) / max(np.mean(speed_st_vals[d]), 1.0)))
+            float(1.0 - min(1.0, float(np.std(speed_st_vals[d])) / max(float(np.mean(speed_st_vals[d])), 1.0)))
             if d in speed_st_vals and len(speed_st_vals[d]) >= 3
             else np.nan
         )

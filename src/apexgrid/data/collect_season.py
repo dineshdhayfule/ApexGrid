@@ -701,7 +701,7 @@ def collect_round_data(
                 last_error = f"{type(e).__name__}: {e}"
                 logger.debug(f"Candidate '{cand}' for {c_type} failed: {e}", exc_info=True)
 
-        if collected:
+        if collected and df is not None:
             session_statuses[slug] = {
                 "canonical": c_type,
                 "status": "SUCCESS",

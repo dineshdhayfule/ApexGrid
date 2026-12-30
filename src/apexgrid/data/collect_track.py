@@ -212,9 +212,9 @@ def collect_historical_track_data(
     info = tracks_config.get(t_key)
     display_name = info.get("display_name", t_key.title()) if info else t_key.title()
 
-    successes = []
-    skips = []
-    failures = []
+    successes: list[str] = []
+    skips: list[str] = []
+    failures: list[str] = []
 
     if not info:
         msg = f"Unknown circuit key '{track_id}'."

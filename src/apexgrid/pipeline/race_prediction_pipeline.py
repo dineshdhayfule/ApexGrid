@@ -291,9 +291,12 @@ class RacePredictionPipeline:
                     )
         else:
             event = calendar.get_event_by_circuit(year, track_key)
-            target_round = event.round_number if event is not None else None
+            resolved_round = event.round_number if event is not None else None
+            if resolved_round is None or event is None:
+                raise MissingSessionTelemetryError(year=year, round_num=None)
+            target_round = resolved_round
 
-        if target_round is None or event is None:
+        if event is None:
             raise MissingSessionTelemetryError(year=year, round_num=None)
 
         if event.circuit_key and canon_key != "styria":
@@ -315,7 +318,7 @@ class RacePredictionPipeline:
             "overtaking_ease": track_profile.overtaking_ease,
         }
         track_name = event.event_name or track_profile.display_name
-        penalties = {}
+        penalties: Dict[str, int] = {}
         stage = str(stage or "after_qualifying").lower().strip()
         if stage == "after_sprint":
             stage = "after_sprint_race"
@@ -804,7 +807,7 @@ class RacePredictionPipeline:
             driver_dnf_probs = None
             dnf_model_status = "DEFAULT_FALLBACK"
             dnf_validation = {"status": "UNAVAILABLE", "folds": []}
-            eval_results = {
+            eval_results: Dict[str, Any] = {
                 "validation_status": "WEEKEND_ONLY_ANALYTICAL",
                 "validation_method": "analytical_weekend_telemetry",
                 "is_out_of_sample": False,

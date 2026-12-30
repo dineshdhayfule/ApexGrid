@@ -129,9 +129,12 @@ class QualifyingPredictor:
                     )
         else:
             event = calendar.get_event_by_circuit(year, track_key_clean)
-            target_round = event.round_number if event is not None else None
+            resolved_round = event.round_number if event is not None else None
+            if resolved_round is None or event is None:
+                raise MissingSessionTelemetryError(year=year, round_num=None)
+            target_round = resolved_round
 
-        if target_round is None or event is None:
+        if event is None:
             raise MissingSessionTelemetryError(year=year, round_num=None)
         track_profile = TrackProfileResolver.get_profile(
             event.circuit_key
@@ -457,10 +460,11 @@ class QualifyingPredictor:
             ens_arr = w_rf * rf_arr + w_xgb * xgb_arr + w_ridge * ridge_arr
             mae = float(mean_absolute_error(actuals_arr, ens_arr))
             residuals = actuals_arr - ens_arr
+            team_residuals_lists: dict[str, list[float]] = {}
             for team_name, res_val in zip(oof_teams, residuals):
                 if team_name:
-                    team_residuals.setdefault(team_name, []).append(float(res_val))
-            team_residuals = {t: np.asarray(vals, dtype=float) for t, vals in team_residuals.items()}
+                    team_residuals_lists.setdefault(team_name, []).append(float(res_val))
+            team_residuals = {t: np.asarray(vals, dtype=float) for t, vals in team_residuals_lists.items()}
             sigma = max(1.5, float(median_abs_deviation(residuals) * 1.4826))
             corr, _ = spearmanr(actuals_arr, ens_arr)
             if not np.isfinite(corr):

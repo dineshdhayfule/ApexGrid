@@ -284,7 +284,10 @@ class TrackProfileResolver:
             track_key=normalized_key,
             display_name=raw_identifier or normalized_key.replace("_", " ").title(),
             circuit_type=circuit_type,
-            **_SYNTHETIC_PROFILE,
+            laps=int(_SYNTHETIC_PROFILE["laps"]),
+            track_length_km=float(_SYNTHETIC_PROFILE["track_length_km"]),
+            turns=int(_SYNTHETIC_PROFILE["turns"]),
+            overtaking_ease=float(_SYNTHETIC_PROFILE["overtaking_ease"]),
             is_synthetic=True,
             confidence=0.5,
         )
@@ -316,7 +319,10 @@ def resolve_circuit_prior(
     layout_type = "street" if selected_type == "temporary" else selected_type
 
     merged: Dict[str, Any] = {}
-    for key in ("default", f"default_{layout_type}", selected_key):
+    keys = ["default", f"default_{layout_type}"]
+    if selected_key:
+        keys.append(selected_key)
+    for key in keys:
         value = priors.get(key)
         if isinstance(value, Mapping):
             merged.update(value)

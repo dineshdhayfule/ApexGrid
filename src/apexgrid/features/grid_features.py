@@ -17,7 +17,7 @@ Guarantees:
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import cmp_to_key
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Mapping, Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -201,7 +201,7 @@ def _is_truthy(val: Any) -> bool:
 
 def resolve_fia_starting_grid(
     df: pd.DataFrame,
-    penalties: Optional[Union[Dict[str, Union[int, dict]], List[PenaltyRecord]]] = None,
+    penalties: Optional[Union[Mapping[str, Union[int, Dict[Any, Any]]], List[PenaltyRecord]]] = None,
     expected_grid_size: Optional[int] = None,
 ) -> pd.DataFrame:
     """

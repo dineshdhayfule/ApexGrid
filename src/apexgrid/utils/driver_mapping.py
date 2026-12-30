@@ -101,7 +101,7 @@ def is_course_vehicle(item) -> bool:
         if full == "NONE NONE" and (pd.isna(team) or str(team).strip().lower() in ["nan", "none", "", "null"]):
             return True
         if pd.isna(team) or str(team).strip().lower() in ["nan", "none", "", "null"]:
-            if pd.notna(num):
+            if pd.notna(num) and num is not None:
                 try:
                     if int(num) > 100:
                         return True
@@ -136,13 +136,14 @@ def filter_competing_drivers(df: pd.DataFrame) -> pd.DataFrame:
     return cleaned
 
 # Alias resolution mapping: match exact codes and full names first, then unique surnames
-EXACT_NAME_TO_CODE = {}
-_surname_counts = {}
-_surname_to_code = {}
+EXACT_NAME_TO_CODE: dict[str, str] = {}
+_surname_counts: dict[str, int] = {}
+_surname_to_code: dict[str, str] = {}
 for code, data in DRIVER_CATALOG.items():
+    full_name = str(data["full_name"])
     EXACT_NAME_TO_CODE[code.upper()] = code
-    EXACT_NAME_TO_CODE[data["full_name"].upper()] = code
-    parts = data["full_name"].upper().split()
+    EXACT_NAME_TO_CODE[full_name.upper()] = code
+    parts = full_name.upper().split()
     if len(parts) >= 2:
         surname = parts[-1]
         _surname_counts[surname] = _surname_counts.get(surname, 0) + 1

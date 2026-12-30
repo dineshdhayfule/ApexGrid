@@ -183,7 +183,7 @@ def is_editable_install() -> bool:
             if info.get("dir_info", {}).get("editable"):
                 return True
     except (OSError, ValueError, TypeError):
-        return
+        return False
     return False
 
 
