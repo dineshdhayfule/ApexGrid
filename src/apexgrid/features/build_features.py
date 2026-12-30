@@ -122,10 +122,9 @@ STAGE_UNAVAILABLE_FEATURES: Dict[str, List[str]] = {
         "race_pace_vs_quali_delta",
         "tyre_compound_adjusted_quali_delta",
     ],
-    "after_sprint_race": [
+    "after_sprint_race": (_AFTER_SPRINT_RACE_UNAVAILABLE := [
         # FP2, FP3
         "fp2_best_lap", "fp3_best_lap", "fp2_gap_pct", "fp3_gap_pct",
-        # Note: sprint_quali_pos, sprint_finish_pos, and sprint_pos_delta ARE LEGITIMATELY AVAILABLE!
         # Sunday Qualifying (not yet run)
         "QualifyingPosition", "quali_pos_norm", "quali_gap_pct", "quali_no_time",
         "q1_gap_pct", "q2_gap_pct", "q3_gap_pct", "teammate_quali_gap_pct",
@@ -136,19 +135,8 @@ STAGE_UNAVAILABLE_FEATURES: Dict[str, List[str]] = {
         # Race Pace vs Qualifying
         "race_pace_vs_quali_delta",
         "tyre_compound_adjusted_quali_delta",
-    ],
-    "after_sprint": [
-        # Alias for after_sprint_race
-        "fp2_best_lap", "fp3_best_lap", "fp2_gap_pct", "fp3_gap_pct",
-        "QualifyingPosition", "quali_pos_norm", "quali_gap_pct", "quali_no_time",
-        "q1_gap_pct", "q2_gap_pct", "q3_gap_pct", "teammate_quali_gap_pct",
-        "GridPosition", "ActualStartingGrid", "simulation_start_rank", "is_pit_lane_start",
-        "StartingGridStatus", "GridPenalty", "grid_penalty_places", "grid_vs_quali_delta",
-        "grid_norm", "expected_grid_finish", "grid_retention_prob", "teammate_grid_delta",
-        # Race Pace vs Qualifying
-        "race_pace_vs_quali_delta",
-        "tyre_compound_adjusted_quali_delta",
-    ],
+    ]),
+    "after_sprint": list(_AFTER_SPRINT_RACE_UNAVAILABLE),
     "after_fp2": [
         # FP3
         "fp3_best_lap", "fp3_gap_pct",
@@ -307,14 +295,18 @@ def _known_generated_features() -> set:
     return known_generated
 
 
+def normalize_stage(stage: Optional[str], default: str = "after_qualifying") -> str:
+    """Normalize prediction stage strings and resolve legacy aliases."""
+    stage_clean = str(stage or default).lower().strip()
+    return "after_sprint_race" if stage_clean == "after_sprint" else stage_clean
+
+
 def get_effective_feature_columns(
     feature_cols: List[str],
     stage: Optional[str],
 ) -> List[str]:
     """Return configured features available at a prediction-stage cutoff."""
-    stage_clean = str(stage or "after_qualifying").lower().strip()
-    if stage_clean == "after_sprint":
-        stage_clean = "after_sprint_race"
+    stage_clean = normalize_stage(stage)
     if stage_clean not in SUPPORTED_FEATURE_STAGES:
         raise ValueError(f"Unsupported prediction stage '{stage}'.")
 
@@ -342,9 +334,7 @@ def validate_stage_feature_contract(
     weekend_only: bool = False,
 ) -> None:
     """Validate configured model inputs against the supported stage contract."""
-    stage_clean = str(stage or "after_qualifying").lower().strip()
-    if stage_clean == "after_sprint":
-        stage_clean = "after_sprint_race"
+    stage_clean = normalize_stage(stage)
     if stage_clean not in SUPPORTED_FEATURE_STAGES:
         raise ValueError(f"Unsupported prediction stage '{stage}'.")
 
@@ -395,9 +385,7 @@ def apply_stage_feature_mask(df: pd.DataFrame, stage: Optional[str]) -> pd.DataF
         return df
 
     df = df.copy()
-    stage_clean = str(stage).lower().strip()
-    if stage_clean == "after_sprint":
-        stage_clean = "after_sprint_race"
+    stage_clean = normalize_stage(stage)
     if stage_clean not in SUPPORTED_FEATURE_STAGES:
         raise ValueError(f"Unsupported prediction stage '{stage}'.")
     masked_cols = STAGE_UNAVAILABLE_FEATURES.get(stage_clean, [])
@@ -1673,9 +1661,7 @@ class FeatureEngineer:
         if stage is not None:
             target_df = apply_stage_feature_mask(target_df, stage)
 
-        stage_clean = str(stage or "after_qualifying").lower().strip()
-        if stage_clean == "after_sprint":
-            stage_clean = "after_sprint_race"
+        stage_clean = normalize_stage(stage)
         outcome_columns = set(target_df.columns) & _TARGET_OUTCOME_COLUMNS
         if stage_clean != "post_race" and outcome_columns:
             raise ValueError(

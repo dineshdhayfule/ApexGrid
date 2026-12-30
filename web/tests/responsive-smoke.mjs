@@ -15,9 +15,24 @@ const VIEWPORTS = [
   { width: 320, height: 700 },
 ];
 
-const PORT = 4179;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+import net from 'node:net';
+
+const REQUESTED_PORT = Number(process.env.SMOKE_PORT || 0);
 const DIST_DIR = resolve(process.cwd(), 'dist');
+
+async function resolvePort() {
+  if (REQUESTED_PORT > 0) return REQUESTED_PORT;
+  return new Promise((resolvePortNum, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 4179;
+      srv.close((err) => (err ? reject(err) : resolvePortNum(port)));
+    });
+  });
+}
 
 function findFallbackExecutable() {
   if (process.env.PLAYWRIGHT_EXECUTABLE_PATH) {
@@ -59,17 +74,19 @@ async function waitForServer(url, timeoutMs = 15000) {
   throw new Error(`Timed out waiting for preview server at ${url}`);
 }
 
-async function clickIfVisible(locator, page, waitMs = 220) {
-  try {
-    if ((await locator.count()) > 0 && (await locator.first().isVisible())) {
-      await locator.first().click();
-      await page.waitForTimeout(waitMs);
-      return true;
-    }
-  } catch {
-    // ignore missing optional state control
-  }
-  return false;
+async function waitNextFrames(page) {
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+}
+
+async function clickIfVisible(locator, page) {
+  if ((await locator.count()) === 0) return false;
+  const first = locator.first();
+  if (!(await first.isVisible())) return false;
+  await first.click();
+  await waitNextFrames(page);
+  return true;
 }
 
 async function detectOverflows(page, viewportLabel, stateLabel) {
@@ -202,10 +219,12 @@ async function main() {
     throw new Error('dist/ not found. Run "npm run build" first.');
   }
 
+  const port = await resolvePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
   const viteBin = resolve(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
   const server = spawn(
     process.execPath,
-    [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
+    [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
     { stdio: 'pipe' },
   );
 
@@ -222,7 +241,7 @@ async function main() {
   let browser;
 
   try {
-    await waitForServer(BASE_URL);
+    await waitForServer(baseUrl);
     const executablePath = findFallbackExecutable();
     browser = await chromium.launch({
       headless: true,
@@ -265,7 +284,7 @@ async function main() {
       });
     });
 
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
 
     const measure = async (vpLabel, stateLabel) => {
       statesRun.add(stateLabel);
@@ -284,7 +303,8 @@ async function main() {
 
       // 1. Circuit tab
       await page.locator('#nav-tab-dashboard').click();
-      await page.waitForTimeout(250);
+      await page.locator('h1.view-h1 >> visible=true').first().waitFor({ state: 'visible' });
+      await waitNextFrames(page);
       await measure(vpLabel, 'Circuit / Default');
 
       if (await clickIfVisible(page.locator('.dash-spark-col').nth(2), page, 200)) {
@@ -293,7 +313,8 @@ async function main() {
 
       // 2. Prediction tab
       await page.locator('#nav-tab-predict').click();
-      await page.waitForTimeout(300);
+      await page.locator('h1.view-h1 >> visible=true').first().waitFor({ state: 'visible' });
+      await waitNextFrames(page);
       await clickIfVisible(page.getByRole('button', { name: 'TABLE', exact: true }), page, 200);
       await measure(vpLabel, 'Prediction / TABLE');
 
@@ -383,7 +404,8 @@ async function main() {
 
       // 3. Evaluation tab
       await page.locator('#nav-tab-evaluations').click();
-      await page.waitForTimeout(300);
+      await page.locator('h1.view-h1 >> visible=true').first().waitFor({ state: 'visible' });
+      await waitNextFrames(page);
       await clickIfVisible(page.getByRole('button', { name: 'BASELINE', exact: true }), page, 200);
       await measure(vpLabel, 'Evaluation / BASELINE');
 
@@ -422,7 +444,8 @@ async function main() {
 
       // 4. Standings tab
       await page.locator('#nav-tab-standings').click();
-      await page.waitForTimeout(300);
+      await page.locator('h1.view-h1 >> visible=true').first().waitFor({ state: 'visible' });
+      await waitNextFrames(page);
       await clickIfVisible(page.getByRole('tab', { name: 'WDC (Drivers)' }), page, 200);
       await measure(vpLabel, 'Standings / WDC');
 

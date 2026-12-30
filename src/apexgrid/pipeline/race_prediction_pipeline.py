@@ -908,8 +908,8 @@ class RacePredictionPipeline:
                 selected_mae = eval_results.get("best_mae")
                 selection_method = "Dynamic Walk-Forward Tournament Winner"
                 residuals = eval_results.get("selected_residuals", np.array([]))
-            elif model_choice == "hybrid":
-                if custom_weights is not None:
+            else:
+                if model_choice == "hybrid" and custom_weights is not None:
                     selected_rf_weight, selected_xgb_weight = custom_weights
                     rf_pct = int(round(selected_rf_weight * 100))
                     xgb_pct = int(round(selected_xgb_weight * 100))
@@ -917,7 +917,10 @@ class RacePredictionPipeline:
                     selection_method = f"User Selected Hybrid ({rf_pct}% RF / {xgb_pct}% XGB)"
                     selected_mae = eval_results.get("custom_mae")
                     if selected_mae is None:
-                        match = next((x for x in eval_results.get("ensemble_comparisons", []) if abs(x["rf_weight"] - selected_rf_weight) < 1e-4), None)
+                        match = next(
+                            (x for x in eval_results.get("ensemble_comparisons", []) if abs(x["rf_weight"] - selected_rf_weight) < 1e-4),
+                            None,
+                        )
                         selected_mae = match["mae"] if match else eval_results.get("best_mae")
                     residuals = eval_results.get("custom_residuals")
                     if residuals is None:
@@ -928,8 +931,15 @@ class RacePredictionPipeline:
                     rf_pct = int(round(selected_rf_weight * 100))
                     xgb_pct = int(round(selected_xgb_weight * 100))
                     selected_model_name = f"Hybrid Ensemble ({rf_pct}% RF / {xgb_pct}% XGB)"
-                    selection_method = f"User Selected Hybrid ({rf_pct}% RF / {xgb_pct}% XGB)"
-                    match = next((x for x in eval_results.get("ensemble_comparisons", []) if abs(x["rf_weight"] - selected_rf_weight) < 1e-4), None)
+                    selection_method = (
+                        f"User Selected Hybrid ({rf_pct}% RF / {xgb_pct}% XGB)"
+                        if model_choice == "hybrid"
+                        else "Fixed Configuration (Manual Ensemble)"
+                    )
+                    match = next(
+                        (x for x in eval_results.get("ensemble_comparisons", []) if abs(x["rf_weight"] - selected_rf_weight) < 1e-4),
+                        None,
+                    )
                     selected_mae = match["mae"] if match else eval_results.get("best_mae")
                     round_preds = eval_results.get("round_predictions", {})
                     actuals_arr = eval_results.get("actuals", np.array([]))
@@ -937,21 +947,6 @@ class RacePredictionPipeline:
                         residuals = np.asarray(actuals_arr) - np.asarray(round_preds[match["model_name"]])
                     else:
                         residuals = eval_results.get("selected_residuals", np.array([]))
-            else:
-                selected_rf_weight = float(sel_cfg.get("fixed_rf_weight", 0.60))
-                selected_xgb_weight = float(sel_cfg.get("fixed_xgb_weight", 0.40))
-                rf_pct = int(round(selected_rf_weight * 100))
-                xgb_pct = int(round(selected_xgb_weight * 100))
-                selected_model_name = f"Hybrid Ensemble ({rf_pct}% RF / {xgb_pct}% XGB)"
-                selection_method = "Fixed Configuration (Manual Ensemble)"
-                match = next((x for x in eval_results.get("ensemble_comparisons", []) if abs(x["rf_weight"] - selected_rf_weight) < 1e-4), None)
-                selected_mae = match["mae"] if match else eval_results.get("best_mae")
-                round_preds = eval_results.get("round_predictions", {})
-                actuals_arr = eval_results.get("actuals", np.array([]))
-                if match and match["model_name"] in round_preds and len(round_preds[match["model_name"]]) == len(actuals_arr):
-                    residuals = np.asarray(actuals_arr) - np.asarray(round_preds[match["model_name"]])
-                else:
-                    residuals = eval_results.get("selected_residuals", np.array([]))
 
             if not eval_results.get("is_out_of_sample"):
                 selected_mae = None
@@ -1181,8 +1176,12 @@ class RacePredictionPipeline:
         _atomic_write_csv(comp_df, comp_csv_path)
         logger.info(f"Saved model comparison to: {comp_csv_path}")
 
+        def _mirror_artifact(src_path: Path) -> None:
+            if not (isinstance(self.artifact_store, LocalArtifactStore) and self.artifact_store.base_dir == self.output_dir.resolve()):
+                self.artifact_store.put_bytes(f"{track_key}/{src_path.name}", src_path.read_bytes())
+
         report_path = track_output_dir / f"{track_key}_{year}_{stage}_report.md"
-        self._write_markdown_report(
+        self.report_writer.write_markdown_report(
             report_path=report_path,
             track_name=track_name,
             year=year,
@@ -1193,11 +1192,11 @@ class RacePredictionPipeline:
             comp_df=comp_df,
             sim_meta=sim_meta
         )
-        self.artifact_store.put_bytes(f"{track_key}/{report_path.name}", report_path.read_bytes())
+        _mirror_artifact(report_path)
         logger.info(f"Saved markdown report to: {report_path}")
 
         top3_race_report_path = track_output_dir / f"{track_key}_{year}_race_top3_report.md"
-        self._write_race_top3_report(
+        self.report_writer.write_race_top3_report(
             report_path=top3_race_report_path,
             track_name=track_name,
             year=year,
@@ -1208,11 +1207,11 @@ class RacePredictionPipeline:
             comp_df=comp_df,
             sim_meta=sim_meta
         )
-        self.artifact_store.put_bytes(f"{track_key}/{top3_race_report_path.name}", top3_race_report_path.read_bytes())
+        _mirror_artifact(top3_race_report_path)
         logger.info(f"Saved Top 3 race report to: {top3_race_report_path}")
 
         top10_race_report_path = track_output_dir / f"{track_key}_{year}_race_top10_report.md"
-        self._write_race_top10_report(
+        self.report_writer.write_race_top10_report(
             report_path=top10_race_report_path,
             track_name=track_name,
             year=year,
@@ -1223,7 +1222,7 @@ class RacePredictionPipeline:
             comp_df=comp_df,
             sim_meta=sim_meta
         )
-        self.artifact_store.put_bytes(f"{track_key}/{top10_race_report_path.name}", top10_race_report_path.read_bytes())
+        _mirror_artifact(top10_race_report_path)
         logger.info(f"Saved Top 10 race report to: {top10_race_report_path}")
 
         actual_race_df = None
@@ -1232,9 +1231,9 @@ class RacePredictionPipeline:
             actual_race_df = self.data_loader.load_target_race(track_key, year, round_num=target_round)
             if actual_race_df is not None and not actual_race_df.empty:
                 logger.info(f"Target race results successfully loaded for {track_name} ({len(actual_race_df)} drivers).")
-                post_race_metrics = self._evaluate_race_predictions(sim_results, actual_race_df)
+                post_race_metrics = self.post_race_evaluator.evaluate(sim_results, actual_race_df)
                 eval_report_path = track_output_dir / f"{track_key}_{year}_post_race_evaluation.md"
-                self._write_post_race_evaluation_report(
+                self.report_writer.write_post_race_evaluation_report(
                     report_path=eval_report_path,
                     track_name=track_name,
                     year=year,
@@ -1245,7 +1244,7 @@ class RacePredictionPipeline:
                     is_provisional_quali=is_provisional_quali,
                     walk_forward_mae=selected_mae if is_oos else None,
                 )
-                self.artifact_store.put_bytes(f"{track_key}/{eval_report_path.name}", eval_report_path.read_bytes())
+                _mirror_artifact(eval_report_path)
                 logger.info(f"Saved post-race evaluation report to: {eval_report_path}")
             else:
                 logger.warning(
@@ -1423,85 +1422,6 @@ class RacePredictionPipeline:
             sim_results=sim_results,
             comp_df=comp_df,
             sim_meta=sim_meta,
-        )
-
-    def _write_race_top3_report(
-        self,
-        report_path: Path,
-        track_name: str,
-        year: int,
-        stage: str,
-        target_round: int,
-        penalties: Dict[str, int],
-        sim_results: pd.DataFrame,
-        comp_df: pd.DataFrame,
-        sim_meta: Dict[str, Any],
-    ) -> None:
-        """Delegate Top 3 race report generation to PredictionReportWriter."""
-        self.report_writer.write_race_top3_report(
-            report_path=report_path,
-            track_name=track_name,
-            year=year,
-            stage=stage,
-            target_round=target_round,
-            penalties=penalties,
-            sim_results=sim_results,
-            comp_df=comp_df,
-            sim_meta=sim_meta,
-        )
-
-    def _write_race_top10_report(
-        self,
-        report_path: Path,
-        track_name: str,
-        year: int,
-        stage: str,
-        target_round: int,
-        penalties: Dict[str, int],
-        sim_results: pd.DataFrame,
-        comp_df: pd.DataFrame,
-        sim_meta: Dict[str, Any],
-    ) -> None:
-        """Delegate Top 10 race report generation to PredictionReportWriter."""
-        self.report_writer.write_race_top10_report(
-            report_path=report_path,
-            track_name=track_name,
-            year=year,
-            stage=stage,
-            target_round=target_round,
-            penalties=penalties,
-            sim_results=sim_results,
-            comp_df=comp_df,
-            sim_meta=sim_meta,
-        )
-
-    def _evaluate_race_predictions(self, sim_results: pd.DataFrame, actual_race_df: pd.DataFrame) -> Dict[str, Any]:
-        """Delegate post-race evaluation metrics to PostRaceEvaluator."""
-        return self.post_race_evaluator.evaluate(sim_results, actual_race_df)
-
-    def _write_post_race_evaluation_report(
-        self,
-        report_path: Path,
-        track_name: str,
-        year: int,
-        target_round: int,
-        sim_results: pd.DataFrame,
-        actual_race_df: pd.DataFrame,
-        metrics: Dict[str, Any],
-        is_provisional_quali: bool,
-        walk_forward_mae: Optional[float] = None,
-    ) -> None:
-        """Delegate post-race evaluation report generation to PredictionReportWriter."""
-        self.report_writer.write_post_race_evaluation_report(
-            report_path=report_path,
-            track_name=track_name,
-            year=year,
-            target_round=target_round,
-            sim_results=sim_results,
-            actual_race_df=actual_race_df,
-            metrics=metrics,
-            is_provisional_quali=is_provisional_quali,
-            walk_forward_mae=walk_forward_mae,
         )
 
     def evaluate_capability_ablation(

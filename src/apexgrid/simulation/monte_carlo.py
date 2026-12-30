@@ -392,11 +392,7 @@ class MonteCarloSimulator:
             # Convert scores to finishing ranks (1 to n)
             sim_finishes = np.argsort(np.argsort(sim_scores, axis=1), axis=1) + 1
 
-        def _to_finite_float(val: Any) -> Optional[float]:
-            num = pd.to_numeric(val, errors="coerce")
-            if pd.notna(num) and np.isfinite(num):
-                return float(num)
-            return None
+        _to_finite_float = self._to_finite_float
 
         rows = []
         for idx, row in active_df.iterrows():
@@ -506,68 +502,11 @@ class MonteCarloSimulator:
                 "MLExpectedFinish", "PredictedPosition",
             ])
 
-        excluded_rows = []
-        if not active_mask.all():
-            excluded_df = target_df[~active_mask].reset_index(drop=True)
-            for _, ex_row in excluded_df.iterrows():
-                q_num = _to_finite_float(ex_row.get("QualifyingPosition"))
-                q_pos_out = int(round(q_num)) if q_num is not None else np.nan
-
-                sim_num = _to_finite_float(ex_row.get("simulation_start_rank"))
-                sim_rank_out = int(round(sim_num)) if sim_num is not None else np.nan
-
-                actual_grid = _to_finite_float(ex_row.get("ActualStartingGrid"))
-                pit_num = _to_finite_float(ex_row.get("is_pit_lane_start"))
-                is_pit = int(round(pit_num)) if pit_num is not None else 0
-
-                pen_num = _to_finite_float(ex_row.get("grid_penalty_places"))
-                if pen_num is None:
-                    pen_num = _to_finite_float(ex_row.get("GridPenalty"))
-                assessed_penalty = int(round(pen_num)) if pen_num is not None else 0
-
-                grid_pos_out = np.nan if (is_pit == 1 or actual_grid is None) else int(round(actual_grid))
-                ref_pos = grid_pos_out if pd.notna(grid_pos_out) else sim_rank_out
-                delta = int(ref_pos - q_pos_out) if (pd.notna(ref_pos) and pd.notna(q_pos_out)) else 0
-                status_val = str(ex_row.get("StartingGridStatus", "NON_STARTER"))
-                prov_num = _to_finite_float(ex_row.get("provisional_grid_position"))
-                prov_pos_out = int(round(prov_num)) if prov_num is not None else np.nan
-
-                ex_abbr = ex_row.get("Abbreviation", ex_row.get("Driver", ""))
-                ex_dict = {
-                    "Abbreviation": str(ex_abbr),
-                    "TeamName": str(ex_row.get("TeamName", "Unknown")),
-                    "QualifyingPosition": q_pos_out,
-                    "GridPenalty": assessed_penalty,
-                    "grid_penalty_places": assessed_penalty,
-                    "grid_vs_quali_delta": delta,
-                    "ActualStartingGrid": grid_pos_out,
-                    "provisional_grid_position": prov_pos_out,
-                    "simulation_start_rank": sim_rank_out,
-                    "is_pit_lane_start": is_pit,
-                    "StartingGridStatus": status_val,
-
-                    "ExpectedFinish": np.nan,
-                    "ExpFinishClassified": np.nan,
-                    "MedianFinish": np.nan,
-                    "ExpectedPoints": 0.0,
-                    "WinProbability": 0.0,
-                    "Top3Probability": 0.0,
-                    "Top5Probability": 0.0,
-                    "PointsProbability": 0.0,
-                    "DNFProbability": np.nan,
-
-                    "P5": np.nan,
-                    "P10": np.nan,
-                    "P25": np.nan,
-                    "P50": np.nan,
-                    "P75": np.nan,
-                    "P90": np.nan,
-                    "P95": np.nan,
-
-                    "MLExpectedFinish": np.nan,
-                    "PredictedPosition": np.nan,
-                }
-                excluded_rows.append(ex_dict)
+        excluded_rows = (
+            [self._build_excluded_entrant_row(ex_row) for _, ex_row in target_df[~active_mask].iterrows()]
+            if not active_mask.all()
+            else []
+        )
 
         if excluded_rows:
             excluded_result = pd.DataFrame(excluded_rows)
@@ -596,3 +535,69 @@ class MonteCarloSimulator:
             summary["sim_finishes"] = sim_finishes
 
         return result, summary
+
+    @staticmethod
+    def _to_finite_float(val: Any) -> Optional[float]:
+        num = pd.to_numeric(val, errors="coerce")
+        if pd.notna(num) and np.isfinite(num):
+            return float(num)
+        return None
+
+    @classmethod
+    def _build_excluded_entrant_row(cls, ex_row: pd.Series) -> Dict[str, Any]:
+        """Build a zero-probability output row for a DNS/DSQ excluded entrant."""
+        _to_finite_float = cls._to_finite_float
+        q_num = _to_finite_float(ex_row.get("QualifyingPosition"))
+        q_pos_out = int(round(q_num)) if q_num is not None else np.nan
+
+        sim_num = _to_finite_float(ex_row.get("simulation_start_rank"))
+        sim_rank_out = int(round(sim_num)) if sim_num is not None else np.nan
+
+        actual_grid = _to_finite_float(ex_row.get("ActualStartingGrid"))
+        pit_num = _to_finite_float(ex_row.get("is_pit_lane_start"))
+        is_pit = int(round(pit_num)) if pit_num is not None else 0
+
+        pen_num = _to_finite_float(ex_row.get("grid_penalty_places"))
+        if pen_num is None:
+            pen_num = _to_finite_float(ex_row.get("GridPenalty"))
+        assessed_penalty = int(round(pen_num)) if pen_num is not None else 0
+
+        grid_pos_out = np.nan if (is_pit == 1 or actual_grid is None) else int(round(actual_grid))
+        ref_pos = grid_pos_out if pd.notna(grid_pos_out) else sim_rank_out
+        delta = int(ref_pos - q_pos_out) if (pd.notna(ref_pos) and pd.notna(q_pos_out)) else 0
+        status_val = str(ex_row.get("StartingGridStatus", "NON_STARTER"))
+        prov_num = _to_finite_float(ex_row.get("provisional_grid_position"))
+        prov_pos_out = int(round(prov_num)) if prov_num is not None else np.nan
+
+        ex_abbr = ex_row.get("Abbreviation", ex_row.get("Driver", ""))
+        return {
+            "Abbreviation": str(ex_abbr),
+            "TeamName": str(ex_row.get("TeamName", "Unknown")),
+            "QualifyingPosition": q_pos_out,
+            "GridPenalty": assessed_penalty,
+            "grid_penalty_places": assessed_penalty,
+            "grid_vs_quali_delta": delta,
+            "ActualStartingGrid": grid_pos_out,
+            "provisional_grid_position": prov_pos_out,
+            "simulation_start_rank": sim_rank_out,
+            "is_pit_lane_start": is_pit,
+            "StartingGridStatus": status_val,
+            "ExpectedFinish": np.nan,
+            "ExpFinishClassified": np.nan,
+            "MedianFinish": np.nan,
+            "ExpectedPoints": 0.0,
+            "WinProbability": 0.0,
+            "Top3Probability": 0.0,
+            "Top5Probability": 0.0,
+            "PointsProbability": 0.0,
+            "DNFProbability": np.nan,
+            "P5": np.nan,
+            "P10": np.nan,
+            "P25": np.nan,
+            "P50": np.nan,
+            "P75": np.nan,
+            "P90": np.nan,
+            "P95": np.nan,
+            "MLExpectedFinish": np.nan,
+            "PredictedPosition": np.nan,
+        }
