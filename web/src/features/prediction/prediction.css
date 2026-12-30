@@ -1739,3 +1739,17 @@ min-width: 90px;
     flex-shrink: 0;
   }
 }
+
+@media (max-width: 768px) {
+  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-selected td:nth-child(1),
+  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-selected td:nth-child(2) {
+    background: linear-gradient(color-mix(in srgb, var(--ice) 6%, transparent), color-mix(in srgb, var(--ice) 6%, transparent)), var(--surface-1);
+  }
+  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-selected td:nth-child(2) {
+    box-shadow: 1px 0 0 var(--border);
+  }
+  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-hovered td:nth-child(1),
+  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-hovered td:nth-child(2) {
+    background: linear-gradient(color-mix(in srgb, var(--ice) 9%, transparent), color-mix(in srgb, var(--ice) 9%, transparent)), var(--surface-1);
+  }
+}

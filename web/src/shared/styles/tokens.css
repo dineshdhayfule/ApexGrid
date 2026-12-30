@@ -9,6 +9,10 @@
   --border-subtle: rgba(255, 255, 255, 0.05);
   --border: rgba(255, 255, 255, 0.07);
   --border-strong: rgba(255, 255, 255, 0.13);
+  --border-hover: rgba(255, 255, 255, 0.24);
+  --surface-tint: rgba(255, 255, 255, 0.025);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --backdrop: rgba(0, 0, 0, 0.66);
   --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -20,14 +24,18 @@
   --red: #e10600;
   --red-text: #ff4d48;
   --red-dim: rgba(225, 6, 0, 0.14);
+  --red-border: rgba(225, 6, 0, 0.45);
   --danger: #f87171;
   --danger-dim: rgba(248, 113, 113, 0.14);
   --ice: #38bdf8;
   --ice-dim: rgba(56, 189, 248, 0.12);
+  --ice-border: rgba(56, 189, 248, 0.45);
   --green: #22c55e;
   --green-dim: rgba(34, 197, 94, 0.12);
+  --green-border: rgba(34, 197, 94, 0.55);
   --amber: #f5b700;
   --amber-dim: rgba(245, 183, 0, 0.12);
+  --amber-border: rgba(245, 183, 0, 0.42);
   --medal-silver: #d4d4d8;
   --medal-bronze: #cd7f32;
   --teammate-b: #4f8fa3;
@@ -35,6 +43,13 @@
   --svg-axis: #9a9aa4;
   --whisker-stroke: #7c7c8a;
   --focus-ring: rgba(56, 189, 248, 0.55);
+  --focus-ring-soft: rgba(56, 189, 248, 0.18);
+  --shadow-panel: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 18px 40px rgba(0, 0, 0, 0.72);
+  --dur-micro: 140ms;
+  --dur-ui: 240ms;
+  --dur-panel: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
 }

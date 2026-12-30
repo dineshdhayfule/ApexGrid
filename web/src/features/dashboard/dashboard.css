@@ -29,7 +29,7 @@
   width: 100%;
   border-radius: var(--radius-xs);
   background: var(--surface-0);
-  box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.25);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ice) 25%, transparent);
   overflow: hidden;
 }
 
@@ -462,38 +462,38 @@ grid-template-columns: 1fr;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--surface-tint);
   min-width: 0;
   transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
 }
 
 .pitwall-session-card:hover {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--border);
 }
 
 .pitwall-session-card.is-completed {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--surface-tint);
   border-color: transparent;
 }
 
 .pitwall-session-card.is-completed:hover {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--border);
 }
 
 .pitwall-session-card.is-next {
-  border-color: rgba(56, 189, 248, 0.52);
-  background: rgba(56, 189, 248, 0.05);
+  border-color: color-mix(in srgb, var(--ice) 52%, transparent);
+  background: color-mix(in srgb, var(--ice) 5%, transparent);
   box-shadow: inset 0 2px 0 var(--ice);
 }
 
 .pitwall-session-card.is-active-stage {
-  border-color: rgba(56, 189, 248, 0.72);
-  background: rgba(56, 189, 248, 0.06);
+  border-color: color-mix(in srgb, var(--ice) 72%, transparent);
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
 }
 
 .pitwall-session-card.is-live {
-  border-color: rgba(225, 6, 0, 0.72);
-  background: rgba(225, 6, 0, 0.07);
+  border-color: color-mix(in srgb, var(--red) 72%, transparent);
+  background: color-mix(in srgb, var(--red) 7%, transparent);
   box-shadow: inset 0 2px 0 var(--red);
   animation: apex-live-border 1.8s ease-in-out infinite;
 }
@@ -614,7 +614,7 @@ grid-template-columns: 1fr;
 }
 
 .pitwall-stage-pill:hover:not(:disabled) {
-  border-color: rgba(56, 189, 248, 0.55);
+  border-color: var(--focus-ring);
   color: var(--text);
 }
 
@@ -624,8 +624,8 @@ grid-template-columns: 1fr;
 }
 
 .pitwall-stage-pill.is-available {
-  border-color: rgba(34, 197, 94, 0.35);
-  background: rgba(34, 197, 94, 0.06);
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
+  background: color-mix(in srgb, var(--green) 6%, transparent);
   color: var(--text-secondary);
 }
 

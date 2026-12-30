@@ -13,7 +13,7 @@
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75), var(--top-highlight);
+  box-shadow: var(--shadow-panel), var(--top-highlight);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
@@ -145,7 +145,7 @@
 }
 
 .timing-table tr:hover td {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surface-tint);
 }
 
 .timing-table .num {
@@ -255,7 +255,7 @@
 }
 
 .driver-row-tracked td {
-  background: rgba(56, 189, 248, 0.06);
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
 }
 
 .driver-row-tracked td:first-child {
@@ -285,7 +285,7 @@
 .delta-pill.pos {
   color: var(--green);
   background: var(--green-dim);
-  border-color: rgba(34, 197, 94, 0.28);
+  border-color: color-mix(in srgb, var(--green) 28%, transparent);
 }
 
 .delta-pill.zero {
@@ -297,22 +297,22 @@
 .delta-pill.neg {
   color: var(--danger);
   background: var(--danger-dim);
-  border-color: rgba(248, 113, 113, 0.35);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 
 .podium-p1 {
   border-left: 2px solid var(--amber);
-  background: rgba(245, 183, 0, 0.05);
+  background: color-mix(in srgb, var(--amber) 5%, transparent);
 }
 
 .podium-p2 {
   border-left: 2px solid var(--medal-silver);
-  background: rgba(212, 212, 216, 0.04);
+  background: color-mix(in srgb, var(--medal-silver) 4%, transparent);
 }
 
 .podium-p3 {
   border-left: 2px solid var(--medal-bronze);
-  background: rgba(205, 127, 50, 0.05);
+  background: color-mix(in srgb, var(--medal-bronze) 5%, transparent);
 }
 
 .eval-chart-scroll {
@@ -423,30 +423,19 @@ z-index: 4;
 background: var(--surface-2);
   }
   .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.podium-p1 td:nth-child(1), .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.podium-p1 td:nth-child(2) {
-background: linear-gradient(rgba(245, 183, 0, 0.05), rgba(245, 183, 0, 0.05)), var(--surface-1);
+background: linear-gradient(color-mix(in srgb, var(--amber) 5%, transparent), color-mix(in srgb, var(--amber) 5%, transparent)), var(--surface-1);
   }
   .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.podium-p2 td:nth-child(1), .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.podium-p2 td:nth-child(2) {
-background: linear-gradient(rgba(212, 212, 216, 0.04), rgba(212, 212, 216, 0.04)), var(--surface-1);
+background: linear-gradient(color-mix(in srgb, var(--medal-silver) 4%, transparent), color-mix(in srgb, var(--medal-silver) 4%, transparent)), var(--surface-1);
   }
   .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.podium-p3 td:nth-child(1), .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.podium-p3 td:nth-child(2) {
-background: linear-gradient(rgba(205, 127, 50, 0.05), rgba(205, 127, 50, 0.05)), var(--surface-1);
-  }
-  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-selected td:nth-child(1),
-  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-selected td:nth-child(2) {
-    background: linear-gradient(rgba(56, 189, 248, 0.06), rgba(56, 189, 248, 0.06)), var(--surface-1);
-  }
-  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-selected td:nth-child(2) {
-    box-shadow: 1px 0 0 var(--border);
-  }
-  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-hovered td:nth-child(1),
-  .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pred-row-hovered td:nth-child(2) {
-    background: linear-gradient(rgba(56, 189, 248, 0.09), rgba(56, 189, 248, 0.09)), var(--surface-1);
+background: linear-gradient(color-mix(in srgb, var(--medal-bronze) 5%, transparent), color-mix(in srgb, var(--medal-bronze) 5%, transparent)), var(--surface-1);
   }
   .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.driver-row-tracked td:nth-child(1), .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.driver-row-tracked td:nth-child(2) {
-background: linear-gradient(rgba(56, 189, 248, 0.06), rgba(56, 189, 248, 0.06)), var(--surface-1);
+background: linear-gradient(color-mix(in srgb, var(--ice) 6%, transparent), color-mix(in srgb, var(--ice) 6%, transparent)), var(--surface-1);
   }
   .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pinned-row td:nth-child(1), .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pinned-row td:nth-child(2) {
-background: linear-gradient(rgba(245, 183, 0, 0.06), rgba(245, 183, 0, 0.06)), var(--surface-1);
+background: linear-gradient(color-mix(in srgb, var(--amber) 6%, transparent), color-mix(in srgb, var(--amber) 6%, transparent)), var(--surface-1);
   }
   .timing-table:has(td:nth-child(2) .driver-cell, td:nth-child(2) .driver-link-btn) tr.pinned-row td:nth-child(1) {
 box-shadow: inset 2px 0 0 var(--amber);
@@ -479,7 +468,7 @@ max-width: calc(100% - 24px);
 
 .pin-btn:hover {
   color: var(--amber);
-  background: rgba(245, 183, 0, 0.12);
+  background: var(--amber-dim);
 }
 
 .pin-btn.active {
@@ -487,7 +476,7 @@ max-width: calc(100% - 24px);
 }
 
 .pinned-row td {
-  background: rgba(245, 183, 0, 0.06);
+  background: color-mix(in srgb, var(--amber) 6%, transparent);
 }
 
 .pinned-row td:first-child {

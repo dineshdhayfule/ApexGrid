@@ -1307,7 +1307,7 @@ export function PredictionView({
       <div className="pred-lens-legend">
         <span><i style={{ background: 'var(--ice)' }} />Win</span>
         <span><i style={{ background: 'var(--green)' }} />P2–3</span>
-        <span><i style={{ background: '#38bdf8' }} />P4–5</span>
+        <span><i style={{ background: 'var(--ice)' }} />P4–5</span>
         <span><i style={{ background: 'var(--amber)' }} />Pts</span>
         <span><i style={{ background: 'var(--red)' }} />DNF</span>
       </div>
@@ -1337,9 +1337,9 @@ export function PredictionView({
               <span className="pred-odds-bar" aria-hidden="true">
                 {win > 0 && <span style={{ width: `${win}%`, background: 'var(--ice)' }} />}
                 {p23 > 0 && <span style={{ width: `${p23}%`, background: 'var(--green)' }} />}
-                {p45 > 0 && <span style={{ width: `${p45}%`, background: '#38bdf8' }} />}
+                {p45 > 0 && <span style={{ width: `${p45}%`, background: 'var(--ice)' }} />}
                 {p610 > 0 && <span style={{ width: `${p610}%`, background: 'var(--amber)' }} />}
-                {out > 0 && <span style={{ width: `${out}%`, background: 'rgba(255,255,255,0.08)' }} />}
+                {out > 0 && <span style={{ width: `${out}%`, background: 'var(--border)' }} />}
                 {dnf > 0 && <span style={{ width: `${dnf}%`, background: 'var(--red)' }} />}
               </span>
               <span className="pred-lens-meta mono">
@@ -1450,9 +1450,9 @@ export function PredictionView({
   const renderStintsPanel = () => (
     <div className="pred-lens-wrap">
       <div className="pred-lens-legend">
-        <span><i style={{ background: '#e10600' }} />S</span>
-        <span><i style={{ background: '#f5b700' }} />M</span>
-        <span><i style={{ background: '#e5e7eb' }} />H</span>
+        <span><i style={{ background: 'var(--red)' }} />S</span>
+        <span><i style={{ background: 'var(--amber)' }} />M</span>
+        <span><i style={{ background: 'var(--medal-silver)' }} />H</span>
         <span className="pred-lens-legend-right">Lap 1 → {estTotalLaps}</span>
       </div>
       {stintGroups.length === 0 ? (

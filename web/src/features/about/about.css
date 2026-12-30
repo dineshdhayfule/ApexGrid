@@ -14,7 +14,7 @@
 .about-eyebrow {
   align-self: flex-start;
   color: var(--ice);
-  border-color: rgba(56, 189, 248, 0.4);
+  border-color: var(--ice-border);
   background: var(--ice-dim);
 }
 

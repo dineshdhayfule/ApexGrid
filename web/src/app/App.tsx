@@ -624,20 +624,20 @@ export default function App() {
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
             >
-              {/* Outer FIA Red (#e10600) continuous high-speed racing line */}
+              {/* Outer FIA Red continuous high-speed racing line */}
               <path
                 d="M2 21L13.2 5.4C14.3 3.9 16.0 3 17.9 3H52.4L49.2 7.5H19.4L9.7 21H2Z"
-                fill="#e10600"
+                fill="var(--red)"
               />
-              {/* Inner FIA Red (#e10600) apex line */}
+              {/* Inner FIA Red apex line */}
               <path
                 d="M13.5 21L19.8 12.2C20.6 11.1 21.9 10.5 23.3 10.5H46.8L43.9 14.5H25.2L20.5 21H13.5Z"
-                fill="#e10600"
+                fill="var(--red)"
               />
-              {/* Tight-channel White (#f5f5f5) finish slash (2.4-unit parallel gap) */}
+              {/* Tight-channel White finish slash (2.4-unit parallel gap) */}
               <path
                 d="M41.8 21L54.7 3H61.1L48.2 21H41.8Z"
-                fill="#f5f5f5"
+                fill="var(--text)"
               />
             </svg>
             <span className="brand-title" aria-label="ApexGrid">
