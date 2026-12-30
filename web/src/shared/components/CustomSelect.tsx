@@ -140,11 +140,11 @@ export function CustomSelect({
     if (disabled) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (!open) setOpen(true);
+      if (!open) openMenu();
       else moveActive(1);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (!open) setOpen(true);
+      if (!open) openMenu();
       else moveActive(-1);
     } else if (e.key === 'Home') {
       if (!open) return;
@@ -264,7 +264,7 @@ export function CustomSelect({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          aria-labelledby={ariaLabel ? undefined : `${id}-trigger`}
+          aria-labelledby={ariaLabel ? undefined : id}
           className={`cselect-menu${flipUp ? ' up' : ''}${closing ? ' closing' : ''}`}
         >
           {options.length === 0 ? (

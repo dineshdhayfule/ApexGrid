@@ -55,6 +55,7 @@ import {
   getPodiumColorVar,
   isClassifiedStatus,
   isDnsStatus,
+  resolveStartingGrid,
 } from '../../shared/utils/format';
 import type {
   DriverPredictionRow,
@@ -263,7 +264,7 @@ export function PredictionView({
         const changed = new Set<string>();
         const stageChanged = new Set<string>();
         res?.rows.forEach((r) => {
-          const gridVal = r.actual_starting_grid ?? r.qualifying_position;
+          const gridVal = resolveStartingGrid(r);
           const predPos = r.predicted_position;
           const d = gridVal != null && predPos != null ? gridVal - predPos : null;
           nextDeltas.set(r.abbreviation, d);
@@ -298,7 +299,6 @@ export function PredictionView({
             deltaTimerRef.current = null;
           }, 700);
         }
-        hasMountedRowsRef.current = true;
         setResult(res);
       })
       .catch((err) => {
@@ -313,6 +313,12 @@ export function PredictionView({
       controller.abort();
     };
   }, [year, selectedRound, effectiveStage, retryNonce]);
+
+  useEffect(() => {
+    if (result && !hasMountedRowsRef.current) {
+      hasMountedRowsRef.current = true;
+    }
+  }, [result]);
 
   const [prevStageError, setPrevStageError] = useState<string | null>(null);
   useEffect(() => {
@@ -333,10 +339,14 @@ export function PredictionView({
         });
         setPrevStageRows(m);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) {
+      .catch((err) => {
+        if (!controller.signal.aborted && !(err instanceof DOMException && err.name === 'AbortError')) {
           setPrevStageRows(new Map());
-          setPrevStageError('Prior stage snapshot unavailable for delta comparison.');
+          setPrevStageError(
+            err instanceof Error && err.message
+              ? `Prior stage snapshot unavailable (${err.message}).`
+              : 'Prior stage snapshot unavailable for delta comparison.',
+          );
         }
       });
     return () => controller.abort();
@@ -653,7 +663,7 @@ export function PredictionView({
         'ActualStatus',
       ],
       sortedRows.map((r) => {
-        const gridVal = r.actual_starting_grid ?? r.qualifying_position;
+        const gridVal = resolveStartingGrid(r);
         const delta = gridVal != null && r.predicted_position != null ? gridVal - r.predicted_position : null;
         return [
           r.predicted_position,
@@ -720,7 +730,7 @@ export function PredictionView({
       .filter((r): r is typeof r & { predicted_position: number } => r.predicted_position != null)
       .sort((a, b) => a.predicted_position - b.predicted_position)
       .map((r) => {
-        const gridVal = r.actual_starting_grid ?? r.qualifying_position;
+        const gridVal = resolveStartingGrid(r);
         const delta = gridVal != null ? gridVal - r.predicted_position : null;
         return {
           pos: r.predicted_position,
@@ -822,7 +832,7 @@ export function PredictionView({
       .slice(0, 5);
     const movers = rows
       .map((r) => {
-        const g = r.actual_starting_grid ?? r.qualifying_position;
+        const g = resolveStartingGrid(r);
         const p = r.predicted_position;
         const d = g != null && p != null ? g - p : null;
         return { row: r, delta: d };
@@ -930,7 +940,7 @@ export function PredictionView({
           ) : (
             sortedRows.map((row, idx) => {
               const stripe = getTeamColor(row.team_name);
-              const gridVal = row.actual_starting_grid ?? row.qualifying_position;
+              const gridVal = resolveStartingGrid(row);
               const predPos = row.predicted_position;
               const delta = gridVal != null && predPos != null ? gridVal - predPos : null;
               const deltaCls = delta === null || delta === 0 ? 'zero' : delta > 0 ? 'pos' : 'neg';
@@ -1245,7 +1255,7 @@ export function PredictionView({
       ) : (
         sortedRows.map((row) => {
           const stripe = getTeamColor(row.team_name);
-          const gridVal = row.actual_starting_grid ?? row.qualifying_position;
+          const gridVal = resolveStartingGrid(row);
           const predPos = row.predicted_position;
           const actClassified =
             row.actual_status != null ? isClassifiedStatus(row.actual_status) : row.actual_position != null;
@@ -1353,8 +1363,8 @@ export function PredictionView({
       },
       {
         label: 'Grid',
-        a: focusedRow.is_pit_lane_start ? 'PL' : `P${focusedRow.actual_starting_grid ?? focusedRow.qualifying_position ?? '—'}`,
-        b: teammateRow ? (teammateRow.is_pit_lane_start ? 'PL' : `P${teammateRow.actual_starting_grid ?? teammateRow.qualifying_position ?? '—'}`) : '—',
+        a: focusedRow.is_pit_lane_start ? 'PL' : `P${resolveStartingGrid(focusedRow) ?? '—'}`,
+        b: teammateRow ? (teammateRow.is_pit_lane_start ? 'PL' : `P${resolveStartingGrid(teammateRow) ?? '—'}`) : '—',
       },
       {
         label: 'Win%',

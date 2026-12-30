@@ -1,4 +1,4 @@
-import { getPodiumColor } from './format';
+import { getPodiumColor, isClassifiedStatus } from './format';
 
 function escapeCsvCell(value: string | number | null | undefined): string {
   if (value == null) return '';
@@ -42,8 +42,8 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch {
-    // fallback below
+  } catch (err) {
+    console.warn('[ApexGrid] navigator.clipboard.writeText failed, falling back to execCommand:', err);
   }
   try {
     const ta = document.createElement('textarea');
@@ -57,7 +57,8 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     const ok = document.execCommand('copy');
     document.body.removeChild(ta);
     return ok;
-  } catch {
+  } catch (err) {
+    console.warn('[ApexGrid] Fallback clipboard copy failed:', err);
     return false;
   }
 }
@@ -538,12 +539,7 @@ function drawSteppedPodium(
 
 function isDriverClassified(status: string | null | undefined, pos: number | null | undefined): boolean {
   if (!status) return pos != null;
-  const s = status.toLowerCase();
-  if (s === 'finished' || s === 'lapped' || /^\+\d+/.test(s) || s.includes('lap')) return true;
-  if (/\b(dnf|dns|dsq|ret|retired|accident|crash|collision|engine|gearbox|hydraulics|brakes|power\s*unit|electrical|suspension|puncture|overheating|oil|fuel|fire|did\s+not)\b/.test(s)) {
-    return false;
-  }
-  return pos != null;
+  return isClassifiedStatus(status);
 }
 
 function drawClassificationTable(
@@ -650,8 +646,8 @@ function drawClassificationTable(
     const deltaStr = deltaVal != null ? (deltaVal > 0 ? `+${deltaVal}` : `${deltaVal}`) : '';
     ctx.font = '600 13px ui-monospace, Consolas, monospace';
     const rightGridX = xGrid + cols.grid - 10;
-    if (deltaStr) {
-      ctx.fillStyle = deltaVal! > 0 ? '#22c55e' : deltaVal! < 0 ? '#ff4d48' : '#8a8a93';
+    if (deltaVal !== null && deltaStr) {
+      ctx.fillStyle = deltaVal > 0 ? '#22c55e' : deltaVal < 0 ? '#ff4d48' : '#8a8a93';
       const dw = ctx.measureText(deltaStr).width;
       ctx.fillText(deltaStr, rightGridX - dw, textY);
       ctx.fillStyle = '#b3b3bc';
@@ -796,8 +792,8 @@ function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): void 
   const fallbackToDataUrl = () => {
     try {
       triggerAnchorDownload(canvas.toDataURL('image/png'), filename);
-    } catch {
-      // Ignore canvas serialization errors (e.g. tainted canvas or memory limit)
+    } catch (err) {
+      console.warn('[ApexGrid] Canvas PNG download failed:', err);
     }
   };
   if (typeof canvas.toBlob === 'function') {
@@ -812,8 +808,8 @@ function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): void 
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, 'image/png');
       return;
-    } catch {
-      // Fall back to toDataURL below
+    } catch (err) {
+      console.warn('[ApexGrid] canvas.toBlob failed, falling back to toDataURL:', err);
     }
   }
   fallbackToDataUrl();
@@ -833,18 +829,21 @@ async function copyCanvasAsPng(canvas: HTMLCanvasElement): Promise<boolean> {
     blob = await new Promise<Blob | null>((resolve) => {
       try {
         canvas.toBlob(resolve, 'image/png');
-      } catch {
+      } catch (err) {
+        console.warn('[ApexGrid] canvas.toBlob failed during clipboard copy:', err);
         resolve(null);
       }
     });
-  } catch {
+  } catch (err) {
+    console.warn('[ApexGrid] Failed to create PNG blob:', err);
     blob = null;
   }
   if (!blob) return false;
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     return true;
-  } catch {
+  } catch (err) {
+    console.warn('[ApexGrid] navigator.clipboard.write failed for PNG:', err);
     return false;
   }
 }
@@ -1370,7 +1369,7 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
       const ry = startY + idx * rowH;
       const cardH = rowH - 8;
       drawRoundedRect(ctx, marginX, ry, innerW, cardH, 8);
-      ctx.fillStyle = idx % 2 === 0 ? '#0a0a0c' : '#0a0a0c';
+      ctx.fillStyle = '#0a0a0c';
       ctx.fill();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
       ctx.lineWidth = 1;

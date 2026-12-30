@@ -245,14 +245,19 @@ function validateArchivePayload<T>(relPath: string, data: unknown): T {
   if (!isRecord(data)) {
     throw new Error(`Invalid JSON object for '${relPath}'`);
   }
-  if (relPath.startsWith('circuits_') && !Array.isArray(data.circuits)) {
-    throw new Error(`Missing 'circuits' array in '${relPath}'`);
+  if (relPath.startsWith('circuits_') && (!Array.isArray(data.circuits) || !data.circuits.every(isRecord))) {
+    throw new Error(`Invalid 'circuits' array in '${relPath}'`);
   }
-  if ((relPath.startsWith('predictions_') || relPath.startsWith('season_')) && !Array.isArray(data.rounds)) {
-    throw new Error(`Missing 'rounds' array in '${relPath}'`);
+  if ((relPath.startsWith('predictions_') || relPath.startsWith('season_')) && (!Array.isArray(data.rounds) || !data.rounds.every(isRecord))) {
+    throw new Error(`Invalid 'rounds' array in '${relPath}'`);
   }
-  if (relPath === 'manifest.json' && data.seasons !== undefined && !Array.isArray(data.seasons)) {
-    throw new Error(`Invalid 'seasons' field in '${relPath}'`);
+  if (relPath === 'manifest.json') {
+    if (data.seasons !== undefined && !Array.isArray(data.seasons)) {
+      throw new Error(`Invalid 'seasons' field in '${relPath}'`);
+    }
+    if (data.files !== undefined && !isRecord(data.files)) {
+      throw new Error(`Invalid 'files' field in '${relPath}'`);
+    }
   }
   return data as T;
 }
@@ -274,6 +279,11 @@ function sanitizeSeasonSummary(raw: unknown): SeasonSummaryMetrics | null {
     avg_mae_expected: numOrNull(raw.avg_mae_expected),
     avg_spearman: numOrNull(raw.avg_spearman),
     avg_dnf_accuracy: numOrNull(raw.avg_dnf_accuracy),
+    avg_win_brier: numOrNull(raw.avg_win_brier),
+    avg_podium_brier: numOrNull(raw.avg_podium_brier),
+    avg_points_brier: numOrNull(raw.avg_points_brier),
+    avg_rps: numOrNull(raw.avg_rps),
+    avg_win_log_loss: numOrNull(raw.avg_win_log_loss),
   };
 }
 
@@ -327,9 +337,9 @@ async function fetchJsonWithFallback<T>(
   ).__APEXGRID_PREFETCH__;
   if (!bypassCache && !ENV_DATA_BASE && prefetchMap && relPath in prefetchMap) {
     const pending = prefetchMap[relPath];
-    delete prefetchMap[relPath];
     try {
       const prefetched = await withCallerAbort(pending, signal);
+      delete prefetchMap[relPath];
       if (prefetched !== null && prefetched !== undefined) {
         return validateArchivePayload<T>(relPath, prefetched);
       }
@@ -337,6 +347,7 @@ async function fetchJsonWithFallback<T>(
       if (err instanceof DOMException && err.name === 'AbortError') {
         throw err;
       }
+      delete prefetchMap[relPath];
       // Fall back to standard fetch candidates
     }
   }
@@ -446,7 +457,7 @@ function loadCircuits(
   if (existing) return withCallerAbort(existing, signal);
   const promise = (async () => {
     const versionTag = !bypassCache
-      ? await resolveHistoricalVersionTag(year, 'circuits', signal)
+      ? await resolveHistoricalVersionTag(year, 'circuits')
       : null;
     return fetchJsonWithFallback<StaticCircuitsFile>(`circuits_${year}.json`, undefined, {
       bypassCache,
@@ -469,7 +480,7 @@ function loadSeasonIndex(
   if (existing) return withCallerAbort(existing, signal);
   const promise = (async () => {
     const versionTag = !bypassCache
-      ? await resolveHistoricalVersionTag(year, 'index', signal)
+      ? await resolveHistoricalVersionTag(year, 'index')
       : null;
     return fetchJsonWithFallback<StaticSeasonIndexFile>(`season_${year}_index.json`, undefined, {
       bypassCache,
@@ -492,7 +503,7 @@ function loadSeasonPredictions(
   if (existing) return withCallerAbort(existing, signal);
   const promise = (async () => {
     const versionTag = !bypassCache
-      ? await resolveHistoricalVersionTag(year, 'predictions', signal)
+      ? await resolveHistoricalVersionTag(year, 'predictions')
       : null;
     return fetchJsonWithFallback<StaticSeasonFile>(`predictions_${year}.json`, undefined, {
       bypassCache,
@@ -696,26 +707,26 @@ function computeFallbackCalibration(
 }
 
 function mapEvaluationSummary(round: StaticArchiveRound, year: number): EvaluationSummary {
-  const ev = round.evaluation ?? ({} as StaticArchiveEvaluation);
+  const ev = round.evaluation;
   const preds = Array.isArray(round.predictions) ? round.predictions : [];
   const needsFallback =
     Boolean(round.evaluated) &&
-    (ev.win_brier == null ||
-      ev.podium_brier == null ||
-      ev.points_brier == null ||
-      ev.dnf_brier == null ||
-      ev.rps == null ||
-      ev.win_log_loss == null);
+    (ev?.win_brier == null ||
+      ev?.podium_brier == null ||
+      ev?.points_brier == null ||
+      ev?.dnf_brier == null ||
+      ev?.rps == null ||
+      ev?.win_log_loss == null);
   const fallbackCal = needsFallback
     ? computeFallbackCalibration(preds)
     : { winBrier: null, podiumBrier: null, pointsBrier: null, dnfBrier: null, rps: null, winLogLoss: null };
-  const winBrierEst = ev.win_brier == null && fallbackCal.winBrier != null;
-  const podBrierEst = ev.podium_brier == null && fallbackCal.podiumBrier != null;
-  const ptsBrierEst = ev.points_brier == null && fallbackCal.pointsBrier != null;
-  const dnfBrierEst = ev.dnf_brier == null && fallbackCal.dnfBrier != null;
-  const rpsEst = ev.rps == null && fallbackCal.rps != null;
-  const winLlEst = ev.win_log_loss == null && fallbackCal.winLogLoss != null;
-  const cvIsSel = ev.cv_mae == null && round.selection_mae != null;
+  const winBrierEst = ev?.win_brier == null && fallbackCal.winBrier != null;
+  const podBrierEst = ev?.podium_brier == null && fallbackCal.podiumBrier != null;
+  const ptsBrierEst = ev?.points_brier == null && fallbackCal.pointsBrier != null;
+  const dnfBrierEst = ev?.dnf_brier == null && fallbackCal.dnfBrier != null;
+  const rpsEst = ev?.rps == null && fallbackCal.rps != null;
+  const winLlEst = ev?.win_log_loss == null && fallbackCal.winLogLoss != null;
+  const cvIsSel = ev?.cv_mae == null && round.selection_mae != null;
   return {
     year,
     track_key: round.track_key,
@@ -724,14 +735,14 @@ function mapEvaluationSummary(round: StaticArchiveRound, year: number): Evaluati
     stage: round.stage || 'post_race',
     source_file: `predictions_${year}.json`,
     metrics: {
-      mae_expected_finish: ev.mae_expected ?? null,
-      mae_predicted_pos: ev.mae_predicted ?? null,
-      spearman: ev.spearman ?? null,
-      win_brier: ev.win_brier ?? fallbackCal.winBrier,
+      mae_expected_finish: ev?.mae_expected ?? null,
+      mae_predicted_pos: ev?.mae_predicted ?? null,
+      spearman: ev?.spearman ?? null,
+      win_brier: ev?.win_brier ?? fallbackCal.winBrier,
       win_brier_estimated: winBrierEst,
-      podium_brier: ev.podium_brier ?? fallbackCal.podiumBrier,
+      podium_brier: ev?.podium_brier ?? fallbackCal.podiumBrier,
       podium_brier_estimated: podBrierEst,
-      points_brier: ev.points_brier ?? fallbackCal.pointsBrier,
+      points_brier: ev?.points_brier ?? fallbackCal.pointsBrier,
       points_brier_estimated: ptsBrierEst,
       dnf_brier: ev.dnf_brier ?? fallbackCal.dnfBrier,
       dnf_brier_estimated: dnfBrierEst,

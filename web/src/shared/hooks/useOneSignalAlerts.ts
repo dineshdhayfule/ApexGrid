@@ -25,8 +25,8 @@ function readOptimisticAlertsState(): boolean {
     const stored = window.localStorage.getItem(ALERTS_STORAGE_KEY);
     if (stored === 'true') return true;
     if (stored === 'false') return false;
-  } catch {
-    // Ignore storage access errors
+  } catch (err) {
+    console.warn('[ApexGrid] Unable to read alerts preference from localStorage:', err);
   }
   return typeof Notification !== 'undefined' && Notification.permission === 'granted';
 }
@@ -35,8 +35,8 @@ function persistAlertsState(optedIn: boolean): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(ALERTS_STORAGE_KEY, optedIn ? 'true' : 'false');
-  } catch {
-    // Ignore storage access errors
+  } catch (err) {
+    console.warn('[ApexGrid] Unable to persist alerts preference to localStorage:', err);
   }
 }
 
@@ -48,11 +48,13 @@ export function useOneSignalAlerts() {
   const alertsTimeoutRef = useRef<number | null>(null);
   const oneSignalBootedRef = useRef<boolean>(false);
 
+  const scriptErrorCleanupRef = useRef<(() => void) | null>(null);
+
   const bootOneSignal = useCallback(() => {
     const appId = import.meta.env.VITE_ONESIGNAL_APP_ID;
     if (!appId || typeof window === 'undefined' || oneSignalBootedRef.current) return;
     oneSignalBootedRef.current = true;
-    let scriptEl = document.querySelector('script[src*="OneSignalSDK.page.js"]') as HTMLScriptElement | null;
+    let scriptEl = document.querySelector<HTMLScriptElement>('script[src*="OneSignalSDK.page.js"]');
     const onScriptError = () => {
       alertsSdkFailedRef.current = true;
       if (alertsTimeoutRef.current !== null) {
@@ -72,6 +74,9 @@ export function useOneSignalAlerts() {
     } else {
       scriptEl.addEventListener('error', onScriptError);
     }
+    scriptErrorCleanupRef.current = () => {
+      scriptEl?.removeEventListener('error', onScriptError);
+    };
     const base = import.meta.env.BASE_URL || '/';
     const swScope = base.endsWith('/') ? base : `${base}/`;
     const swPath = `${swScope.replace(/^\/+/, '')}OneSignalSDKWorker.js`;
@@ -90,7 +95,8 @@ export function useOneSignalAlerts() {
         );
         setAlertsSubscribed(optedIn);
         persistAlertsState(optedIn);
-      } catch {
+      } catch (err) {
+        console.warn('[ApexGrid] OneSignal.init failed:', err);
         alertsSdkFailedRef.current = true;
         setAlertsError('Push alerts could not initialize in this browser.');
       }
@@ -122,6 +128,8 @@ export function useOneSignalAlerts() {
         window.clearTimeout(alertsTimeoutRef.current);
         alertsTimeoutRef.current = null;
       }
+      scriptErrorCleanupRef.current?.();
+      scriptErrorCleanupRef.current = null;
     };
   }, [bootOneSignal]);
 
@@ -175,7 +183,8 @@ export function useOneSignalAlerts() {
         setAlertsSubscribed(nextOptedIn);
         persistAlertsState(nextOptedIn);
         setAlertsError(null);
-      } catch {
+      } catch (err) {
+        console.warn('[ApexGrid] OneSignal subscription update failed:', err);
         setAlertsError('Unable to update push alert preference.');
       } finally {
         setAlertsBusy(false);

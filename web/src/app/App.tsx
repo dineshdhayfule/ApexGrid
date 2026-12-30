@@ -289,7 +289,9 @@ export default function App() {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navRef = useRef<HTMLElement | null>(null);
   const [navInd, setNavInd] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [pendingRoundParam, setPendingRoundParam] = useState<string | null>(() => initialLoc.current.roundParam);
   const pendingRoundKeyRef = useRef<string | null>(initialLoc.current.roundParam);
+  const pendingYearRef = useRef<number | null>(null);
   const isPopStateRef = useRef<boolean>(false);
   const hasSyncedInitialRef = useRef<boolean>(false);
   const forceReplaceRef = useRef<boolean>(false);
@@ -305,15 +307,19 @@ export default function App() {
         }
         if (Array.isArray(m.seasons) && m.seasons.length > 0) {
           setSeasons(m.seasons);
+          const pendingYear = pendingYearRef.current;
+          pendingYearRef.current = null;
           setYear((curr) => {
+            if (pendingYear !== null && m.seasons.includes(pendingYear)) return pendingYear;
             if (m.seasons.includes(curr)) return curr;
             forceReplaceRef.current = true;
             return m.default_season && m.seasons.includes(m.default_season) ? m.default_season : m.seasons[0];
           });
         }
       })
-      .catch(() => {
-        // Ignore aborts/errors; fall back to currentUtcYear
+      .catch((err) => {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
+        console.warn('[ApexGrid] Failed to load manifest, falling back to default season:', err);
       });
     return () => {
       controller.abort();
@@ -337,6 +343,7 @@ export default function App() {
           null;
         const requestedParam = pendingRoundKeyRef.current;
         pendingRoundKeyRef.current = null;
+        setPendingRoundParam(null);
         const matchedRequested = resolveRoundParam(res.rounds, requestedParam);
         if (requestedParam && !matchedRequested) {
           forceReplaceRef.current = true;
@@ -398,9 +405,14 @@ export default function App() {
 
   const prefetchScreen = useCallback((target: Screen) => {
     if (target === 'dashboard' || target === 'notfound') return;
-    SCREEN_LOADERS[target]().catch(() => {});
+    SCREEN_LOADERS[target]().catch((err) => {
+      console.warn(`[ApexGrid] Screen prefetch failed for "${target}":`, err);
+    });
     if (target === 'predict' && selectedRound?.track_key) {
-      api.prediction(year, selectedRound.track_key, quickStage).catch(() => {});
+      api.prediction(year, selectedRound.track_key, quickStage).catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        console.warn('[ApexGrid] Prediction prefetch failed:', err);
+      });
     }
   }, [year, selectedRound?.track_key, quickStage]);
 
@@ -409,8 +421,8 @@ export default function App() {
     if (next !== 'dashboard' && next !== 'notfound') {
       try {
         await SCREEN_LOADERS[next]();
-      } catch {
-        // Fallback to normal render if preload fails
+      } catch (err) {
+        console.warn(`[ApexGrid] Screen preload failed for "${next}", falling back to lazy render:`, err);
       }
     }
     const doc = document as Document & {
@@ -430,10 +442,15 @@ export default function App() {
         const vt = doc.startViewTransition(() => {
           flushSync(() => setScreen(next));
         });
-        vt?.ready?.catch(() => {});
-        vt?.finished?.catch(() => {});
-        vt?.updateCallbackDone?.catch(() => {});
-      } catch {
+        const ignoreTransitionAbort = (err: unknown) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          console.warn('[ApexGrid] View transition error:', err);
+        };
+        vt?.ready?.catch(ignoreTransitionAbort);
+        vt?.finished?.catch(ignoreTransitionAbort);
+        vt?.updateCallbackDone?.catch(ignoreTransitionAbort);
+      } catch (err) {
+        console.warn('[ApexGrid] startViewTransition failed, switching screen directly:', err);
         setScreen(next);
       }
     } else {
@@ -493,8 +510,14 @@ export default function App() {
       setPredTeam(loc.predTeam);
       setPredView(loc.predView);
       setPredPins(loc.predPins);
-      if (loc.year !== null) {
-        setYear((prev) => (seasons.includes(loc.year!) ? loc.year! : prev));
+      const nextYear = loc.year;
+      if (nextYear !== null) {
+        if (seasons.length === 0) {
+          pendingYearRef.current = nextYear;
+          setYear(nextYear);
+        } else if (seasons.includes(nextYear)) {
+          setYear(nextYear);
+        }
       }
       if (loc.screen === 'standings') {
         setStandingsMode(loc.roundParam ? 'through' : 'full');
@@ -503,8 +526,10 @@ export default function App() {
         const found = resolveRoundParam(rounds, loc.roundParam);
         if (found) {
           setSelectedRound(found);
+          setPendingRoundParam(null);
         } else {
           pendingRoundKeyRef.current = loc.roundParam;
+          setPendingRoundParam(loc.roundParam);
         }
       }
       if (loc.roundParam && window.location.search.includes('round=')) {
@@ -827,7 +852,7 @@ export default function App() {
                   year={year}
                   seasons={seasons}
                   onYearChange={setYear}
-                  selectedTrackKey={selectedRound?.track_key ?? pendingRoundKeyRef.current}
+                  selectedTrackKey={selectedRound?.track_key ?? pendingRoundParam}
                   onSelectTrack={handleSelectTrackFromEval}
                   trackedDriver={trackedDriver}
                   onTrackedDriverChange={setTrackedDriver}

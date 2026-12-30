@@ -26,16 +26,21 @@ export function CircuitBlueprint({
   showMarkings = true,
 }: CircuitBlueprintProps) {
   const [getCircuitPathFn, setGetCircuitPathFn] = useState<GetCircuitPathFn | null>(() => cachedGetCircuitPath);
+  const [loadError, setLoadError] = useState(false);
   useEffect(() => {
     if (getCircuitPathFn) return;
     let active = true;
     import('./circuitPaths')
       .then((mod) => {
         cachedGetCircuitPath = mod.getCircuitPath;
-        if (active) setGetCircuitPathFn(() => mod.getCircuitPath);
+        if (active) {
+          setLoadError(false);
+          setGetCircuitPathFn(() => mod.getCircuitPath);
+        }
       })
-      .catch(() => {
-        // Fallback handled by pending outline state
+      .catch((err) => {
+        console.warn('[ApexGrid] Failed to load circuit paths chunk:', err);
+        if (active) setLoadError(true);
       });
     return () => {
       active = false;
@@ -48,6 +53,17 @@ export function CircuitBlueprint({
   const { ref: bpRef, inView: bpInView } = useInView<HTMLDivElement>({ threshold: 0.85, rootMargin: '0px' });
 
   const geometry = useMemo(() => buildCircuitBlueprintGeometry(spec), [spec]);
+
+  if (loadError) {
+    return (
+      <div className="blueprint-canvas blueprint-fallback" role="img" aria-label={`${displayName} outline unavailable`}>
+        <span className="badge badge-amber">OUTLINE CHUNK UNAVAILABLE</span>
+        <div className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+          {topology.circuit_type.toUpperCase()} · {topology.turns ?? '—'} TURNS
+        </div>
+      </div>
+    );
+  }
 
   if (!getCircuitPathFn) {
     return (

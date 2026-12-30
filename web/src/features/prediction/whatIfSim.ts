@@ -247,8 +247,12 @@ export function runWhatIfSimulation(
     const r = rows[i];
     const ov = scenario.driverOverrides[r.abbreviation];
     const team = r.team_name || 'Unknown';
-    if (!teamIndex.has(team)) teamIndex.set(team, teamIndex.size);
-    driverTeamIdx[i] = teamIndex.get(team)!;
+    let tIdx = teamIndex.get(team);
+    if (tIdx === undefined) {
+      tIdx = teamIndex.size;
+      teamIndex.set(team, tIdx);
+    }
+    driverTeamIdx[i] = tIdx;
 
     isDns[i] = ov?.dns ? 1 : 0;
 

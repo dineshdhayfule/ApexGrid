@@ -127,7 +127,12 @@ export function EvaluationsView({
     Promise.all([
       api.evaluations(year, controller.signal),
       api.evaluationSeasonOverview(year, controller.signal),
-      api.rounds(year, controller.signal).catch(() => null),
+      api.rounds(year, controller.signal).catch((err) => {
+        if (!controller.signal.aborted && !(err instanceof DOMException && err.name === 'AbortError')) {
+          console.warn('[ApexGrid] Failed to load rounds for archetype splits:', err);
+        }
+        return null;
+      }),
     ])
       .then(([listRes, overviewRes, roundsRes]) => {
         if (controller.signal.aborted) return;
@@ -190,6 +195,11 @@ export function EvaluationsView({
     const controller = new AbortController();
     const [yr, track] = selectedKey.split(':');
     const yrNum = Number(yr);
+    if (!Number.isInteger(yrNum) || yrNum < 1950 || !track) {
+      setDetailError('Invalid round identifier');
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     setDetailError(null);
@@ -846,10 +856,7 @@ export function EvaluationsView({
             loading={loading}
             detail={detail}
             comparison={comparison}
-            overviewRounds={overviewRounds}
-            selectedRoundIdx={selectedRoundIdx}
             trackedDriver={trackedDriver}
-            onSelectTrack={handleSelectTrackDirect}
             onJumpToDriver={jumpToDriverTracker}
           />
         </div>

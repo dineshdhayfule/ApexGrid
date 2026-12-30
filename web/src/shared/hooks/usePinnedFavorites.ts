@@ -37,7 +37,8 @@ function readPinned(): PinnedFavorites {
       drivers: normalizeDrivers(parsed.drivers, parsed.driver),
       team: typeof parsed.team === 'string' && parsed.team.trim() ? parsed.team.trim() : null,
     };
-  } catch {
+  } catch (err) {
+    console.warn('[ApexGrid] Unable to read pinned favorites from localStorage:', err);
     return { drivers: [], team: null };
   }
 }
@@ -54,8 +55,8 @@ function writePinned(next: PinnedFavorites): void {
         team: next.team,
       }),
     );
-  } catch {
-    // ignore storage quota / privacy mode errors
+  } catch (err) {
+    console.warn('[ApexGrid] Unable to persist pinned favorites to localStorage:', err);
   }
   for (const fn of listeners) {
     fn();

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -70,9 +70,28 @@ mkdirSync(OUT_DIR, { recursive: true });
 let hadFatalError = false;
 let manifestObj = null;
 
+function resolveSafeOutputPath(name) {
+  if (typeof name !== 'string' || !name || name.startsWith('/') || name.startsWith('\\') || name.includes('..')) {
+    throw new Error(`Unsafe archive filename: ${String(name)}`);
+  }
+  const dest = resolve(OUT_DIR, name);
+  const outPrefix = OUT_DIR.endsWith(sep) ? OUT_DIR : `${OUT_DIR}${sep}`;
+  if (!dest.startsWith(outPrefix)) {
+    throw new Error(`Path traversal rejected for: ${name}`);
+  }
+  return dest;
+}
+
 async function downloadJsonFile(name, required, expectedHash = null) {
-  const url = `${BASE_URL}/${name}`;
-  const dest = join(OUT_DIR, name);
+  let dest;
+  try {
+    dest = resolveSafeOutputPath(name);
+  } catch (err) {
+    console.error(`[fetch-data] ERROR: ${err instanceof Error ? err.message : String(err)}`);
+    if (required) hadFatalError = true;
+    return null;
+  }
+  const url = `${BASE_URL}/${encodeURI(name)}`;
   const hasLocal = existsSync(dest);
 
   if (hasLocal && expectedHash) {
@@ -81,8 +100,8 @@ async function downloadJsonFile(name, required, expectedHash = null) {
         console.log(`[fetch-data] SKIP ${name} (hash match)`);
         return null;
       }
-    } catch {
-      // Fall through to re-download if local read/hash fails
+    } catch (err) {
+      console.warn(`[fetch-data] WARN: Local hash check failed for ${name} (${err instanceof Error ? err.message : String(err)}); re-downloading.`);
     }
   }
 

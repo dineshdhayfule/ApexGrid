@@ -3,7 +3,10 @@ export function isValidIanaTimeZone(tz?: string | null): tz is string {
   try {
     new Intl.DateTimeFormat('en-GB', { timeZone: tz });
     return true;
-  } catch {
+  } catch (err) {
+    if (!(err instanceof RangeError)) {
+      console.warn('[ApexGrid] Unexpected timezone validation error:', err);
+    }
     return false;
   }
 }
@@ -26,7 +29,10 @@ function getDateParts(date: Date, timeZone?: string): { day: string; month: stri
     try {
       const tzParts = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'short' }).formatToParts(date);
       tzName = tzParts.find((p) => p.type === 'timeZoneName')?.value ?? '';
-    } catch {
+    } catch (err) {
+      if (!(err instanceof RangeError)) {
+        console.warn('[ApexGrid] Unexpected timezone short-name format error:', err);
+      }
       tzName = '';
     }
   }
@@ -118,8 +124,6 @@ export function formatSessionTimes(
     isCompleted: refNow >= date.getTime() + liveWindow,
   };
 }
-
-export const SESSION_LIVE_WINDOW_MS = 120 * 60 * 1000;
 
 export type WeekendSessionStatus = 'completed' | 'live' | 'next' | 'upcoming';
 

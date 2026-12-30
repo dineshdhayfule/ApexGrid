@@ -16,7 +16,6 @@ import type {
   DriverDelta,
   EvaluationDetailResponse,
   ModelComparisonResponse,
-  SeasonOverviewRound,
 } from '../../shared/api/types';
 
 type DeltaSortKey =
@@ -45,10 +44,7 @@ interface EvalRoundDetailProps {
   loading: boolean;
   detail: EvaluationDetailResponse | null;
   comparison: ModelComparisonResponse | null;
-  overviewRounds: SeasonOverviewRound[];
-  selectedRoundIdx: number;
   trackedDriver: string;
-  onSelectTrack: (trackKey: string) => void;
   onJumpToDriver: (abbr: string) => void;
 }
 

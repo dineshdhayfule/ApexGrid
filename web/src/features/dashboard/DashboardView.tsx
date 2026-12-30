@@ -156,7 +156,20 @@ export function DashboardView({
     const cached = selectedRound?.cached_stages ?? [];
     if (cached.includes('post_race')) return 'post_race';
     if (cached.includes('after_qualifying')) return 'after_qualifying';
-    if (cached.length > 0) return cached[cached.length - 1] as PredictionStage;
+    if (cached.length > 0) {
+      const last = cached[cached.length - 1];
+      const knownStages: readonly PredictionStage[] = [
+        'pre_fp1',
+        'after_fp1',
+        'after_sprint_qualifying',
+        'after_sprint_race',
+        'after_fp2',
+        'after_fp3',
+        'after_qualifying',
+        'post_race',
+      ];
+      return knownStages.find((s) => s === last) ?? 'pre_fp1';
+    }
     return 'pre_fp1';
   }, [selectedRound?.cached_stages]);
 
@@ -216,7 +229,7 @@ export function DashboardView({
       : null;
 
   const motionEnabled = useMotionEnabled();
-  const { ref: dnaRef, inView: dnaInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
+  const { ref: dnaRef, inView: dnaInView } = useInView<SVGSVGElement>({ threshold: 0.15 });
   const { ref: sparkRef, inView: sparkInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
   const p1Row =
     prediction?.rows.find((r) => r.predicted_position === 1) ?? prediction?.rows[0] ?? null;
@@ -299,7 +312,7 @@ export function DashboardView({
         key: `${sess.slug}-${sess.utc}`,
         slug: sess.slug,
         name: sess.name,
-        utc: sess.utc as string | null,
+        utc: sess.utc,
         stages: getStagesForSessionSlug(sess.slug),
       }));
     }
@@ -866,7 +879,7 @@ export function DashboardView({
                           </div>
                         )}
                         <svg
-                          ref={dnaRef as unknown as React.Ref<SVGSVGElement>}
+                          ref={dnaRef}
                           viewBox={`0 0 ${W} ${H}`}
                           style={{ width: '100%', maxWidth: 330, height: 'auto', display: 'block' }}
                           role="img"

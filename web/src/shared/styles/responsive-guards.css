@@ -12,7 +12,7 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .skeleton, .skeleton::after, .live-dot, .status-dot.online, .status-dot.online::after, .pitwall-session-card.is-live, .apex-enter, .apex-tab-enter, .btn-icon-reload.is-spinning svg, .bp-draw, .bp-drs-reveal, .apex-line-draw, .sf-pulse-ring, .eval-bar-rise, .eval-bar-grow-x, .eval-scatter-dot, .spark-bar-rise, .pred-row-stagger, .apex-delta-flash, .apex-delta-flash::after, .pred-detail-collapse, .pred-detail-collapse.closing, .cselect-menu, .cselect-menu.up, .cselect-menu.closing, .cselect-menu.up.closing, .pred-export-backdrop, .pred-export-backdrop.closing, .pred-export-popover, .pred-export-popover.closing, .chart-tooltip {
+  .skeleton, .skeleton::after, .live-dot, .status-dot.online, .status-dot.online::after, .pitwall-session-card.is-live, .apex-enter, .apex-tab-enter, .bp-draw, .bp-drs-reveal, .apex-line-draw, .sf-pulse-ring, .eval-bar-rise, .eval-bar-grow-x, .eval-scatter-dot, .spark-bar-rise, .pred-row-stagger, .apex-delta-flash, .apex-delta-flash::after, .pred-detail-collapse, .pred-detail-collapse.closing, .cselect-menu, .cselect-menu.up, .cselect-menu.closing, .cselect-menu.up.closing, .pred-export-backdrop, .pred-export-backdrop.closing, .pred-export-popover, .pred-export-popover.closing, .chart-tooltip {
     animation: none !important;
   }
   .bp-draw,
@@ -44,8 +44,7 @@ html[data-page-hidden="true"] .skeleton::after {
   .tracker-round-chip {
     min-height: 36px;
   }
-  .round-stepper-btn,
-  .btn-icon-reload {
+  .round-stepper-btn {
     min-width: 44px;
     min-height: 44px;
   }

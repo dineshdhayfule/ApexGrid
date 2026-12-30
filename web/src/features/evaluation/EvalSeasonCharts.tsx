@@ -3,7 +3,7 @@ import { CustomSelect } from '../../shared/components/CustomSelect';
 import { useInView } from '../../shared/hooks/useInView';
 import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import { useSpring } from '../../shared/hooks/useSpring';
-import { isClassifiedStatus } from '../../shared/utils/format';
+import { isClassifiedStatus, normalizePct } from '../../shared/utils/format';
 import { getTooltipFlipPosition } from './evalHelpers';
 import type { SeasonOverviewRound, SeasonSummaryMetrics } from '../../shared/api/types';
 
@@ -231,7 +231,7 @@ export function EvalSeasonCharts({
         for (const d of r.drivers) {
           const item = extractor(d);
           if (!item) continue;
-          const pct = item.prob > 0 && item.prob <= 1 ? item.prob * 100 : item.prob;
+          const pct = normalizePct(item.prob, 'percent') ?? 0;
           const idx = Math.min(4, Math.max(0, Math.floor(pct / 20)));
           agg[idx].n += 1;
           agg[idx].predSum += pct;

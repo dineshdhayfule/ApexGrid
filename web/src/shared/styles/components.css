@@ -390,10 +390,6 @@
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
 }
 
-.btn-icon-reload:focus-visible {
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
-}
-
 .export-btn:focus-visible {
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
 }
@@ -414,16 +410,6 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-}
-
-.pill-group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--surface-1);
 }
 
 .pill-btn {
@@ -628,7 +614,7 @@
   min-width: 0;
 }
 
-.round-stepper-btn, .btn-icon-reload {
+.round-stepper-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -644,18 +630,14 @@
   transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
 }
 
-.round-stepper-btn:hover:not(:disabled), .btn-icon-reload:hover:not(:disabled) {
+.round-stepper-btn:hover:not(:disabled) {
   border-color: rgba(56, 189, 248, 0.5);
   color: var(--ice);
 }
 
-.round-stepper-btn:disabled, .btn-icon-reload:disabled {
+.round-stepper-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
-}
-
-.btn-icon-reload.is-spinning svg {
-  animation: apex-spin 0.8s linear infinite;
 }
 
 .selector-meta-group {
@@ -816,7 +798,7 @@ padding: 10px 12px;
   color: var(--green);
 }
 
-.btn:active:not(:disabled), .btn-markings:active:not(:disabled), .pill-btn:active:not(:disabled), .sub-tab:active:not(:disabled), .round-stepper-btn:active:not(:disabled), .btn-icon-reload:active:not(:disabled), .export-btn:active:not(:disabled), .cselect-trigger:active:not(:disabled) {
+.btn:active:not(:disabled), .btn-markings:active:not(:disabled), .pill-btn:active:not(:disabled), .sub-tab:active:not(:disabled), .round-stepper-btn:active:not(:disabled), .export-btn:active:not(:disabled), .cselect-trigger:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
 }
 

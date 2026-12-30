@@ -462,13 +462,7 @@ export const DriverSeasonTracker = memo(
             {trackerSummary.rows.map((row) => {
               const rdLabel = row.round.round_num !== null ? String(row.round.round_num).padStart(2, '0') : '--';
               const isSel = row.round.track_key === selectedTrackKey;
-              const actLabel = !row.classified
-                ? String(row.status || '').toUpperCase().includes('DNS')
-                  ? 'DNS'
-                  : 'DNF'
-                : row.actual !== null
-                  ? `P${row.actual}`
-                  : '—';
+              const actLabel = formatRaceStatusLabel(row.status, row.actual);
               const tone = !row.classified
                 ? 'neg'
                 : row.delta != null && row.delta > 0
@@ -521,13 +515,7 @@ export const DriverSeasonTracker = memo(
                           ? 'var(--green)'
                           : 'var(--red-text)';
                   const rdLabel = row.round.round_num !== null ? String(row.round.round_num).padStart(2, '0') : '--';
-                  const actLabel = !row.classified
-                    ? String(row.status || '').toUpperCase().includes('DNS')
-                      ? 'DNS'
-                      : 'DNF'
-                    : row.actual !== null
-                      ? `P${row.actual}`
-                      : '—';
+                  const actLabel = formatRaceStatusLabel(row.status, row.actual);
                   return (
                     <tr
                       key={row.round.track_key}

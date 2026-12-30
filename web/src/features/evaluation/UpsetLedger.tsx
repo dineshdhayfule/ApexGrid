@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { getTeamColor } from '../../shared/utils/teams';
-import { isClassifiedStatus, isDnsStatus } from '../../shared/utils/format';
+import { isClassifiedStatus, isDnsStatus, normalizePct } from '../../shared/utils/format';
 import type { SeasonOverviewRound } from '../../shared/api/types';
 
 interface UpsetLedgerProps {
@@ -44,12 +44,9 @@ export const UpsetLedger = memo(function UpsetLedger({
       for (const d of r.drivers) {
         if (isDnsStatus(d.status)) continue;
         const classified = isClassifiedStatus(d.status);
-        const rawWin = d.win_probability ?? 0;
-        const winPct = rawWin <= 1 && rawWin > 0 ? rawWin * 100 : rawWin;
-        const rawPod = d.podium_probability ?? 0;
-        const podPct = rawPod <= 1 && rawPod > 0 ? rawPod * 100 : rawPod;
-        const rawDnf = d.dnf_probability ?? 0;
-        const dnfPct = rawDnf <= 1 && rawDnf > 0 ? rawDnf * 100 : rawDnf;
+        const winPct = normalizePct(d.win_probability ?? 0, 'percent') ?? 0;
+        const podPct = normalizePct(d.podium_probability ?? 0, 'percent') ?? 0;
+        const dnfPct = normalizePct(d.dnf_probability ?? 0, 'percent') ?? 0;
 
         if (classified && d.actual_position === 1) {
           const p = Math.min(1, Math.max(1e-4, winPct / 100));

@@ -209,7 +209,6 @@ export function useSpringArray(
     };
 
     rafRef.current = window.requestAnimationFrame(tick);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, stiffness, damping, mass, precision, enabled, reduced]);
 
   useEffect(() => {
