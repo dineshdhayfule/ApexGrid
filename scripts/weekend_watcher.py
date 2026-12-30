@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -23,8 +24,11 @@ if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
 
 from apexgrid.data.calendar_service import CalendarEvent, CalendarService
 from apexgrid.services import StageAvailabilityService
+from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.paths import get_cache_dir, get_fastf1_cache_dir, get_runtime_root
 from scripts.export_web_archive import export_archive
+
+logger = get_logger(__name__)
 
 CANDIDATE_STAGE_ORDER: Tuple[str, ...] = (
     "post_race",
@@ -95,7 +99,8 @@ def _read_last_published_key(manifest_path: Optional[Path]) -> str:
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
         return str(data.get("last_published_key") or "")
-    except Exception:
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Unable to read last_published_key from %s: %s", manifest_path, exc)
         return ""
 
 
@@ -133,7 +138,8 @@ def _count_populated_rounds_and_sessions(pred_path: Path) -> Tuple[int, int]:
         return 0, 0
     try:
         payload = json.loads(pred_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Unable to count populated rounds in %s: %s", pred_path, exc)
         return 0, 0
     if not isinstance(payload, dict):
         return 0, 0
@@ -170,7 +176,8 @@ def _count_circuits(circuits_path: Path) -> int:
         return 0
     try:
         payload = json.loads(circuits_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Unable to count circuits in %s: %s", circuits_path, exc)
         return 0
     if not isinstance(payload, dict):
         return 0
@@ -261,7 +268,8 @@ def run_watcher(
     cal = CalendarService(root_dir=root, enable_cache=True)
     try:
         events = cal.get_season_schedule(year, force_refresh=True)
-    except Exception:
+    except (OSError, ValueError, RuntimeError) as exc:
+        logger.warning("Live calendar refresh failed for %s (%s); falling back to cached schedule.", year, exc)
         events = cal.get_season_schedule(year, force_refresh=False)
 
     ev = _select_active_event(events, target_round)
@@ -364,7 +372,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Automated F1 weekend watcher.")
     parser.add_argument("--year", type=int, default=datetime.now(timezone.utc).year)
     parser.add_argument("--round", type=int, default=None, dest="round_num")
-    parser.add_argument("--output-dir", type=Path, default=Path("/tmp/apexgrid-data"))
+    parser.add_argument("--output-dir", type=Path, default=Path(tempfile.gettempdir()) / "apexgrid-data")
     parser.add_argument("--manifest-path", type=Path, default=None)
     parser.add_argument("--force", action="store_true")
     parser.add_argument(

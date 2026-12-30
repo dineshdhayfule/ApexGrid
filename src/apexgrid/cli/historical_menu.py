@@ -1,7 +1,7 @@
 """
 ApexGrid — Historical Stats & Analytics Interactive CLI Menu
 =============================================================
-Interactive terminal presentation layer for Formula 1 historical analytics across 1950–{get_active_season()}.
+Interactive terminal presentation layer for Formula 1 historical analytics (1950–present).
 Fetch-only: All data is queried on-demand and calculated in memory; zero disk persistence.
 Provides guided workflows for:
 1. Driver Statistics & Career Breakdowns
@@ -482,7 +482,8 @@ class HistoricalStatsMenu:
                             keys.add(k)
                             break
             return keys or None
-        except Exception:
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            logger.debug("Unable to resolve active calendar keys: %s", exc)
             return None
 
     def _load_circuits_catalog(self) -> List[Dict[str, Any]]:

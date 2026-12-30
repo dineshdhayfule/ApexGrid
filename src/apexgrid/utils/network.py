@@ -38,12 +38,15 @@ def is_internet_available(timeout: float = 0.5) -> bool:
 
     eff_timeout = min(max(float(timeout), 0.05), 0.5)
     reachable = False
-    with ThreadPoolExecutor(max_workers=len(_PROBE_TARGETS)) as pool:
+    pool = ThreadPoolExecutor(max_workers=len(_PROBE_TARGETS))
+    try:
         futures = [pool.submit(_probe_host, host, port, eff_timeout) for host, port in _PROBE_TARGETS]
         for fut in as_completed(futures):
             if fut.result():
                 reachable = True
                 break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     with _CACHE_LOCK:
         _CACHED_RESULT = (time.monotonic(), reachable)

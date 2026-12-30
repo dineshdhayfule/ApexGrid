@@ -1,15 +1,17 @@
 """
 ApexGrid — Historical Records, Streaks & Milestones Service (Option 9)
 =====================================================================
-Computes all-time Formula 1 milestones across 1950–2026:
+Provides curated static reference Formula 1 milestones (through 2024):
 - Most Grand Prix wins, pole positions, and podium finishes.
 - Consecutive streaks (consecutive wins, consecutive podiums, points finishes, consecutive starts).
 - Age records (youngest & oldest race winners and pole sitters).
 - Unwanted records (most starts without a win or podium).
+
+Note: Data is served from static reference tables rather than live API queries.
 """
 
 from copy import deepcopy
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 class AllTimeRecordsService:
@@ -136,8 +138,9 @@ class AllTimeRecordsService:
         ]
     }
 
-    def __init__(self, api_client=None):
-        pass
+    def __init__(self, api_client: Optional[Any] = None) -> None:
+        # Accepted for DI signature compatibility; service uses curated static reference tables.
+        self._api_client = api_client
 
     def get_all_time_wins(self, top_n: int = 20) -> List[Dict[str, Any]]:
         return deepcopy(self.ALL_TIME_WINS[:top_n])

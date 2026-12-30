@@ -7,16 +7,13 @@ Tagline: Predicting the Race Beyond the Grid.
 
 import math
 import traceback
-from typing import TYPE_CHECKING, List, Optional
+from typing import List, Optional
 
 import typer
 from rich.console import Console
 from rich.markup import escape as rich_escape
 from rich.panel import Panel
 from rich.table import Table
-
-if TYPE_CHECKING:
-    pass
 
 from apexgrid.cli.terminal_ui import get_console
 from apexgrid.utils.paths import get_runtime_root

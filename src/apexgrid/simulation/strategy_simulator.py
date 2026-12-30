@@ -297,29 +297,27 @@ class PitStrategySimulator:
             track_profile=track_profile,
         )
 
+        def _safe_deg(row_data: pd.Series, col: str, default: float) -> float:
+            v = pd.to_numeric(row_data.get(col), errors="coerce")
+            return max(0.0, float(v)) if (pd.notna(v) and np.isfinite(float(v))) else default
+
         driver_candidates = []
         for _, row in target_df.iterrows():
             drv = row.get("Abbreviation", row.get("Driver"))
             if pd.isna(drv) or not str(drv).strip():
                 raise ValueError("target_df rows must contain non-empty 'Abbreviation' or 'Driver'.")
 
-            def _safe_deg(col: str, default: float, row: pd.Series = row) -> float:
-                v = pd.to_numeric(row.get(col), errors="coerce")
-                return max(0.0, float(v)) if (pd.notna(v) and np.isfinite(float(v))) else default
-
             d_deg = {
-                "SOFT": _safe_deg("soft_tyre_deg_rate", self.compounds["SOFT"]["base_deg_rate_sec_per_lap"]),
-                "MEDIUM": _safe_deg("medium_tyre_deg_rate", self.compounds["MEDIUM"]["base_deg_rate_sec_per_lap"]),
-                "HARD": _safe_deg("hard_tyre_deg_rate", self.compounds["HARD"]["base_deg_rate_sec_per_lap"]),
+                "SOFT": _safe_deg(row, "soft_tyre_deg_rate", self.compounds["SOFT"]["base_deg_rate_sec_per_lap"]),
+                "MEDIUM": _safe_deg(row, "medium_tyre_deg_rate", self.compounds["MEDIUM"]["base_deg_rate_sec_per_lap"]),
+                "HARD": _safe_deg(row, "hard_tyre_deg_rate", self.compounds["HARD"]["base_deg_rate_sec_per_lap"]),
             }
             conf_raw = pd.to_numeric(row.get("tyre_deg_confidence"), errors="coerce")
             conf = float(np.clip(conf_raw, 0.0, 1.0)) if (pd.notna(conf_raw) and np.isfinite(float(conf_raw))) else 0.50
 
             # Decouple strategy evaluation from qualifying position so lower qualifiers are not penalized twice
-            drv_base_pace = base_nominal_pace
-
             strategies = self.evaluate_strategy_candidates(
-                base_lap_pace=drv_base_pace,
+                base_lap_pace=base_nominal_pace,
                 total_laps=total_laps,
                 circuit_key=circuit_key,
                 driver_deg_rates=d_deg,

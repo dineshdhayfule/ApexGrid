@@ -7,7 +7,10 @@ from apexgrid.data.data_loader import DataLoader
 from apexgrid.data.data_validator import DataValidator
 from apexgrid.data.roster_resolver import RosterResolver
 from apexgrid.features.build_features import FeatureEngineer
+from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.season_utils import load_cross_season_training_context
+
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -103,7 +106,8 @@ class ReadinessAuditService:
                 else:
                     items.append(ReadinessCheckItem("MISSING", f"Round 1 Season Opener: No prior {year} rounds exist to train predictive models. Minimum 1 completed round is required."))
                     is_ready = False
-            except Exception:
+            except (OSError, ValueError, KeyError, FileNotFoundError) as exc:
+                logger.warning("Cross-season training context unavailable for %s R%s: %s", year, round_num, exc)
                 items.append(ReadinessCheckItem("MISSING", f"Round 1 Season Opener: No prior {year} rounds exist to train predictive models. Minimum 1 completed round is required."))
                 is_ready = False
         elif completed_historical == 0:

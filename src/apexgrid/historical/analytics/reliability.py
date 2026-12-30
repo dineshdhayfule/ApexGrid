@@ -1,15 +1,17 @@
 """
 ApexGrid — Historical Reliability & Attrition Service (Option 10)
 ================================================================
-Analyzes mechanical reliability, DNF causes, and attrition rates across 1950–2026.
-Computes:
+Provides curated static reference mechanical reliability, DNF causes, and
+attrition rates (through 2024):
 - Historical finish rates and mechanical failure percentages across decades.
 - Most attritional races in F1 history (e.g. Monaco 1996, Belgium 1998).
 - Modern vs historical constructor reliability comparisons.
+
+Note: Data is served from static reference tables rather than live API queries.
 """
 
 from copy import deepcopy
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 class ReliabilityAnalyticsService:
@@ -46,8 +48,9 @@ class ReliabilityAnalyticsService:
         {"rank": 5, "constructor": "Aston Martin / Racing Point", "era": "V6 Turbo-Hybrid (2014–2024, static ref)", "starts": 470, "finish_rate_pct": 83.2, "engine": "Mercedes PU106"},
     ]
 
-    def __init__(self, api_client=None):
-        pass
+    def __init__(self, api_client: Optional[Any] = None) -> None:
+        # Accepted for DI signature compatibility; service uses curated static reference tables.
+        self._api_client = api_client
 
     def get_season_attrition_rates(self) -> List[Dict[str, Any]]:
         """

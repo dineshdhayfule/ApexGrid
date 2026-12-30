@@ -387,7 +387,7 @@ class HistoricalQualifyingService:
                     return None
                 else:
                     return round(float(clean) * 1000)
-            except Exception:
+            except (ValueError, TypeError):
                 return None
 
         pole_ms = parse_to_millis(pole_str)

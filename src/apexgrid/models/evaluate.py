@@ -130,6 +130,61 @@ class ModelEvaluator:
     def _resolve_circuit_type(self, test_df: pd.DataFrame, round_num: Any) -> str:
         return self._resolve_circuit_info(test_df, round_num)[1]
 
+    @staticmethod
+    def _empty_walk_forward_result(
+        *,
+        validation_status: str,
+        diagnostic_message: str,
+        empirical_dnf_rate: float,
+        validation_method: str = "none",
+        sample_count: int = 0,
+        requested_rounds: Optional[List[int]] = None,
+        failed_folds: Optional[List[Dict[str, Any]]] = None,
+        completed_folds: Optional[List[int]] = None,
+        ensemble_comparisons: Optional[List[Dict[str, Any]]] = None,
+        best_w_rf: float = 0.40,
+        best_w_xgb: float = 0.30,
+        best_w_ridge: float = 0.30,
+        best_model_name: str = "Unavailable",
+        grid_positions: Optional[np.ndarray] = None,
+        round_predictions: Optional[Dict[str, List[float]]] = None,
+        actuals: Optional[np.ndarray] = None,
+    ) -> Dict[str, Any]:
+        comp_folds = completed_folds if completed_folds is not None else []
+        return {
+            "validation_rounds": comp_folds,
+            "requested_rounds": requested_rounds if requested_rounds is not None else [],
+            "is_out_of_sample": False,
+            "validation_status": validation_status,
+            "validation_method": validation_method,
+            "sample_count": sample_count,
+            "failed_folds": failed_folds if failed_folds is not None else [],
+            "completed_folds": comp_folds,
+            "diagnostic_message": diagnostic_message,
+            "ensemble_comparisons": ensemble_comparisons if ensemble_comparisons is not None else [],
+            "best_w_rf": best_w_rf,
+            "best_w_xgb": best_w_xgb,
+            "best_w_ridge": best_w_ridge,
+            "best_model_name": best_model_name,
+            "best_mae": None,
+            "selected_residuals": np.array([]),
+            "team_residuals": {},
+            "rf_residuals": np.array([]),
+            "xgb_residuals": np.array([]),
+            "ridge_residuals": np.array([]),
+            "multi_residuals": np.array([]),
+            "rf_mae": None,
+            "xgb_mae": None,
+            "ridge_mae": None,
+            "multi_mae": None,
+            "custom_mae": None,
+            "custom_residuals": None,
+            "empirical_dnf_rate": empirical_dnf_rate,
+            "grid_positions": grid_positions if grid_positions is not None else np.array([]),
+            "round_predictions": round_predictions if round_predictions is not None else {},
+            "actuals": actuals if actuals is not None else np.array([]),
+        }
+
     def evaluate_walk_forward(
         self,
         training_df: pd.DataFrame,
@@ -161,75 +216,19 @@ class ModelEvaluator:
             rounds = []
 
         if not rounds:
-            return {
-                "validation_rounds": [],
-                "requested_rounds": [],
-                "is_out_of_sample": False,
-                "validation_status": "UNAVAILABLE",
-                "validation_method": "none",
-                "sample_count": 0,
-                "failed_folds": [],
-                "completed_folds": [],
-                "diagnostic_message": "Insufficient history: training dataset is empty or contains no rounds.",
-                "ensemble_comparisons": [],
-                "best_w_rf": 0.40,
-                "best_w_xgb": 0.30,
-                "best_w_ridge": 0.30,
-                "best_model_name": "Unavailable",
-                "best_mae": None,
-                "selected_residuals": np.array([]),
-                "team_residuals": {},
-                "rf_residuals": np.array([]),
-                "xgb_residuals": np.array([]),
-                "ridge_residuals": np.array([]),
-                "multi_residuals": np.array([]),
-                "rf_mae": None,
-                "xgb_mae": None,
-                "ridge_mae": None,
-                "multi_mae": None,
-                "custom_mae": None,
-                "custom_residuals": None,
-                "empirical_dnf_rate": empirical_dnf_rate,
-                "grid_positions": np.array([]),
-                "round_predictions": {},
-                "actuals": np.array([]),
-            }
+            return self._empty_walk_forward_result(
+                validation_status="UNAVAILABLE",
+                diagnostic_message="Insufficient history: training dataset is empty or contains no rounds.",
+                empirical_dnf_rate=empirical_dnf_rate,
+            )
 
         training_df = prepare_pace_training_rows(training_df.copy())
         if training_df.empty:
-            return {
-                "validation_rounds": [],
-                "requested_rounds": [],
-                "is_out_of_sample": False,
-                "validation_status": "BLOCKED",
-                "validation_method": "none",
-                "sample_count": 0,
-                "failed_folds": [],
-                "completed_folds": [],
-                "diagnostic_message": "No classified-finisher rows are eligible for pace regression.",
-                "ensemble_comparisons": [],
-                "best_w_rf": 0.40,
-                "best_w_xgb": 0.30,
-                "best_w_ridge": 0.30,
-                "best_model_name": "Unavailable",
-                "best_mae": None,
-                "selected_residuals": np.array([]),
-                "team_residuals": {},
-                "rf_residuals": np.array([]),
-                "xgb_residuals": np.array([]),
-                "ridge_residuals": np.array([]),
-                "multi_residuals": np.array([]),
-                "rf_mae": None,
-                "xgb_mae": None,
-                "ridge_mae": None,
-                "multi_mae": None,
-                "custom_mae": None,
-                "custom_residuals": None,
-                "empirical_dnf_rate": empirical_dnf_rate,
-                "grid_positions": np.array([]),
-                "round_predictions": {},
-                "actuals": np.array([]),
-            }
+            return self._empty_walk_forward_result(
+                validation_status="BLOCKED",
+                diagnostic_message="No classified-finisher rows are eligible for pace regression.",
+                empirical_dnf_rate=empirical_dnf_rate,
+            )
         if "ActualFinish" not in training_df.columns:
             raise ValueError("Walk-forward evaluation requires an ActualFinish target column.")
         training_df["ActualFinish"] = pd.to_numeric(
@@ -286,39 +285,11 @@ class ModelEvaluator:
             )
             train_copy = prepare_pace_training_rows(training_df.copy())
             if train_copy.empty:
-                return {
-                    "validation_rounds": [],
-                    "requested_rounds": [],
-                    "is_out_of_sample": False,
-                    "validation_status": "BLOCKED",
-                    "validation_method": "none",
-                    "sample_count": 0,
-                    "failed_folds": [],
-                    "completed_folds": [],
-                    "diagnostic_message": "No classified-finisher rows are eligible for pace regression.",
-                    "ensemble_comparisons": [],
-                    "best_w_rf": 0.40,
-                    "best_w_xgb": 0.30,
-                    "best_w_ridge": 0.30,
-                    "best_model_name": "Unavailable",
-                    "best_mae": None,
-                    "selected_residuals": np.array([]),
-                    "team_residuals": {},
-                    "rf_residuals": np.array([]),
-                    "xgb_residuals": np.array([]),
-                    "ridge_residuals": np.array([]),
-                    "multi_residuals": np.array([]),
-                    "rf_mae": None,
-                    "xgb_mae": None,
-                    "ridge_mae": None,
-                    "multi_mae": None,
-                    "custom_mae": None,
-                    "custom_residuals": None,
-                    "empirical_dnf_rate": 0.158,
-                    "grid_positions": np.array([]),
-                    "round_predictions": {},
-                    "actuals": np.array([]),
-                }
+                return self._empty_walk_forward_result(
+                    validation_status="BLOCKED",
+                    diagnostic_message="No classified-finisher rows are eligible for pace regression.",
+                    empirical_dnf_rate=empirical_dnf_rate,
+                )
             logger.info(
                 f"Early-season (< {min_priors} rounds): skipping in-sample evaluation; "
                 f"using prior fallback."
@@ -614,71 +585,57 @@ class ModelEvaluator:
             else:
                 diagnostic = "Walk-forward validation blocked: no validation folds completed successfully."
             logger.warning(diagnostic)
-            return {
-                "validation_rounds": completed_folds,
-                "requested_rounds": val_rounds,
-                "is_out_of_sample": False,
-                "validation_status": "BLOCKED",
-                "validation_method": "chronological_walk_forward",
-                "sample_count": len(round_actuals),
-                "failed_folds": failed_folds,
-                "completed_folds": completed_folds,
-                "diagnostic_message": diagnostic,
-                "ensemble_comparisons": [
-                    {
-                        "model_name": name,
-                        "rf_weight": w_rf,
-                        "xgb_weight": w_xgb,
-                        "mae": None,
-                        "medae": None,
-                        "rmse": None,
-                        "spearman": None,
-                    }
-                    for w_rf, w_xgb, name in tested_weights
-                ] + [
-                    {
-                        "model_name": "100% Ridge",
-                        "rf_weight": 0.0,
-                        "xgb_weight": 0.0,
-                        "ridge_weight": 1.0,
-                        "mae": None,
-                        "medae": None,
-                        "rmse": None,
-                        "spearman": None,
-                    },
-                    {
-                        "model_name": multi_label,
-                        "rf_weight": p_rf,
-                        "xgb_weight": p_xgb,
-                        "ridge_weight": p_ridge,
-                        "mae": None,
-                        "medae": None,
-                        "rmse": None,
-                        "spearman": None,
-                    },
-                ],
-                "best_w_rf": p_rf,
-                "best_w_xgb": p_xgb,
-                "best_w_ridge": p_ridge,
-                "best_model_name": f"Fallback Baseline ({p_rf * 100:.0f}% RF / {p_xgb * 100:.0f}% XGB / {p_ridge * 100:.0f}% Ridge)",
-                "best_mae": None,
-                "team_residuals": {},
-                "selected_residuals": np.array([]),
-                "rf_residuals": np.array([]),
-                "xgb_residuals": np.array([]),
-                "ridge_residuals": np.array([]),
-                "multi_residuals": np.array([]),
-                "rf_mae": None,
-                "xgb_mae": None,
-                "ridge_mae": None,
-                "multi_mae": None,
-                "custom_mae": None,
-                "custom_residuals": None,
-                "empirical_dnf_rate": empirical_dnf_rate,
-                "grid_positions": np.array(round_grids),
-                "round_predictions": round_predictions,
-                "actuals": np.array(round_actuals),
-            }
+            blocked_comparisons = [
+                {
+                    "model_name": name,
+                    "rf_weight": w_rf,
+                    "xgb_weight": w_xgb,
+                    "mae": None,
+                    "medae": None,
+                    "rmse": None,
+                    "spearman": None,
+                }
+                for w_rf, w_xgb, name in tested_weights
+            ] + [
+                {
+                    "model_name": "100% Ridge",
+                    "rf_weight": 0.0,
+                    "xgb_weight": 0.0,
+                    "ridge_weight": 1.0,
+                    "mae": None,
+                    "medae": None,
+                    "rmse": None,
+                    "spearman": None,
+                },
+                {
+                    "model_name": multi_label,
+                    "rf_weight": p_rf,
+                    "xgb_weight": p_xgb,
+                    "ridge_weight": p_ridge,
+                    "mae": None,
+                    "medae": None,
+                    "rmse": None,
+                    "spearman": None,
+                },
+            ]
+            return self._empty_walk_forward_result(
+                validation_status="BLOCKED",
+                validation_method="chronological_walk_forward",
+                sample_count=len(round_actuals),
+                requested_rounds=val_rounds,
+                failed_folds=failed_folds,
+                completed_folds=completed_folds,
+                diagnostic_message=diagnostic,
+                ensemble_comparisons=blocked_comparisons,
+                best_w_rf=p_rf,
+                best_w_xgb=p_xgb,
+                best_w_ridge=p_ridge,
+                best_model_name=f"Fallback Baseline ({p_rf * 100:.0f}% RF / {p_xgb * 100:.0f}% XGB / {p_ridge * 100:.0f}% Ridge)",
+                empirical_dnf_rate=empirical_dnf_rate,
+                grid_positions=np.array(round_grids),
+                round_predictions=round_predictions,
+                actuals=np.array(round_actuals),
+            )
 
         # Compute summary metrics across all validation rounds
         actuals = np.array(round_actuals)
@@ -743,13 +700,17 @@ class ModelEvaluator:
         })
 
         # Rank configurations strictly by walk-forward MAE (Option 1: dynamic auto-selection)
-        sorted_ensembles = sorted(ensemble_results, key=lambda x: float(x["mae"]))  # type: ignore[arg-type]
-        best_cfg = sorted_ensembles[0]
-        best_w_rf = float(best_cfg["rf_weight"])  # type: ignore[arg-type]
-        best_w_xgb = float(best_cfg["xgb_weight"])  # type: ignore[arg-type]
-        best_w_ridge = float(best_cfg.get("ridge_weight", 0.0))  # type: ignore[arg-type]
+        def _ensemble_mae(cfg: Dict[str, Any]) -> float:
+            val = cfg.get("mae")
+            return float(val) if isinstance(val, (int, float)) else float("inf")
+
+        sorted_ensembles = sorted(ensemble_results, key=_ensemble_mae)
+        best_cfg: Dict[str, Any] = sorted_ensembles[0]
+        best_w_rf = float(best_cfg.get("rf_weight") or 0.0)
+        best_w_xgb = float(best_cfg.get("xgb_weight") or 0.0)
+        best_w_ridge = float(best_cfg.get("ridge_weight") or 0.0)
         best_name = str(best_cfg["model_name"])
-        best_mae = float(best_cfg["mae"])  # type: ignore[arg-type]
+        best_mae = _ensemble_mae(best_cfg)
 
         if best_name in round_predictions and len(round_predictions[best_name]) == len(actuals):
             selected_residuals = np.array(actuals) - np.array(round_predictions[best_name])

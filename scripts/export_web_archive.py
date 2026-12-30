@@ -8,6 +8,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -22,10 +23,15 @@ if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
 
 from apexgrid.data.calendar_service import CalendarEvent, CalendarService
 from apexgrid.data.data_loader import DataLoader
+from apexgrid.features.season_features import classify_race_status
 from apexgrid.pipeline import RacePredictionPipeline
 from apexgrid.pipeline.post_race_evaluator import PostRaceEvaluator
 from apexgrid.services import ReadinessAuditService
+from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.paths import get_runtime_root, resolve_config_file
+from apexgrid.utils.team_mapping import normalize_team_name
+
+logger = get_logger(__name__)
 
 
 def _clean_num(val: Any, decimals: Optional[int] = None) -> Optional[float | int]:
@@ -76,10 +82,13 @@ def build_season_index_payload(year: int, predictions_payload: Dict[str, Any]) -
         if not isinstance(r, dict):
             continue
         root_stage = str(r.get("stage") or "post_race")
-        stage_keys = list(r.get("stages", {}).keys()) if isinstance(r.get("stages"), dict) else []
+        raw_stages = r.get("stages")
+        stage_keys = [str(k) for k in raw_stages.keys()] if isinstance(raw_stages, dict) else []
         cached_stages = list(dict.fromkeys([*stage_keys, root_stage]))
-        preds = r.get("predictions") if isinstance(r.get("predictions"), list) else []
-        ev = r.get("evaluation") if isinstance(r.get("evaluation"), dict) else {}
+        raw_preds = r.get("predictions")
+        preds: List[Any] = raw_preds if isinstance(raw_preds, list) else []
+        raw_ev = r.get("evaluation")
+        ev: Dict[str, Any] = raw_ev if isinstance(raw_ev, dict) else {}
         rounds_index.append(
             {
                 "round": r.get("round"),
@@ -149,7 +158,8 @@ def _to_utc_iso(raw_ts: Any) -> Optional[str]:
         if ts.tzinfo is not None:
             ts = ts.tz_convert(timezone.utc)
         return ts.strftime("%Y-%m-%dT%H:%M:%SZ")
-    except Exception:
+    except (ValueError, TypeError) as exc:
+        logger.debug("Unable to parse timestamp %r as UTC ISO: %s", s, exc)
         return s
 
 
@@ -198,7 +208,8 @@ def _discover_season_rounds(
             events = cached[0]
         else:
             events = cal.get_season_schedule(year)
-    except Exception:
+    except (OSError, ValueError, RuntimeError) as exc:
+        logger.warning("Calendar discovery failed for %s: %s", year, exc)
         events = []
 
     if events:
@@ -284,10 +295,10 @@ _SPRINT_POINTS = {1: 8.0, 2: 7.0, 3: 6.0, 4: 5.0, 5: 4.0, 6: 3.0, 7: 2.0, 8: 1.0
 
 
 def _is_classified_status(status: Optional[str]) -> bool:
-    s = (status or "").strip().lower()
+    s = (status or "").strip()
     if not s:
         return True
-    return s in ("finished", "lapped") or s.startswith("+") or "lap" in s
+    return classify_race_status(s) == "FINISHED"
 
 
 def _load_sprint_results(root_dir: Path, year: int, round_num: int) -> Dict[str, Dict[str, Any]]:
@@ -297,7 +308,8 @@ def _load_sprint_results(root_dir: Path, year: int, round_num: int) -> Dict[str,
         return {}
     try:
         df = pd.read_csv(csv_path)
-    except Exception:
+    except (OSError, ValueError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+        logger.warning("Failed to read sprint results CSV %s: %s", csv_path, exc)
         return {}
     if df.empty:
         return {}
@@ -353,7 +365,8 @@ def _normalize_team_name(raw_name: Optional[str]) -> str:
             return canonical
     if key == "rb" or key.startswith("rb "):
         return "RB"
-    return s
+    mapped = normalize_team_name(s)
+    return s if mapped == "Unknown" else mapped
 
 
 def _map_prediction_rows(
@@ -763,7 +776,8 @@ def _load_existing_rounds(path: Path) -> Dict[int, Dict[str, Any]]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
         return {int(r["round"]): r for r in payload.get("rounds", []) if "round" in r}
-    except Exception:
+    except (OSError, ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        logger.warning("Failed to load existing rounds from %s: %s", path, exc)
         return {}
 
 
@@ -812,7 +826,8 @@ def compact_prior_year_to_post_race(
         return
     try:
         payload = json.loads(pred_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Skipping prior-year compaction for %s (%s): %s", year, pred_path, exc)
         return
     rounds = payload.get("rounds", [])
     needs_compaction = any(
@@ -1104,8 +1119,8 @@ def export_archive(
                     _dump_json(build_season_index_payload(y, y_payload)),
                     encoding="utf-8",
                 )
-            except Exception:
-                pass
+            except (OSError, ValueError, json.JSONDecodeError, TypeError) as exc:
+                logger.warning("Failed to build season index %s: %s", idx_file, exc)
         hashes: Dict[str, str] = {}
         for key, fname in (("predictions", pred_name), ("circuits", circ_name), ("index", idx_name)):
             digest = _sha256_file(output_dir / fname)
@@ -1143,7 +1158,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Export single-model (auto) ApexGrid web archive.")
     parser.add_argument("--year", type=int, default=datetime.now(timezone.utc).year)
     parser.add_argument("--stage", type=str, default="post_race")
-    parser.add_argument("--output-dir", type=Path, default=Path("/tmp/apexgrid-data"))
+    parser.add_argument("--output-dir", type=Path, default=Path(tempfile.gettempdir()) / "apexgrid-data")
     args = parser.parse_args()
 
     manifest = export_archive(

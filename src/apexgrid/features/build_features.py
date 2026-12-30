@@ -431,7 +431,8 @@ def load_prior_circuit_history(
                     if "Year" not in df_csv.columns:
                         df_csv["Year"] = prev_y
                     frames.append(df_csv)
-                except Exception:
+                except (OSError, ValueError, KeyError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+                    logger.warning(f"Skipping unreadable prior race CSV {csv_path}: {exc}")
                     continue
 
     if not frames:
@@ -1136,7 +1137,7 @@ class FeatureEngineer:
                             if col in strat_rnd.columns:
                                 cmap = dict(zip(strat_rnd["Abbreviation"], strat_rnd[col]))
                                 df.loc[rnd_group.index, col] = df.loc[rnd_group.index, "Abbreviation"].map(cmap)
-                except Exception as exc:
+                except (ValueError, KeyError, TypeError) as exc:
                     logger.debug(f"Training pit strategy fallback for round {rnd_val}: {exc}")
 
         if stage is not None:
@@ -1529,8 +1530,8 @@ class FeatureEngineer:
             )
             conv_feat = get_conversion_features_for_grid(effective_grid, target_conv_map, expected_grid_size=effective_expected_size)
             grid_norm_val = (effective_grid - 1.0) / float(max(effective_expected_size - 1, 1))
-            rookie_warm = min(22.0, float(tfv["team_finish_ewma"]) + 1.0) if "team_finish_ewma" in tfv else 12.0
-            rookie_quali_warm = min(22.0, float(tfv.get("team_quali_ewma", tfv["team_finish_ewma"])) + 1.0) if "team_finish_ewma" in tfv else 12.0
+            rookie_warm = min(float(effective_expected_size), float(tfv["team_finish_ewma"]) + 1.0) if "team_finish_ewma" in tfv else 12.0
+            rookie_quali_warm = min(float(effective_expected_size), float(tfv.get("team_quali_ewma", tfv["team_finish_ewma"])) + 1.0) if "team_finish_ewma" in tfv else 12.0
 
             shared_row = self._build_shared_driver_feature_row(
                 round_num=target_round,
@@ -1612,7 +1613,7 @@ class FeatureEngineer:
                         target_df[col] = target_df["Abbreviation"].map(col_map)
             else:
                 defaulted_groups.append("pit_strategy")
-        except Exception as e:
+        except (ValueError, KeyError, TypeError) as e:
             defaulted_groups.append("pit_strategy")
             logger.warning(f"Error simulating pit stop strategy features (using prior defaults): {e}")
 

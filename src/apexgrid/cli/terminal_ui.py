@@ -85,7 +85,7 @@ def get_terminal_width(default: int = 80, min_w: int = 40, max_w: int = 120) -> 
     try:
         size = shutil.get_terminal_size(fallback=(default, 24))
         width = size.columns
-    except Exception:
+    except (OSError, ValueError):
         width = default
     if not isinstance(width, int) or width <= 0:
         width = default
@@ -100,7 +100,7 @@ def get_terminal_height(default: int = 24, min_h: int = 10) -> int:
     try:
         size = shutil.get_terminal_size(fallback=(80, default))
         height = size.lines
-    except Exception:
+    except (OSError, ValueError):
         height = default
     if not isinstance(height, int) or height <= 0:
         height = default
@@ -138,28 +138,25 @@ if HAS_RICH:
     })
 
 _CONSOLE_INSTANCE: Optional[Any] = None
+_CONSOLE_STATE: Optional[tuple[bool, bool]] = None
 
 
 def get_console() -> Optional[Any]:
     """Returns the Rich Console configured for ApexGrid or None if Rich is absent."""
-    global _CONSOLE_INSTANCE
+    global _CONSOLE_INSTANCE, _CONSOLE_STATE
     if not HAS_RICH:
         return None
     no_color = bool(os.environ.get("NO_COLOR"))
     is_tty = bool(getattr(sys.stdout, "isatty", lambda: False)())
-    if (
-        _CONSOLE_INSTANCE is None
-        or getattr(_CONSOLE_INSTANCE, "_apex_no_color", None) != no_color
-        or getattr(_CONSOLE_INSTANCE, "_apex_is_tty", None) != is_tty
-    ):
+    state = (no_color, is_tty)
+    if _CONSOLE_INSTANCE is None or _CONSOLE_STATE != state:
         _CONSOLE_INSTANCE = Console(
             theme=APEX_THEME,
             highlight=False,
             no_color=no_color,
             color_system=None if (no_color or not _supports_color()) else "auto",
         )
-        _CONSOLE_INSTANCE._apex_no_color = no_color  # type: ignore[attr-defined]
-        _CONSOLE_INSTANCE._apex_is_tty = is_tty  # type: ignore[attr-defined]
+        _CONSOLE_STATE = state
     return _CONSOLE_INSTANCE
 
 

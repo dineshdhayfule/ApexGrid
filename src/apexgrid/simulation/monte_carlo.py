@@ -377,7 +377,7 @@ class MonteCarloSimulator:
                 sim_scores = self.race_control_model.simulate_race_control_disruptions_batch(
                     base_scores=sim_scores,
                     running_mask=~dnf_matrix,
-                    p_sc=p_sc_mat,  # type: ignore[arg-type]
+                    p_sc=p_sc_mat,
                     p_vsc=p_vsc,
                     p_red_flag=p_rf,
                     rng=rng,

@@ -121,12 +121,8 @@ class QualifyingPredictor:
             except (ValueError, TypeError) as exc:
                 raise ValueError(f"Invalid championship round: {round_num!r}.") from exc
             event = calendar.get_event_by_round(year, target_round)
-            if (
-                event is not None
-                and event.circuit_key
-                and resolve_circuit_key(track_key_clean, root_dir=self.root_dir)
-            ):
-                requested_key = resolve_circuit_key(track_key_clean, root_dir=self.root_dir)
+            requested_key = resolve_circuit_key(track_key_clean, root_dir=self.root_dir)
+            if event is not None and event.circuit_key and requested_key:
                 if event.circuit_key != requested_key:
                     raise ValueError(
                         f"Round {target_round} in {year} is {event.circuit_key}, not the requested circuit {requested_key}."

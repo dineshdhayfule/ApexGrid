@@ -90,8 +90,8 @@ def is_historical_sprint_round(
                     p_cfg = json.load(sf).get("paths", {})
                 raw_rel = p_cfg.get("raw_data_dir") or p_cfg.get("data_raw") or raw_rel
                 proc_rel = p_cfg.get("processed_data_dir") or p_cfg.get("data_processed") or proc_rel
-            except Exception:
-                pass
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                logger.warning("Failed to read settings.json at %s: %s", settings_path, exc)
         raw_base = Path(raw_rel) if Path(raw_rel).is_absolute() else (runtime_root / raw_rel)
         proc_base = Path(proc_rel) if Path(proc_rel).is_absolute() else (runtime_root / proc_rel)
         raw_season = raw_base / "season" / str(year)
@@ -212,6 +212,7 @@ class DataLoader:
         circuit_name = profile.display_name
         country = ""
         try:
+            from apexgrid.data.calendar_service import CalendarUnavailableError
             from apexgrid.utils.season_utils import get_active_season
 
             event = self.calendar_service.get_event_by_circuit(
@@ -221,8 +222,8 @@ class DataLoader:
                 display_name = event.event_name or display_name
                 circuit_name = event.circuit_name or circuit_name
                 country = event.country or ""
-        except Exception:
-            pass
+        except (CalendarUnavailableError, OSError, ValueError, KeyError, RuntimeError) as exc:
+            logger.debug("Calendar metadata lookup skipped for %s: %s", track_key or track_id, exc)
 
         return {
             "display_name": display_name,

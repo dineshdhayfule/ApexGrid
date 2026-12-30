@@ -394,8 +394,15 @@ def resolve_fia_starting_grid(
     excluded_drivers = set(dns_drivers + race_dsq_drivers) & all_drivers_set
 
     # Sort helper function for qualifying order (respects official position and Q3/Q2/Q1 lap times)
+    row_by_drv = {
+        str(row["Abbreviation"]): row
+        for _, row in out.iterrows()
+    }
+
     def get_sort_key(drv: str):
-        row = out[out["Abbreviation"] == drv].iloc[0]
+        row = row_by_drv.get(drv)
+        if row is None:
+            return (999.0, float("inf"))
         q_pos = row.get("QualifyingPosition", np.nan)
         pos_val = float(q_pos) if pd.notna(q_pos) else 999.0
         t_val = _extract_best_session_laptime(row)

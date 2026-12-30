@@ -143,7 +143,7 @@ def test_circuit_blending_provisional_discount_pre2018_override_and_missing_grid
             {"Abbreviation": "NOR", "TeamName": "McLaren", "GridPosition": 4, "grid_norm": 0.15},
         ]
     )
-    # Permanent: 0.65*10 + 0.35*2 = 7.20
+    # Expected score for permanent circuit: 0.65*10 + 0.35*2 = 7.20
     _, actual_scores = predictor.predict_deterministic(
         df_actual, imputer=imputer, rf_model=rf, circuit_type="permanent", model_mode="rf"
     )

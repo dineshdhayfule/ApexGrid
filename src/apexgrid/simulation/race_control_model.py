@@ -8,7 +8,7 @@ without double-counting baseline DNF hazard rates.
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -46,7 +46,7 @@ class RaceControlModel:
         is_wet: bool = False,
         circuit_type: Optional[str] = None,
         track_profile: Optional[TrackProfile] = None,
-    ) -> Dict[str, float]:
+    ) -> Dict[str, Any]:
         """
         Retrieves smoothed empirical probabilities for SC, VSC, and Red Flag.
         Applies wet-weather hazard multipliers when track is wet.
@@ -74,7 +74,7 @@ class RaceControlModel:
             "p_safety_car": round(p_sc, 3),
             "p_vsc": round(p_vsc, 3),
             "p_red_flag": round(p_rf, 3),
-            "circuit_key": ck,  # type: ignore[dict-item]
+            "circuit_key": ck,
         }
 
     get_circuit_probabilities = get_circuit_event_probabilities
@@ -110,9 +110,7 @@ class RaceControlModel:
         }
 
         def _rand_int(low: int, high: int) -> int:
-            if hasattr(rng, "integers"):
-                return int(rng.integers(low, high))
-            return int(rng.randint(low, high))  # type: ignore[attr-defined]
+            return int(rng.integers(low, high))
 
         gain_scale = self.sc_gain_scale if sc_gain_scale is None else float(sc_gain_scale)
         if has_sc:
@@ -146,7 +144,7 @@ class RaceControlModel:
         self,
         base_scores: np.ndarray,
         running_mask: np.ndarray,
-        p_sc: float,
+        p_sc: Union[float, np.ndarray],
         p_vsc: float,
         p_red_flag: float,
         rng: np.random.Generator,

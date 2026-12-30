@@ -6,6 +6,7 @@ import http.client
 import json
 import re
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
@@ -16,6 +17,48 @@ from apexgrid.utils.driver_mapping import DRIVER_CATALOG
 from apexgrid.utils.logging_utils import get_logger
 
 logger = get_logger("grid_retriever")
+
+
+class _GridTableParser(HTMLParser):
+    """Lightweight stdlib HTML table parser for formula1.com starting-grid pages."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.tables: List[List[List[str]]] = []
+        self._in_table = False
+        self._in_row = False
+        self._in_cell = False
+        self._current_table: List[List[str]] = []
+        self._current_row: List[str] = []
+        self._current_cell: List[str] = []
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        if tag == "table" and not self._in_table:
+            self._in_table = True
+            self._current_table = []
+        elif tag == "tr" and self._in_table:
+            self._in_row = True
+            self._current_row = []
+        elif tag in ("td", "th") and self._in_row:
+            self._in_cell = True
+            self._current_cell = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("td", "th") and self._in_cell:
+            self._in_cell = False
+            self._current_row.append("".join(self._current_cell).strip())
+        elif tag == "tr" and self._in_row:
+            self._in_row = False
+            if self._current_row:
+                self._current_table.append(self._current_row)
+        elif tag == "table" and self._in_table:
+            self._in_table = False
+            if self._current_table:
+                self.tables.append(self._current_table)
+
+    def handle_data(self, data: str) -> None:
+        if self._in_cell:
+            self._current_cell.append(data)
 
 
 class F1WebsiteGridMixin:
@@ -191,17 +234,19 @@ class F1WebsiteGridMixin:
             logger.warning(f"Error fetching starting grid from {grid_url}: {e}")
             return None
 
-        tables = re.findall(r'<table[^>]*>(.*?)</table>', grid_html, re.DOTALL)
-        if not tables:
+        parser = _GridTableParser()
+        parser.feed(grid_html)
+        parser.close()
+        if not parser.tables:
             logger.warning(f"No table element found on {grid_url}")
             return None
 
-        rows = re.findall(r'<tr[^>]*>(.*?)</tr>', tables[0], re.DOTALL)
+        rows = parser.tables[0]
         if len(rows) < 2:
             logger.warning(f"Starting grid table has insufficient rows ({len(rows)}) on {grid_url}")
             return None
 
-        first_data_row_text = re.sub(r'<[^>]+>', ' ', rows[1]).strip().lower()
+        first_data_row_text = " ".join(rows[1]).strip().lower()
         if "no results available" in first_data_row_text or "error" in first_data_row_text:
             logger.info(f"Starting grid is not yet published on {grid_url} ({first_data_row_text})")
             return None
@@ -210,12 +255,14 @@ class F1WebsiteGridMixin:
         table_end = grid_html.find("</table>")
         if table_end != -1:
             snippet = grid_html[table_end:table_end + 3000]
+            for boundary in ("</section>", "</main>", "<footer"):
+                b_idx = snippet.find(boundary)
+                if b_idx != -1:
+                    snippet = snippet[:b_idx]
             clean_snippet = re.sub(r'<[^>]+>', ' ', snippet)
             note_match = re.search(r'Note\s*-\s*([^\n\r<]+)', clean_snippet, re.IGNORECASE)
             if note_match:
-                note_text = note_match.group(1).strip()
-                if "OUR PARTNERS" in note_text:
-                    note_text = note_text.split("OUR PARTNERS")[0].strip()
+                note_text = note_match.group(1).split("OUR PARTNERS")[0].strip()
                 if note_text:
                     stewards_notes.append(note_text)
 
@@ -245,8 +292,7 @@ class F1WebsiteGridMixin:
                     quali_number_lookup[num_norm] = d_code
 
         raw_parsed = []
-        for r in rows[1:]:
-            cells = [re.sub(r'<[^>]+>', '', c).strip() for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>', r, re.DOTALL)]
+        for cells in rows[1:]:
             if len(cells) < 4:
                 continue
             pos_str = cells[0].strip()

@@ -102,8 +102,8 @@ class InteractiveMenu(
             ):
                 try:
                     __import__(mod_name)
-                except Exception:
-                    pass
+                except (ImportError, OSError) as exc:
+                    logger.debug("Optional prewarm skipped for %s: %s", mod_name, exc)
 
         threading.Thread(target=_prewarm, name="apexgrid-prewarm", daemon=True).start()
 
@@ -122,8 +122,8 @@ class InteractiveMenu(
                         from apexgrid.utils.update_check import check_for_update
 
                         self._update_check_result = check_for_update()
-                    except Exception:
-                        pass
+                    except (OSError, ValueError, RuntimeError) as exc:
+                        logger.debug("Background update check failed: %s", exc)
                     finally:
                         self._update_checked = True
 
@@ -212,7 +212,6 @@ class InteractiveMenu(
             )
         console = get_console()
         if HAS_RICH and console and _supports_color():
-            # console.print("[bold #F5F5F7]MAIN MENU[/]\n")
             console.print(f"  {format_menu_divider('Core Pipeline', 'bold #00B4D8')}")
             console.print("  [bold white]1.[/] Predict a Race")
             console.print("  [bold white]2.[/] Load / Collect Data")
@@ -226,7 +225,6 @@ class InteractiveMenu(
             console.print("  [bold white]8.[/] Check for Updates / Upgrade ApexGrid")
             console.print("\n  [bold red]0.[/] Exit\n")
         else:
-            # print(f"{Colors.BOLD}MAIN MENU{Colors.RESET}\n")
             print(f"  {format_menu_divider('Core Pipeline')}")
             print("  1. Predict a Race")
             print("  2. Load / Collect Data")

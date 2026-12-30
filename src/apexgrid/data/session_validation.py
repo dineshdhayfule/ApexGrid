@@ -104,10 +104,10 @@ def validate_session_csv(
     try:
         from apexgrid.data.data_loader import DataLoader
         df = DataLoader.safe_read_csv(path, normalize=False)
-    except Exception:
+    except (OSError, ValueError, pd.errors.EmptyDataError, pd.errors.ParserError):
         try:
             df = pd.read_csv(path)
-        except Exception as e:
+        except (OSError, ValueError, pd.errors.EmptyDataError, pd.errors.ParserError) as e:
             return False, [f"Failed to parse CSV {path.name}: {e}"]
 
     if df is None or df.empty:

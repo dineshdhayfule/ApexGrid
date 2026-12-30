@@ -1,12 +1,14 @@
 """
 ApexGrid — Historical Dominance Analytics Service (Option 8)
 ============================================================
-Quantifies Constructor and Engine Manufacturer dominance across Formula 1 history (1950–2026).
-Computes:
+Provides curated static reference Constructor and Engine Manufacturer dominance
+metrics (through 2024):
 - Constructor all-time win rates, championships, podiums, poles, and 1-2 finishes.
 - Single-season win rates (highest % of races won in a season).
 - Constructor 1-2 finish leaderboards.
 - Decadal & regulatory era dominance breakdowns.
+
+Note: Data is served from static reference tables rather than live API queries.
 """
 
 from typing import Any, Dict, List, Optional
@@ -55,8 +57,9 @@ class DominanceAnalyticsService:
         {"season": 1952, "constructor": "Ferrari", "races": 8, "wins": 7, "win_pct": 87.50, "driver_champs": "Alberto Ascari", "notes": "Ascari won 6 consecutive races with Ferrari 500"},
     ]
 
-    def __init__(self, api_client=None):
-        pass
+    def __init__(self, api_client: Optional[Any] = None) -> None:
+        # Accepted for DI signature compatibility; service uses curated static reference tables.
+        self._api_client = api_client
 
     def get_constructor_dominance(
         self,

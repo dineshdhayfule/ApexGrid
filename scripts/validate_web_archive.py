@@ -157,10 +157,14 @@ def validate_archive(
         return {"errors": 1, "warnings": 0, "issues": [asdict(i) for i in issues]}
 
     try:
-        manifest = json.loads(m_path.read_text(encoding="utf-8"))
-    except Exception as exc:
+        manifest_raw = json.loads(m_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
         issues.append(ValidationIssue("ERROR", None, None, None, "invalid_manifest_json", str(exc)))
         return {"errors": 1, "warnings": 0, "issues": [asdict(i) for i in issues]}
+    if not isinstance(manifest_raw, dict):
+        issues.append(ValidationIssue("ERROR", None, None, None, "invalid_manifest_json", "manifest root is not an object"))
+        return {"errors": 1, "warnings": 0, "issues": [asdict(i) for i in issues]}
+    manifest: Dict[str, Any] = manifest_raw
 
     manifest_seasons = manifest.get("seasons")
     if not isinstance(manifest_seasons, list) or not manifest_seasons:
@@ -168,14 +172,17 @@ def validate_archive(
         return {"errors": 1, "warnings": 0, "issues": [asdict(i) for i in issues]}
 
     target_years = list(years) if years else [int(y) for y in manifest_seasons]
-    files_map = manifest.get("files") if isinstance(manifest.get("files"), dict) else {}
+    raw_files_map = manifest.get("files")
+    files_map: Dict[str, Any] = raw_files_map if isinstance(raw_files_map, dict) else {}
 
     for year in target_years:
-        entry = files_map.get(str(year)) if isinstance(files_map.get(str(year)), dict) else {}
+        raw_entry = files_map.get(str(year))
+        entry: Dict[str, Any] = raw_entry if isinstance(raw_entry, dict) else {}
         pred_name = str(entry.get("predictions") or f"predictions_{year}.json")
         circ_name = str(entry.get("circuits") or f"circuits_{year}.json")
         idx_name = entry.get("index")
-        hashes = entry.get("hashes") if isinstance(entry.get("hashes"), dict) else {}
+        raw_hashes = entry.get("hashes")
+        hashes: Dict[str, Any] = raw_hashes if isinstance(raw_hashes, dict) else {}
 
         pf = data_dir / pred_name
         cf = data_dir / circ_name
@@ -193,13 +200,32 @@ def validate_archive(
 
         if isinstance(idx_name, str) and idx_name:
             ixf = data_dir / idx_name
+            expected_idx_h = hashes.get("index")
             if not ixf.is_file():
                 issues.append(ValidationIssue("ERROR", year, None, None, "missing_file", idx_name))
-            elif isinstance(hashes.get("index"), str) and hashes["index"] and _sha256_file(ixf) != hashes["index"]:
+            elif isinstance(expected_idx_h, str) and expected_idx_h and _sha256_file(ixf) != expected_idx_h:
                 issues.append(ValidationIssue("ERROR", year, None, None, "hash_mismatch", idx_name))
 
-        pdata = json.loads(pf.read_text(encoding="utf-8"))
-        cdata = json.loads(cf.read_text(encoding="utf-8"))
+        try:
+            pdata_raw = json.loads(pf.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            issues.append(ValidationIssue("ERROR", year, None, None, "invalid_predictions_json", str(exc)))
+            continue
+        try:
+            cdata_raw = json.loads(cf.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            issues.append(ValidationIssue("ERROR", year, None, None, "invalid_circuits_json", str(exc)))
+            continue
+
+        if not isinstance(pdata_raw, dict):
+            issues.append(ValidationIssue("ERROR", year, None, None, "invalid_predictions_json", "predictions root is not an object"))
+            continue
+        if not isinstance(cdata_raw, dict):
+            issues.append(ValidationIssue("ERROR", year, None, None, "invalid_circuits_json", "circuits root is not an object"))
+            continue
+
+        pdata: Dict[str, Any] = pdata_raw
+        cdata: Dict[str, Any] = cdata_raw
         p_rounds = pdata.get("rounds") or []
         c_rounds = cdata.get("circuits") or []
 

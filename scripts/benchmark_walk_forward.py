@@ -67,8 +67,14 @@ def run_benchmark(root_dir: Path) -> List[Dict[str, Any]]:
             evaluator = ModelEvaluator(cfg, root_dir=root_dir)
             wf = evaluator.evaluate_walk_forward(train_df, stage=stage, feature_cols=eff_features)
             comps = wf.get("ensemble_comparisons", [])
-            multi_row = next((c for c in comps if "Multi-Model" in c.get("model_name", "")), comps[-1] if comps else {})
-            xgb_row = next((c for c in comps if "100% XGB" in c.get("model_name", "")), {})
+            multi_row: Dict[str, Any] = next(
+                (c for c in comps if "Multi-Model" in str(c.get("model_name", ""))),
+                comps[-1] if comps else {},
+            )
+            xgb_row: Dict[str, Any] = next(
+                (c for c in comps if "100% XGB" in str(c.get("model_name", ""))),
+                {},
+            )
 
             brier = None
             rps = None
@@ -98,14 +104,16 @@ def run_benchmark(root_dir: Path) -> List[Dict[str, Any]]:
 
 
 if __name__ == "__main__":
+    def _fmt(v: Any, d: int = 3) -> str:
+        return f"{v:.{d}f}" if isinstance(v, (int, float)) and np.isfinite(v) else "N/A"
+
     root = Path(__file__).resolve().parents[1]
     rows = run_benchmark(root)
     print(f"{'Stage':<18} {'Scenario':<32} {'MultiMAE':>8} {'BestMAE':>8} {'XgbMAE':>7} {'Spear':>6} {'Pair':>6} {'Brier':>7} {'RPS':>7}")
     print("-" * 106)
     for r in rows:
-        fmt = lambda v, d=3: f"{v:.{d}f}" if isinstance(v, (int, float)) and np.isfinite(v) else "N/A"
         print(
             f"{r['stage']:<18} {r['scenario']:<32} "
-            f"{fmt(r['multi_mae']):>8} {fmt(r['best_mae']):>8} {fmt(r['xgb_mae']):>7} "
-            f"{fmt(r['spearman']):>6} {fmt(r['pairwise']):>6} {fmt(r['brier'], 4):>7} {fmt(r['rps'], 4):>7}"
+            f"{_fmt(r['multi_mae']):>8} {_fmt(r['best_mae']):>8} {_fmt(r['xgb_mae']):>7} "
+            f"{_fmt(r['spearman']):>6} {_fmt(r['pairwise']):>6} {_fmt(r['brier'], 4):>7} {_fmt(r['rps'], 4):>7}"
         )

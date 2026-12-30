@@ -254,7 +254,6 @@ class StartingGridRetriever(F1WebsiteGridMixin, OpenF1GridMixin, HistoricalRaceG
         drivers_seen = set()
         physical_positions = []
         sim_ranks = []
-        n_pit = 0
 
         for idx, entry in enumerate(grid_entries):
             drv = entry.get("driver") or entry.get("Abbreviation")
@@ -281,7 +280,6 @@ class StartingGridRetriever(F1WebsiteGridMixin, OpenF1GridMixin, HistoricalRaceG
                 is_pit = 0
 
             if is_pit == 1:
-                n_pit += 1
                 if grid_pos is not None and not (isinstance(grid_pos, float) and np.isnan(grid_pos)):
                     errors.append(
                         f"Pit-lane starter {drv_clean} has non-null physical grid_pos: {grid_pos}. "

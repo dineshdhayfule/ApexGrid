@@ -364,8 +364,8 @@ class CalendarService:
                                     off = local_ts.strftime("%z")
                                     if len(off) == 5:
                                         track_offset = f"{off[:3]}:{off[3:]}"
-                            except Exception:
-                                pass
+                            except (ValueError, TypeError) as exc:
+                                logger.debug("Failed to parse local session timestamp %r: %s", s_local_raw, exc)
 
                         s_utc_raw = row.get(f"Session{i}DateUtc")
                         if pd.isna(s_utc_raw) or not str(s_utc_raw).strip():
@@ -377,7 +377,8 @@ class CalendarService:
                                 if ts.tzinfo is not None:
                                     ts = ts.tz_convert(dt_timezone.utc)
                                 s_date_iso = ts.strftime("%Y-%m-%dT%H:%M:%SZ")
-                            except Exception:
+                            except (ValueError, TypeError) as exc:
+                                logger.debug("Failed to parse UTC session timestamp %r: %s", s_utc_raw, exc)
                                 s_date_iso = str(s_utc_raw).strip()
                         sessions_dict[s_name] = s_date_iso
 

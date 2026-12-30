@@ -6,7 +6,6 @@ teammate, qualifying, race craft, circuit, standings, session, dominance,
 records, reliability, and regulatory era analytics.
 """
 
-import traceback
 from typing import Optional
 
 import typer
@@ -15,7 +14,10 @@ from rich.panel import Panel
 from rich.table import Table
 
 from apexgrid.cli.terminal_ui import get_console
+from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.season_utils import get_active_season
+
+logger = get_logger(__name__)
 
 APEX_RED = "#E10600"
 TELEMETRY_CYAN = "#00B4D8"
@@ -35,11 +37,11 @@ history_app = typer.Typer(
 )
 
 
-def _print_error(message: str, exc: Optional[Exception] = None, debug: bool = False) -> None:
+def _print_error(message: str, exc: Optional[Exception] = None) -> None:
     """Displays formatted motorsport error alert."""
     console.print(f"[bold {APEX_RED}]Error:[/] [white]{message}[/]")
-    if debug and exc is not None:
-        console.print(f"\n[dim]{traceback.format_exc()}[/dim]")
+    if exc is not None:
+        logger.debug("CLI history command error detail: %s", exc)
 
 
 @history_app.callback(invoke_without_command=True)

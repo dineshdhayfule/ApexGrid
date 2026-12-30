@@ -50,9 +50,10 @@ jobs:
 
       - name: Lint and fast tests
         run: |
-          PYTHONPATH=src python -m compileall -q src tests
-          ruff check src tests
-          PYTHONPATH=src python -m pytest -m "not slow" -q --tb=short
+          PYTHONPATH=src python -m compileall -q src tests scripts
+          ruff check src tests scripts
+          mypy --follow-imports=silent --explicit-package-bases src/apexgrid/pipeline/contracts.py src/apexgrid/services src/apexgrid/data/schemas.py src/apexgrid/models src/apexgrid/simulation src/apexgrid/cli src/apexgrid/historical scripts --ignore-missing-imports
+          PYTHONPATH=src python -m pytest -m "not slow" --cov=apexgrid --cov-report=term-missing --cov-fail-under=45 -q --tb=short
 
   publish:
     needs: verify

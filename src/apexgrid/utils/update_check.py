@@ -68,7 +68,7 @@ def is_version_newer(candidate: Optional[str], current: str) -> bool:
         from packaging.version import Version
 
         return Version(candidate) > Version(current)
-    except Exception:
+    except (ImportError, ValueError, TypeError):
         return _parse_version(candidate) > _parse_version(current)
 
 
@@ -81,7 +81,7 @@ def _read_cached_check(cache_path: Path, ttl_seconds: int) -> Optional[str]:
         latest = payload.get("latest_version")
         if latest and (time.time() - checked_at) < ttl_seconds:
             return str(latest)
-    except Exception:
+    except (OSError, ValueError, json.JSONDecodeError, TypeError):
         return None
     return None
 
@@ -100,8 +100,8 @@ def _write_cached_check(cache_path: Path, latest_version: str) -> None:
             encoding="utf-8",
         )
         os.replace(tmp_path, cache_path)
-    except Exception:
-        pass
+    except (OSError, ValueError, TypeError):
+        return
 
 
 def fetch_latest_pypi_version(timeout: float = 1.5, current_version: str = PACKAGE_VERSION) -> str:
@@ -182,8 +182,8 @@ def is_editable_install() -> bool:
             info = json.loads(direct_url_text)
             if info.get("dir_info", {}).get("editable"):
                 return True
-    except Exception:
-        pass
+    except (OSError, ValueError, TypeError):
+        return
     return False
 
 

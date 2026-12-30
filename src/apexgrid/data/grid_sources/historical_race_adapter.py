@@ -200,11 +200,11 @@ class HistoricalRaceGridMixin:
                     "Abbreviation": str(drv).strip().upper(),
                     "CarNumber": str(c_num) if pd.notna(c_num) else "",
                     "TeamName": str(team).strip(),
-                    "ParticipationRole": "shared_unresolved" if is_shared else "solo_starter",
+                    "ParticipationRole": "solo_starter",
                     "GridPosition": grid_pos,
                     "RaceResultReference": f"{year}_round_{round_num}_race",
                     "is_shared_drive": is_shared,
-                    "is_starting_driver": None if is_shared else True,
+                    "is_starting_driver": True,
                 })
 
         grid_df = pd.DataFrame(physical_entries)

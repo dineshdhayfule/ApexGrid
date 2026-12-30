@@ -108,7 +108,7 @@ class RateLimiter:
                     now_utc = datetime.now(timezone.utc)
                     delta_seconds = (dt - now_utc).total_seconds()
                     backoff_sec = max(delta_seconds, 0.0)
-                except Exception:
+                except (ValueError, TypeError, OverflowError):
                     # Invalid/unparseable header fallback
                     backoff_sec = 5.0
 

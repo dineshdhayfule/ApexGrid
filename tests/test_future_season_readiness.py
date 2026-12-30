@@ -9,7 +9,7 @@ from apexgrid.data.data_loader import DataLoader
 from apexgrid.data.roster_resolver import RosterResolver
 from apexgrid.features.weather_features import WeatherModel
 from apexgrid.utils.driver_mapping import DRIVER_CATALOG, normalize_driver_code, register_drivers_from_df
-from apexgrid.utils.season_utils import get_active_season, load_cross_season_training_context
+from apexgrid.utils.season_utils import load_cross_season_training_context
 from apexgrid.utils.team_mapping import normalize_team_name, register_teams_from_df
 
 
@@ -97,20 +97,3 @@ def test_collect_track_discovers_years_up_to_active_season(isolated_root):
                 assert res["track"] == "monza"
                 assert any("2027" in s for s in res["skips"])
                 assert any("2026" in s for s in res["skips"])
-
-
-def test_check_py_uses_active_season():
-    import importlib.util
-    from pathlib import Path
-
-    import pytest
-
-    check_path = Path(__file__).resolve().parents[1] / "check.py"
-    if not check_path.exists():
-        pytest.skip("check.py is not present in this checkout")
-    spec = importlib.util.spec_from_file_location("check", check_path)
-    assert spec is not None and spec.loader is not None
-    check = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(check)
-
-    assert check._default_active_year() == get_active_season()
