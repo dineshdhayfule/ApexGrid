@@ -15,14 +15,12 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from apexgrid.data.deletion_audit import DeletionAuditLogger
 from apexgrid.utils.circuit_mapping import resolve_circuit_key
 from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.paths import (
-    get_cache_dir,
-    get_runtime_root,
     is_fastf1_cache_active,
     resolve_config_file,
 )
@@ -43,37 +41,25 @@ class DataManager:
         "docs", ".pytest_cache", ".idea", ".vscode", "logs"
     }
 
-    def __init__(self, root_dir: Optional[Path] = None, audit_logger: Optional[DeletionAuditLogger] = None):
-        self.root_dir = (Path(root_dir) if root_dir is not None else get_runtime_root()).resolve()
-        self.cache_dir = get_cache_dir(self.root_dir)
+    def __init__(
+        self,
+        root_dir: Optional[Path] = None,
+        audit_logger: Optional[DeletionAuditLogger] = None,
+        cache_clear_callbacks: Optional[Sequence[Callable[[], None]]] = None,
+    ):
+        from apexgrid.utils.paths import PathSettings
+
+        path_settings = PathSettings.from_root(root_dir)
+        self.root_dir = path_settings.root_dir
+        self.cache_dir = path_settings.cache_dir
         if self.cache_dir == self.root_dir or self.root_dir.is_relative_to(self.cache_dir):
             raise ValueError("Configured cache_dir must not equal or contain the runtime root.")
         self.audit_logger = audit_logger or DeletionAuditLogger(root_dir=self.root_dir)
+        self.cache_clear_callbacks = list(cache_clear_callbacks or ())
 
-        settings_path = resolve_config_file("settings.json", self.root_dir)
-        try:
-            with settings_path.open("r", encoding="utf-8") as settings_file:
-                configured_paths = json.load(settings_file).get("paths", {})
-        except (OSError, ValueError, TypeError) as exc:
-            logger.warning("Unable to load configured data paths from %s: %s", settings_path, exc)
-            configured_paths = {}
-
-        def resolve_data_path(configured: Optional[str], default: str) -> Path:
-            path = Path(configured or default).expanduser()
-            return (path if path.is_absolute() else self.root_dir / path).resolve()
-
-        self.raw_data_dir = resolve_data_path(
-            configured_paths.get("raw_data_dir") or configured_paths.get("data_raw"),
-            "data/raw",
-        )
-        self.processed_data_dir = resolve_data_path(
-            configured_paths.get("processed_data_dir") or configured_paths.get("data_processed"),
-            "data/processed",
-        )
-        self.outputs_dir = resolve_data_path(
-            configured_paths.get("outputs_dir") or configured_paths.get("outputs"),
-            "outputs",
-        )
+        self.raw_data_dir = path_settings.raw_data_dir
+        self.processed_data_dir = path_settings.processed_data_dir
+        self.outputs_dir = path_settings.outputs_dir
 
         # Configured tracks
         self.tracks_config_path = resolve_config_file("tracks.json", self.root_dir)
@@ -874,9 +860,11 @@ class DataManager:
             "clean_all",
             "all_project_generated_data",
         }:
-            from apexgrid.historical.api_client import HistoricalAPIClient
-
-            HistoricalAPIClient.clear_shared_cache()
+            for callback in self.cache_clear_callbacks:
+                try:
+                    callback()
+                except Exception as exc:
+                    logger.warning("Cache clear callback failed: %s", exc)
 
         return {
             "status": status,

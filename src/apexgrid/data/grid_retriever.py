@@ -47,18 +47,9 @@ class StartingGridRetriever(F1WebsiteGridMixin, OpenF1GridMixin, HistoricalRaceG
 
     @staticmethod
     def _resolve_raw_data_dir(root_dir: Path) -> Path:
-        from apexgrid.utils.paths import resolve_config_file
+        from apexgrid.utils.paths import PathSettings
 
-        settings_path = resolve_config_file("settings.json", root_dir)
-        configured_dir = "data/raw"
-        if settings_path.exists():
-            try:
-                paths = json.loads(settings_path.read_text(encoding="utf-8")).get("paths", {})
-                configured_dir = paths.get("raw_data_dir") or configured_dir
-            except (OSError, ValueError, TypeError):
-                pass
-        raw_path = Path(configured_dir).expanduser()
-        return raw_path.resolve() if raw_path.is_absolute() else (root_dir / raw_path).resolve()
+        return PathSettings.from_root(root_dir).raw_data_dir
 
     def __init__(self, root_dir: Optional[Union[str, Path]] = None):
         from apexgrid.utils.paths import get_cache_dir, get_runtime_root

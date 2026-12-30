@@ -8,9 +8,14 @@ Supports both:
 """
 
 import json
+from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional, Union
+
+from apexgrid.utils.logging_utils import get_logger
+
+_paths_logger = get_logger("paths")
 
 # Anchor to package root (src/apexgrid) and repository root
 _PACKAGE_DIR = Path(__file__).resolve().parents[1]
@@ -104,26 +109,78 @@ def resolve_config_file(filename: str, root_dir: Optional[Path] = None) -> Path:
     return get_config_path(filename)
 
 
-def get_cache_dir(root_dir: Optional[Path] = None) -> Path:
-    """Resolve the configured application cache root relative to the runtime root."""
+def _normalize_runtime_root(root_dir: Optional[Union[str, Path]] = None) -> Path:
     root = Path(root_dir) if root_dir is not None else get_runtime_root()
     if root.name == "raw" and root.parent.name == "data":
-        root = root.parent.parent
-    elif root.name == "data":
-        root = root.parent
+        return root.parent.parent
+    if root.name == "data":
+        return root.parent
+    return root
 
-    settings_path = resolve_config_file("settings.json", root if root_dir is not None else None)
-    configured_dir = "data/cache"
-    if settings_path.exists():
-        try:
-            with settings_path.open("r", encoding="utf-8") as settings_file:
-                paths = json.load(settings_file).get("paths", {})
-            configured_dir = paths.get("cache_dir") or configured_dir
-        except (OSError, ValueError, TypeError):
-            pass
 
-    cache_dir = Path(configured_dir).expanduser()
-    return cache_dir.resolve() if cache_dir.is_absolute() else (root / cache_dir).resolve()
+def _resolve_configured_path(root: Path, configured: Optional[str], default: str) -> Path:
+    candidate = Path(configured or default).expanduser()
+    return candidate.resolve() if candidate.is_absolute() else (root / candidate).resolve()
+
+
+@dataclass(frozen=True)
+class PathSettings:
+    """Resolved runtime data, output, and cache directories from settings.json."""
+
+    root_dir: Path
+    raw_data_dir: Path
+    processed_data_dir: Path
+    outputs_dir: Path
+    cache_dir: Path
+    settings_path: Path
+    settings: Dict[str, Any]
+
+    @classmethod
+    def from_root(cls, root_dir: Optional[Union[str, Path]] = None) -> "PathSettings":
+        root = _normalize_runtime_root(root_dir).resolve()
+        settings_path = resolve_config_file("settings.json", root)
+        settings_data: Dict[str, Any] = {}
+        if settings_path.exists():
+            try:
+                loaded = json.loads(settings_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    settings_data = loaded
+            except (OSError, ValueError, TypeError) as exc:
+                _paths_logger.warning("Unable to load configured paths from %s: %s", settings_path, exc)
+        paths_cfg = settings_data.get("paths", {})
+        if not isinstance(paths_cfg, dict):
+            paths_cfg = {}
+
+        return cls(
+            root_dir=root,
+            raw_data_dir=_resolve_configured_path(
+                root,
+                paths_cfg.get("raw_data_dir") or paths_cfg.get("data_raw"),
+                "data/raw",
+            ),
+            processed_data_dir=_resolve_configured_path(
+                root,
+                paths_cfg.get("processed_data_dir") or paths_cfg.get("data_processed"),
+                "data/processed",
+            ),
+            outputs_dir=_resolve_configured_path(
+                root,
+                paths_cfg.get("outputs_dir") or paths_cfg.get("outputs"),
+                "outputs",
+            ),
+            cache_dir=_resolve_configured_path(
+                root,
+                paths_cfg.get("cache_dir"),
+                "data/cache",
+            ),
+            settings_path=settings_path,
+            settings=settings_data,
+        )
+
+
+def get_cache_dir(root_dir: Optional[Path] = None) -> Path:
+    """Resolve the configured application cache root relative to the runtime root."""
+    return PathSettings.from_root(root_dir).cache_dir
 
 
 def get_fastf1_cache_dir(root_dir: Optional[Path] = None) -> Path:

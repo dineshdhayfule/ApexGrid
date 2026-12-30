@@ -65,7 +65,7 @@ class EvaluationOutputsMixin:
             return round_map
         try:
             events = cal_svc.get_season_schedule(year)
-        except Exception:
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
             return round_map
 
         from apexgrid.utils.circuit_mapping import resolve_circuit_key
@@ -311,7 +311,7 @@ class EvaluationOutputsMixin:
             sub = df[cols]
             rows = sub.values.tolist()
             print_table(cols, rows)
-        except Exception as e:
+        except (OSError, ValueError, KeyError, TypeError, UnicodeDecodeError) as e:
             print_error(f"Could not load CSV: {e}")
         menu_mod.prompt_str("Press [Enter] to return", allow_empty=True)
 
@@ -382,7 +382,7 @@ class EvaluationOutputsMixin:
         print_info(f"Loading forecast from {pred_csv_path.name}...")
         try:
             pred_df = pd.read_csv(pred_csv_path)
-        except Exception as e:
+        except (OSError, ValueError, TypeError, UnicodeDecodeError) as e:
             print_error(f"Failed to read CSV: {e}")
             menu_mod.prompt_str("Press [Enter] to return", allow_empty=True)
             return
@@ -556,7 +556,7 @@ class EvaluationOutputsMixin:
         try:
             self._get_pipeline()
             menu_mod.print_success("RacePredictionPipeline initialized without errors.")
-        except Exception as e:
+        except (ImportError, OSError, ValueError, RuntimeError) as e:
             print_error(f"RacePredictionPipeline import failure: {e}")
 
         print(f"\n{Colors.BOLD}Data & Storage Directories:{Colors.RESET}")

@@ -24,7 +24,7 @@ def is_interactive_tty() -> bool:
         stdin_tty = bool(hasattr(sys.stdin, "isatty") and sys.stdin.isatty())
         stdout_tty = bool(hasattr(sys.stdout, "isatty") and sys.stdout.isatty())
         return stdin_tty and stdout_tty
-    except Exception:
+    except (OSError, ValueError, AttributeError):
         return False
 
 
@@ -35,7 +35,7 @@ def get_current_terminal_size(fallback: Tuple[int, int] = (80, 24)) -> Tuple[int
         cols = int(size.columns) if int(size.columns) > 0 else fallback[0]
         rows = int(size.lines) if int(size.lines) > 0 else fallback[1]
         return (cols, rows)
-    except Exception:
+    except (OSError, ValueError, TypeError, AttributeError):
         return fallback
 
 
@@ -64,7 +64,7 @@ class TerminalResizeWatcher:
         try:
             cols, rows = self._size_provider()
             return (int(cols), int(rows))
-        except Exception:
+        except (OSError, ValueError, TypeError):
             return (80, 24)
 
     @property
@@ -154,7 +154,7 @@ class ResizeMonitor:
                     return
                 try:
                     self.watcher.poll_once()
-                except Exception:
+                except (OSError, RuntimeError, ValueError, TypeError):
                     # Never crash a background UI helper thread.
                     pass
 

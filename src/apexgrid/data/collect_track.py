@@ -5,7 +5,6 @@ Strictly excludes target race result during pre-race data collection.
 """
 
 import argparse
-import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -258,16 +257,8 @@ def collect_historical_track_data(
             }
 
     # Target directory setup
-    from apexgrid.utils.paths import enable_fastf1_cache, resolve_config_file
-    raw_dir_rel = "data/raw"
-    settings_path = resolve_config_file("settings.json", root)
-    if settings_path.exists():
-        try:
-            raw_dir_rel = json.loads(settings_path.read_text(encoding="utf-8")).get("paths", {}).get("raw_data_dir") or raw_dir_rel
-        except (OSError, ValueError, TypeError):
-            pass
-    raw_base = Path(raw_dir_rel).expanduser()
-    raw_root = raw_base.resolve() if raw_base.is_absolute() else (root / raw_base).resolve()
+    from apexgrid.utils.paths import PathSettings, enable_fastf1_cache
+    raw_root = PathSettings.from_root(root).raw_data_dir
     hist_dir = output_dir or (raw_root / "tracks" / t_key / "history")
     hist_dir.mkdir(parents=True, exist_ok=True)
 

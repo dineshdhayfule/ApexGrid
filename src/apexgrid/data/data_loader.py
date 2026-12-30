@@ -77,25 +77,17 @@ def is_historical_sprint_round(
         return round_num in sprint_calendar[year]
 
     if season_dir is None:
-        import json
+        from apexgrid.utils.paths import PathSettings
 
-        from apexgrid.utils.paths import get_runtime_root, resolve_config_file
-
-        runtime_root = get_runtime_root()
-        raw_rel, proc_rel = "data/raw", "data/processed"
-        settings_path = resolve_config_file("settings.json", runtime_root)
-        if settings_path.exists():
-            try:
-                with open(settings_path, "r", encoding="utf-8") as sf:
-                    p_cfg = json.load(sf).get("paths", {})
-                raw_rel = p_cfg.get("raw_data_dir") or p_cfg.get("data_raw") or raw_rel
-                proc_rel = p_cfg.get("processed_data_dir") or p_cfg.get("data_processed") or proc_rel
-            except (OSError, ValueError, json.JSONDecodeError) as exc:
-                logger.warning("Failed to read settings.json at %s: %s", settings_path, exc)
-        raw_base = Path(raw_rel) if Path(raw_rel).is_absolute() else (runtime_root / raw_rel)
-        proc_base = Path(proc_rel) if Path(proc_rel).is_absolute() else (runtime_root / proc_rel)
-        raw_season = raw_base / "season" / str(year)
-        proc_season = proc_base / "season" / str(year)
+        path_settings = PathSettings.from_root()
+        raw_season = path_settings.raw_data_dir / "season" / str(year)
+        proc_season = path_settings.processed_data_dir / "season" / str(year)
+        if raw_season.exists():
+            season_dir = raw_season
+        elif proc_season.exists():
+            season_dir = proc_season
+        else:
+            season_dir = raw_season
         if raw_season.exists():
             season_dir = raw_season
         elif proc_season.exists():
@@ -147,31 +139,25 @@ class DataLoader:
         calendar_service: Optional[Any] = None,
         grid_retriever: Optional[Any] = None,
     ):
-        from apexgrid.utils.json_cache import read_static_json_cached
-        from apexgrid.utils.paths import get_cache_dir, get_runtime_root, resolve_config_file
+        from apexgrid.utils.paths import PathSettings, get_cache_dir, get_runtime_root
         self._explicit_root = root_dir is not None
         provided = Path(root_dir) if root_dir else get_runtime_root()
-        settings_path = resolve_config_file("settings.json", provided if self._explicit_root else None)
-        paths_cfg: Dict[str, str] = read_static_json_cached(settings_path).get("paths", {})
-        if not isinstance(paths_cfg, dict):
-            paths_cfg = {}
-        raw_rel = paths_cfg.get("raw_data_dir") or paths_cfg.get("data_raw") or "data/raw"
-        proc_rel = paths_cfg.get("processed_data_dir") or "data/processed"
+        path_settings = PathSettings.from_root(provided if self._explicit_root else None)
 
         if provided.name == "raw" and provided.parent.name == "data":
             self.root_dir = provided.parent.parent
             self.raw_data_dir = provided
-            self.processed_data_dir = self.root_dir / proc_rel
+            self.processed_data_dir = path_settings.processed_data_dir
         elif provided.name == "data":
             self.root_dir = provided.parent
             self.raw_data_dir = provided / "raw"
             self.processed_data_dir = provided / "processed"
         else:
             self.root_dir = provided
-            raw_path = Path(raw_rel).expanduser()
-            proc_path = Path(proc_rel).expanduser()
-            self.raw_data_dir = raw_path if raw_path.is_absolute() else (self.root_dir / raw_path)
-            self.processed_data_dir = proc_path if proc_path.is_absolute() else (self.root_dir / proc_path)
+            self.raw_data_dir = path_settings.raw_data_dir
+            self.processed_data_dir = path_settings.processed_data_dir
+        self._csv_cache: "OrderedDict[Tuple[str, int, int, bool, bool], pd.DataFrame]" = OrderedDict()
+        self._csv_cache_lock = threading.Lock()
         self.cache_dir = get_cache_dir(self.root_dir)
         self._calendar_service = calendar_service
         self._grid_retriever = grid_retriever
@@ -264,16 +250,13 @@ class DataLoader:
         return discovery.discover_seasons(workflow=workflow)
 
     @staticmethod
-    def safe_read_csv(
+    def _read_csv_with_cache(
         file_path: Union[str, Path],
+        cache: "OrderedDict[Tuple[str, int, int, bool, bool], pd.DataFrame]",
+        lock: threading.Lock,
         normalize: bool = False,
         strict: bool = False,
     ) -> Optional[pd.DataFrame]:
-        """
-        Reads a CSV with optional strict handling for required datasets.
-        Non-strict mode returns None for missing, empty, or malformed files;
-        strict mode raises a descriptive exception instead.
-        """
         p = Path(file_path)
         if not p.exists():
             if strict:
@@ -288,10 +271,10 @@ class DataLoader:
             return None
 
         cache_key = (str(p.resolve()), int(stat.st_mtime_ns), int(stat.st_size), bool(normalize), bool(strict))
-        with _CSV_CACHE_LOCK:
-            cached = _CSV_CACHE.get(cache_key)
+        with lock:
+            cached = cache.get(cache_key)
             if cached is not None:
-                _CSV_CACHE.move_to_end(cache_key)
+                cache.move_to_end(cache_key)
                 return cached.copy()
 
         try:
@@ -326,13 +309,46 @@ class DataLoader:
         if normalize:
             df = normalize_driver(df)
 
-        with _CSV_CACHE_LOCK:
-            _CSV_CACHE[cache_key] = df.copy()
-            _CSV_CACHE.move_to_end(cache_key)
-            while len(_CSV_CACHE) > _CSV_CACHE_MAX:
-                _CSV_CACHE.popitem(last=False)
+        with lock:
+            cache[cache_key] = df.copy()
+            cache.move_to_end(cache_key)
+            while len(cache) > _CSV_CACHE_MAX:
+                cache.popitem(last=False)
 
         return df
+
+    @staticmethod
+    def safe_read_csv(
+        file_path: Union[str, Path],
+        normalize: bool = False,
+        strict: bool = False,
+    ) -> Optional[pd.DataFrame]:
+        """
+        Reads a CSV with optional strict handling for required datasets.
+        Non-strict mode returns None for missing, empty, or malformed files;
+        strict mode raises a descriptive exception instead.
+        """
+        return DataLoader._read_csv_with_cache(
+            file_path=file_path,
+            cache=_CSV_CACHE,
+            lock=_CSV_CACHE_LOCK,
+            normalize=normalize,
+            strict=strict,
+        )
+
+    def _read_csv_scoped(
+        self,
+        file_path: Union[str, Path],
+        normalize: bool = False,
+        strict: bool = False,
+    ) -> Optional[pd.DataFrame]:
+        return self._read_csv_with_cache(
+            file_path=file_path,
+            cache=self._csv_cache,
+            lock=self._csv_cache_lock,
+            normalize=normalize,
+            strict=strict,
+        )
 
     def is_sprint_weekend(
         self,
@@ -421,7 +437,7 @@ class DataLoader:
 
             qf = season_dir / f"{year}_round_{r_num}_qualifying.csv"
 
-            df_r = self.safe_read_csv(rf, normalize=True, strict=True)
+            df_r = self._read_csv_scoped(rf, normalize=True, strict=True)
             if df_r is not None and not df_r.empty:
                 from apexgrid.data.schemas import INGEST_RACE_SCHEMA
 
@@ -430,7 +446,7 @@ class DataLoader:
                 races.append(df_r)
 
             if qf.exists():
-                df_q = self.safe_read_csv(qf, normalize=True, strict=True)
+                df_q = self._read_csv_scoped(qf, normalize=True, strict=True)
                 if df_q is not None and not df_q.empty:
                     from apexgrid.data.schemas import INGEST_QUALI_SCHEMA
 
@@ -500,7 +516,7 @@ class DataLoader:
                         break
 
             if rf.exists():
-                df_r = self.safe_read_csv(rf, normalize=True, strict=True)
+                df_r = self._read_csv_scoped(rf, normalize=True, strict=True)
                 if df_r is not None and not df_r.empty:
                     from apexgrid.data.schemas import INGEST_RACE_SCHEMA
 
@@ -509,7 +525,7 @@ class DataLoader:
                     races.append(df_r)
 
             if qf.exists():
-                df_q = self.safe_read_csv(qf, normalize=True, strict=True)
+                df_q = self._read_csv_scoped(qf, normalize=True, strict=True)
                 if df_q is not None and not df_q.empty:
                     from apexgrid.data.schemas import INGEST_QUALI_SCHEMA
 
@@ -585,7 +601,7 @@ class DataLoader:
                 # Sprint weekend: load FP1, Sprint Qualifying, Sprint Race
                 fp1_file = _find_session_file(f"{year}_round_{r_num}_fp1.csv")
                 if fp1_file is not None:
-                    df = self.safe_read_csv(fp1_file, normalize=True)
+                    df = self._read_csv_scoped(fp1_file, normalize=True)
                     if df is not None:
                         from apexgrid.data.session_validation import validate_session_dataframe
                         ok, errs = validate_session_dataframe(df, "fp1")
@@ -599,7 +615,7 @@ class DataLoader:
                     *[f"{year}_round_{r_num}_{sq_name}.csv" for sq_name in ("sprint_qualifying", "sprint_shootout", "sprint_quali", "sq")]
                 )
                 if sq_file is not None:
-                    df = self.safe_read_csv(sq_file, normalize=True)
+                    df = self._read_csv_scoped(sq_file, normalize=True)
                     if df is not None:
                         r_sessions["sprint_qualifying"] = df
 
@@ -608,7 +624,7 @@ class DataLoader:
                     *[f"{year}_round_{r_num}_{sr_name}.csv" for sr_name in ("sprint_race", "sprint", "sr")]
                 )
                 if sr_file is not None:
-                    df = self.safe_read_csv(sr_file, normalize=True)
+                    df = self._read_csv_scoped(sr_file, normalize=True)
                     if df is not None:
                         r_sessions["sprint_race"] = df
 
@@ -618,7 +634,7 @@ class DataLoader:
                 for s in ("fp1", "fp2", "fp3"):
                     sf = _find_session_file(f"{year}_round_{r_num}_{s}.csv")
                     if sf is not None:
-                        df = self.safe_read_csv(sf, normalize=True)
+                        df = self._read_csv_scoped(sf, normalize=True)
                         if df is not None:
                             from apexgrid.data.session_validation import validate_session_dataframe
                             ok, errs = validate_session_dataframe(df, s)
@@ -728,7 +744,7 @@ class DataLoader:
         for p in candidates:
             if p.exists():
                 try:
-                    df = self.safe_read_csv(p, normalize=True, strict=True)
+                    df = self._read_csv_scoped(p, normalize=True, strict=True)
                 except ValueError as exc:
                     logger.warning(f"Skipping unreadable/empty qualifying CSV {p}: {exc}")
                     continue
@@ -769,7 +785,7 @@ class DataLoader:
         for p in candidates:
             if p.exists():
                 try:
-                    df = self.safe_read_csv(p, normalize=True, strict=True)
+                    df = self._read_csv_scoped(p, normalize=True, strict=True)
                 except ValueError as exc:
                     logger.warning(f"Skipping unreadable/empty race CSV {p}: {exc}")
                     continue
@@ -804,7 +820,7 @@ class DataLoader:
             ])
         for p in candidates:
             if p.exists():
-                df = self.safe_read_csv(p, normalize=True)
+                df = self._read_csv_scoped(p, normalize=True)
                 if df is not None:
                     return df
         return None
@@ -834,7 +850,7 @@ class DataLoader:
             ])
         for p in candidates:
             if p.exists():
-                df = self.safe_read_csv(p, normalize=True)
+                df = self._read_csv_scoped(p, normalize=True)
                 if df is not None:
                     return df
         return None
@@ -965,7 +981,7 @@ class DataLoader:
 
             for p in candidates:
                 if p.exists():
-                    df = self.safe_read_csv(p, normalize=True)
+                    df = self._read_csv_scoped(p, normalize=True)
                     if df is not None:
                         if s in ("fp1", "fp2", "fp3"):
                             from apexgrid.data.session_validation import validate_session_dataframe
@@ -996,8 +1012,8 @@ class DataLoader:
         r_path = hist_dir / f"{track_key}_historical_races.csv"
         q_path = hist_dir / f"{track_key}_historical_qualifying.csv"
 
-        df_r = self.safe_read_csv(r_path, normalize=False) if r_path.exists() else None
-        df_q = self.safe_read_csv(q_path, normalize=False) if q_path.exists() else None
+        df_r = self._read_csv_scoped(r_path, normalize=False) if r_path.exists() else None
+        df_q = self._read_csv_scoped(q_path, normalize=False) if q_path.exists() else None
         return df_r, df_q
 
     def load_starting_grid(

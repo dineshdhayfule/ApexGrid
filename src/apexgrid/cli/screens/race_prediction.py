@@ -250,7 +250,7 @@ class RacePredictionMixin:
                 print(f"\n{Colors.CYAN}Discovering {year} F1 calendar...{Colors.RESET}")
                 try:
                     calendar_events = self.calendar_service.get_calendar(year)
-                except Exception as e:
+                except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
                     logger.error(f"Calendar retrieval failure for season {year}: {e}")
                     print_error(f"Failed to retrieve F1 calendar for season {year}: {e}")
                     menu_mod.prompt_str("Press [Enter] to return", allow_empty=True)
@@ -664,7 +664,7 @@ class RacePredictionMixin:
                     capabilities=caps,
                     weekend_only=selected_weekend_only,
                 )
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
             logger.error(f"Pipeline execution error: {e}", exc_info=True)
             print_error(f"Pipeline execution error [{type(e).__name__}]: {e}")
             menu_mod.prompt_str("Press [Enter] to return", allow_empty=True)
@@ -952,7 +952,7 @@ class RacePredictionMixin:
                     results["year"],
                     stage="after_qualifying",
                 )
-            except Exception:
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError):
                 grid_df = None
 
         grid_lookup: Dict[str, pd_local.Series] = {}

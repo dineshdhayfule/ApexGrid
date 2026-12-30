@@ -82,14 +82,12 @@ class RacePredictionPipeline:
         with open(resolve_config_file("model_config.json", root_dir), "r", encoding="utf-8") as f:
             self.model_config = json.load(f)
 
-        with open(resolve_config_file("settings.json", root_dir), "r", encoding="utf-8") as f:
-            self.settings = json.load(f)
+        from apexgrid.utils.paths import PathSettings
 
-        paths_cfg = self.settings.get("paths", {})
-        raw_path = Path(paths_cfg.get("raw_data_dir") or paths_cfg.get("data_raw") or "data/raw").expanduser()
-        out_path = Path(paths_cfg.get("outputs_dir") or paths_cfg.get("outputs") or "outputs").expanduser()
-        self.data_dir = raw_path if raw_path.is_absolute() else (self.root_dir / raw_path)
-        self.output_dir = out_path if out_path.is_absolute() else (self.root_dir / out_path)
+        path_settings = PathSettings.from_root(root_dir)
+        self.settings = path_settings.settings
+        self.data_dir = path_settings.raw_data_dir
+        self.output_dir = path_settings.outputs_dir
         self.artifact_store: ArtifactStore = artifact_store or LocalArtifactStore(self.output_dir)
         self.cache_backend: CacheBackend = cache_backend or DiskCacheBackend(
             get_walk_forward_cache_dir(self.root_dir)

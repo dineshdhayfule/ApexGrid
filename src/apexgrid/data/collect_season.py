@@ -21,7 +21,6 @@ and fault-tolerant collection.
 """
 
 import argparse
-import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -803,18 +802,10 @@ def collect_season_data(
     elif include_practice is False and session_mode == "full":
         session_mode = "prediction_only"
 
-    from apexgrid.utils.paths import enable_fastf1_cache, get_runtime_root, resolve_config_file
-    root = get_runtime_root()
-    raw_dir_rel = "data/raw"
-    settings_path = resolve_config_file("settings.json", root)
-    if settings_path.exists():
-        try:
-            raw_dir_rel = json.loads(settings_path.read_text(encoding="utf-8")).get("paths", {}).get("raw_data_dir") or raw_dir_rel
-        except (OSError, ValueError, TypeError):
-            pass
-    raw_base = Path(raw_dir_rel).expanduser()
-    raw_root = raw_base.resolve() if raw_base.is_absolute() else (root / raw_base).resolve()
-    out_dir = output_dir or (raw_root / "season" / str(year))
+    from apexgrid.utils.paths import PathSettings, enable_fastf1_cache
+    path_settings = PathSettings.from_root()
+    root = path_settings.root_dir
+    out_dir = output_dir or (path_settings.raw_data_dir / "season" / str(year))
     out_dir.mkdir(parents=True, exist_ok=True)
     enable_fastf1_cache(root)
 
@@ -1005,18 +996,10 @@ def collect_grand_prix(
     circuit_loc = event_row.get("Location", "")
 
     from apexgrid.utils.circuit_mapping import resolve_circuit_key
-    from apexgrid.utils.paths import resolve_config_file
+    from apexgrid.utils.paths import PathSettings
 
     track_key = resolve_circuit_key(track_id, root_dir=root) or str(track_id).lower().strip().replace("-", "_").replace(" ", "_")
-    raw_dir_rel = "data/raw"
-    settings_path = resolve_config_file("settings.json", root)
-    if settings_path.exists():
-        try:
-            raw_dir_rel = json.loads(settings_path.read_text(encoding="utf-8")).get("paths", {}).get("raw_data_dir") or raw_dir_rel
-        except (OSError, ValueError, TypeError):
-            pass
-    raw_base = Path(raw_dir_rel).expanduser()
-    raw_root = raw_base.resolve() if raw_base.is_absolute() else (root / raw_base).resolve()
+    raw_root = PathSettings.from_root(root).raw_data_dir
 
     s_dir = season_output_dir or (raw_root / "season" / str(year))
     t_dir = output_dir or (raw_root / "tracks" / track_key / str(year))

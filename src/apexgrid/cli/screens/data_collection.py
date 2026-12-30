@@ -284,7 +284,7 @@ class DataCollectionMixin:
 
             collect_season_data(year=year, rounds=None, force=force, session_mode=session_mode)
             print_success(f"Full season data collection for {year} completed.")
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
             print_error(f"Full season collection failed: {e}")
         menu_mod.prompt_str("Press [Enter] to continue", allow_empty=True)
 
@@ -314,7 +314,7 @@ class DataCollectionMixin:
 
             collect_grand_prix(t_key, year=year, force=force, session_mode=session_mode)
             print_success(f"Track collection completed for {t_key.title()}.")
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
             print_error(f"Collection failed: {e}")
         menu_mod.prompt_str("Press [Enter] to continue", allow_empty=True)
 
@@ -349,7 +349,7 @@ class DataCollectionMixin:
 
             collect_season_data(year=year, rounds=r_list, force=force, session_mode=session_mode)
             print_success("Season data collection completed.")
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
             print_error(f"Season collection failed: {e}")
         menu_mod.prompt_str("Press [Enter] to continue", allow_empty=True)
 
@@ -439,7 +439,7 @@ class DataCollectionMixin:
                     tracks_config=self.tracks_cfg,
                 )
                 all_results.append(res)
-            except Exception as e:
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
                 print_error(f"Failed processing {d_name}: {e}")
                 all_results.append({
                     "track": k,
@@ -860,7 +860,7 @@ class DataCollectionMixin:
                         parsed_dt = ts.tz_convert(timezone.utc)
                     else:
                         parsed_dt = ts.tz_localize(timezone.utc)
-            except Exception:
+            except (ValueError, TypeError, OverflowError):
                 parsed_dt = None
 
         if parsed_dt is None:
@@ -910,5 +910,5 @@ class DataCollectionMixin:
 
             collect_grand_prix(track_id=track_key, year=year, stage=stage)
             print_success("Automated collection routine finished.")
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
             print_error(f"Automated collection encountered an error: {e}")
