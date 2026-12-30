@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CircuitPathSpec } from './circuitPaths';
 import { buildCircuitBlueprintGeometry } from './circuitGeometry';
+import { useInView } from '../../shared/hooks/useInView';
 import type { CircuitTopology } from '../../shared/api/types';
 
 type GetCircuitPathFn = (trackKey: string) => CircuitPathSpec | null;
@@ -44,6 +45,7 @@ export function CircuitBlueprint({
   const spec = getCircuitPathFn ? getCircuitPathFn(trackKey) : null;
   const [hoveredSector, setHoveredSector] = useState<'S1' | 'S2' | 'S3' | null>(null);
   const [hoverTip, setHoverTip] = useState<HoverTip | null>(null);
+  const { ref: bpRef, inView: bpInView } = useInView<HTMLDivElement>({ threshold: 0.85, rootMargin: '0px' });
 
   const geometry = useMemo(() => buildCircuitBlueprintGeometry(spec), [spec]);
 
@@ -70,7 +72,7 @@ export function CircuitBlueprint({
   const { pathD, overpass, sf, startLine, sectorRibbons, drsRailPaths, drsDetectionPts, drsLabels, sectors, corners } = geometry;
 
   return (
-    <div className="blueprint-canvas chart-tooltip-host" onMouseLeave={() => { setHoveredSector(null); setHoverTip(null); }}>
+    <div ref={bpRef} className="blueprint-canvas chart-tooltip-host" onMouseLeave={() => { setHoveredSector(null); setHoverTip(null); }}>
       {hoverTip && (
         <div className="chart-tooltip mono" role="tooltip" style={{ left: 10, top: 10 }}>
           <span>{hoverTip.title}</span>
@@ -114,7 +116,7 @@ export function CircuitBlueprint({
           {sectorRibbons.s1.map((sp, idx) => (
             <path
               key={`s1-${idx}`}
-              className="bp-sector-ribbon bp-draw svg-focus-target"
+              className={`bp-sector-ribbon ${bpInView ? 'bp-draw' : 'bp-waiting'} svg-focus-target`}
               role="button"
               tabIndex={idx === 0 ? 0 : -1}
               aria-label={`Sector 1: ${sectors[0]?.detail ?? 'Fixed spatial sector 1'}`}
@@ -137,12 +139,12 @@ export function CircuitBlueprint({
           {sectorRibbons.s2.map((sp, idx) => (
             <path
               key={`s2-${idx}`}
-              className="bp-sector-ribbon bp-draw svg-focus-target"
+              className={`bp-sector-ribbon ${bpInView ? 'bp-draw' : 'bp-waiting'} svg-focus-target`}
               role="button"
               tabIndex={idx === 0 ? 0 : -1}
               aria-label={`Sector 2: ${sectors[1]?.detail ?? 'Fixed spatial sector 2'}`}
               pathLength={1}
-              style={{ animationDelay: '0.18s' }}
+              style={{ animationDelay: '0.65s' }}
               d={sp}
               fill="none"
               stroke="var(--ice)"
@@ -161,12 +163,12 @@ export function CircuitBlueprint({
           {sectorRibbons.s3.map((sp, idx) => (
             <path
               key={`s3-${idx}`}
-              className="bp-sector-ribbon bp-draw svg-focus-target"
+              className={`bp-sector-ribbon ${bpInView ? 'bp-draw' : 'bp-waiting'} svg-focus-target`}
               role="button"
               tabIndex={idx === 0 ? 0 : -1}
               aria-label={`Sector 3: ${sectors[2]?.detail ?? 'Fixed spatial sector 3'}`}
               pathLength={1}
-              style={{ animationDelay: '0.36s' }}
+              style={{ animationDelay: '1.30s' }}
               d={sp}
               fill="none"
               stroke="var(--amber)"
@@ -188,7 +190,7 @@ export function CircuitBlueprint({
         {drsRailPaths.map((rail, idx) => (
           <path
             key={`drs-rail-${trackKey}-${idx}`}
-            className="bp-drs-rail bp-drs-reveal svg-focus-target"
+            className={`bp-drs-rail ${bpInView ? 'bp-drs-reveal' : 'bp-drs-waiting'} svg-focus-target`}
             tabIndex={0}
             role="button"
             aria-label={`DRS / Active-Aero zone ${rail.zoneIdx}`}
@@ -199,7 +201,7 @@ export function CircuitBlueprint({
             strokeDasharray="6 4"
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity="0.95"
+            opacity="0.78"
             vectorEffect="non-scaling-stroke"
             onMouseEnter={() => setHoverTip({ title: `DRS / AERO ${rail.zoneIdx}`, detail: rail.hasDet ? 'Schematic straight-line zone with detection marker' : 'Schematic straight-line activation reference' })}
             onFocus={() => setHoverTip({ title: `DRS / AERO ${rail.zoneIdx}`, detail: rail.hasDet ? 'Schematic straight-line zone with detection marker' : 'Schematic straight-line activation reference' })}
@@ -211,7 +213,7 @@ export function CircuitBlueprint({
           drsDetectionPts.map((pt, idx) => (
             <g
               key={`drs-det-${trackKey}-${idx}`}
-              className="bp-drs-reveal svg-focus-target"
+              className={`${bpInView ? 'bp-drs-reveal' : 'bp-drs-waiting'} svg-focus-target`}
               role="button"
               tabIndex={0}
               aria-label={`DRS ${pt.zoneIdx} detection point`}

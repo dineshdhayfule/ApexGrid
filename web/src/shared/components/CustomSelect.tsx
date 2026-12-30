@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 export interface CustomSelectOption {
   value: string;
@@ -40,14 +41,20 @@ export function CustomSelect({
   const typeAheadRef = useRef<{ query: string; timer: number | null }>({ query: '', timer: null });
   const [flipUp, setFlipUp] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const reducedMotion = useReducedMotion();
+
+  const openMenu = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setClosing(false);
+    setOpen(true);
+  };
 
   const requestClose = (immediate = false) => {
     if (!open || closing) return;
-    if (
-      immediate ||
-      (typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    ) {
+    if (immediate || reducedMotion) {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
@@ -155,7 +162,7 @@ export function CustomSelect({
       }
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (!open) setOpen(true);
+      if (!open) openMenu();
       else if (activeIndex >= 0) commit(activeIndex);
     } else if (e.key === 'Escape') {
       if (open) {
@@ -237,14 +244,7 @@ export function CustomSelect({
         onClick={() => {
           if (disabled) return;
           if (open && !closing) requestClose();
-          else {
-            if (closeTimerRef.current !== null) {
-              window.clearTimeout(closeTimerRef.current);
-              closeTimerRef.current = null;
-            }
-            setClosing(false);
-            setOpen(true);
-          }
+          else openMenu();
         }}
         onKeyDown={handleKeyDown}
       >

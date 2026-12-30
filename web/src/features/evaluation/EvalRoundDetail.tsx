@@ -11,6 +11,7 @@ import {
 } from '../../shared/utils/format';
 import { formatRaceStatusLabel } from './evalHelpers';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
+import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import type {
   DriverDelta,
   EvaluationDetailResponse,
@@ -191,13 +192,14 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
 
   const sortAttr = (key: DeltaSortKey) => ariaSortFor(sortKey, sortDir, key);
   const cmpSortAttr = (key: CmpSortKey) => ariaSortFor(cmpSortKey, cmpSortDir, key);
+  const motionEnabled = useMotionEnabled();
   const m = detail?.metrics;
-  const animMaeExp = useAnimatedNumber(m?.mae_expected_finish ?? null, 520);
-  const animMaeOrd = useAnimatedNumber(m?.mae_predicted_pos ?? null, 520);
-  const animSpearman = useAnimatedNumber(m?.spearman ?? null, 520);
-  const animPodBrier = useAnimatedNumber(m?.podium_brier ?? null, 520);
-  const animDnfBrier = useAnimatedNumber(m?.dnf_brier ?? null, 520);
-  const animTop10Hits = useAnimatedNumber(m?.top10_hits ?? null, 520);
+  const animMaeExp = useAnimatedNumber(m?.mae_expected_finish ?? null, { durationMs: 900, enabled: motionEnabled });
+  const animMaeOrd = useAnimatedNumber(m?.mae_predicted_pos ?? null, { durationMs: 900, enabled: motionEnabled });
+  const animSpearman = useAnimatedNumber(m?.spearman ?? null, { durationMs: 900, enabled: motionEnabled });
+  const animPodBrier = useAnimatedNumber(m?.podium_brier ?? null, { durationMs: 900, enabled: motionEnabled });
+  const animDnfBrier = useAnimatedNumber(m?.dnf_brier ?? null, { durationMs: 900, enabled: motionEnabled });
+  const animTop10Hits = useAnimatedNumber(m?.top10_hits ?? null, { durationMs: 900, enabled: motionEnabled });
 
   return (
     <div

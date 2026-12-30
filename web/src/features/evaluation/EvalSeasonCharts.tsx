@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CustomSelect } from '../../shared/components/CustomSelect';
+import { useInView } from '../../shared/hooks/useInView';
+import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
+import { useSpring } from '../../shared/hooks/useSpring';
 import { isClassifiedStatus } from '../../shared/utils/format';
 import { getTooltipFlipPosition } from './evalHelpers';
 import type { SeasonOverviewRound, SeasonSummaryMetrics } from '../../shared/api/types';
@@ -44,6 +47,13 @@ export function EvalSeasonCharts({
   const [scatterTip, setScatterTip] = useState<ChartTipState | null>(null);
   const [scatterFocusIdx, setScatterFocusIdx] = useState<number | null>(null);
   const [calTip, setCalTip] = useState<ChartTipState | null>(null);
+  const { ref: leftChartRef, inView: leftChartInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
+  const { ref: rightChartRef, inView: rightChartInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
+  const rightMotionEnabled = useMotionEnabled(rightChartInView);
+  const springCalX = useSpring(calTip?.cx ?? null, { stiffness: 420, damping: 34, precision: 0.25, enabled: rightMotionEnabled });
+  const springCalY = useSpring(calTip?.cy ?? null, { stiffness: 420, damping: 34, precision: 0.25, enabled: rightMotionEnabled });
+  const springScatterX = useSpring(scatterTip?.cx ?? null, { stiffness: 420, damping: 34, precision: 0.25, enabled: rightMotionEnabled });
+  const springScatterY = useSpring(scatterTip?.cy ?? null, { stiffness: 420, damping: 34, precision: 0.25, enabled: rightMotionEnabled });
 
   useEffect(() => {
     setScatterDriver('');
@@ -261,7 +271,7 @@ export function EvalSeasonCharts({
 
   return (
     <div className="grid-2 eval-charts-grid" aria-label={`${year} season telemetry charts`}>
-      <div className="panel">
+      <div ref={leftChartRef} className="panel">
         <div className="panel-header">
           <span className="panel-title">
             <span className="badge">C1</span>
@@ -374,6 +384,7 @@ export function EvalSeasonCharts({
                 </g>
               )}
 
+              <g key={`mae-${year}`}>
               {rounds.map((r, idx) => {
                 const mae = typeof r.mae_expected === 'number' && Number.isFinite(r.mae_expected) ? r.mae_expected : null;
                 const val = mae ?? 0;
@@ -395,6 +406,10 @@ export function EvalSeasonCharts({
                   <g
                     key={r.track_key}
                     className={`mae-bar-group${isActive ? ' active-round' : ''}`}
+                    style={{
+                      opacity: maeTip && hoveredTrackKey && hoveredTrackKey !== r.track_key ? 0.42 : 1,
+                      transition: 'opacity var(--dur-micro) var(--ease-out)',
+                    }}
                     tabIndex={0}
                     role="button"
                     aria-label={label}
@@ -437,7 +452,7 @@ export function EvalSeasonCharts({
                       width={maeChart.barW}
                       height={h}
                       fill={fill}
-                      className="eval-bar-rise"
+                      className={leftChartInView ? 'eval-bar-rise' : undefined}
                       style={{ animationDelay: `${Math.min(idx, 12) * 32}ms` }}
                     />
                     <text
@@ -455,12 +470,13 @@ export function EvalSeasonCharts({
                   </g>
                 );
               })}
+              </g>
             </svg>
           </div>
         </div>
       </div>
 
-      <div className="panel">
+      <div ref={rightChartRef} className="panel">
         <div className="panel-header" style={{ flexWrap: 'wrap', gap: 8 }}>
           <span className="panel-title">
             <span className="badge badge-amber">
@@ -636,15 +652,15 @@ export function EvalSeasonCharts({
                       />
                       {calTip && calTip.cx != null && calTip.cy != null && (
                         <g pointerEvents="none">
-                          <line x1={calTip.cx} y1={padT} x2={calTip.cx} y2={H - padB} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
-                          <line x1={padL} y1={calTip.cy} x2={W - padR} y2={calTip.cy} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
+                          <line x1={springCalX ?? calTip.cx} y1={padT} x2={springCalX ?? calTip.cx} y2={H - padB} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
+                          <line x1={padL} y1={springCalY ?? calTip.cy} x2={W - padR} y2={springCalY ?? calTip.cy} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
                         </g>
                       )}
                       {seriesList.map((s) => (
                         <g key={s.name}>
                           <polyline
                             key={`cal-line-${year}-${s.name}`}
-                            className="apex-line-draw"
+                            className={rightChartInView ? 'apex-line-draw' : undefined}
                             pathLength={1}
                             fill="none"
                             stroke={s.color}
@@ -814,8 +830,8 @@ export function EvalSeasonCharts({
                       />
                       {scatterTip && scatterTip.cx != null && scatterTip.cy != null && (
                         <g pointerEvents="none">
-                          <line x1={scatterTip.cx} y1={padT} x2={scatterTip.cx} y2={H - padB} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
-                          <line x1={padL} y1={scatterTip.cy} x2={W - padR} y2={scatterTip.cy} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
+                          <line x1={springScatterX ?? scatterTip.cx} y1={padT} x2={springScatterX ?? scatterTip.cx} y2={H - padB} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
+                          <line x1={padL} y1={springScatterY ?? scatterTip.cy} x2={W - padR} y2={springScatterY ?? scatterTip.cy} stroke="var(--ice)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
                         </g>
                       )}
                       {pts.map((pt, idx) => {
@@ -846,7 +862,7 @@ export function EvalSeasonCharts({
                               opacity={isActive ? '1' : isHighlighted ? (scatterDriver ? '0.95' : '0.58') : '0.12'}
                               stroke={isActive || (scatterDriver && pt.abbr === scatterDriver) ? 'var(--text)' : 'none'}
                               strokeWidth={isActive ? '1.2' : '0.8'}
-                              className="eval-scatter-dot"
+                              className={rightChartInView ? 'eval-scatter-dot' : undefined}
                               style={{ animationDelay: `${Math.min(idx % 10, 10) * 24}ms` }}
                             />
                           </g>
@@ -921,6 +937,7 @@ export function EvalSeasonCharts({
                       </text>
                     </g>
                   )}
+                  <g key={`base-${year}`}>
                   {baseline.items.map((it, i) => {
                     const y = baseline.padT + i * baseline.rowH;
                     const bw = Math.max(4, (it.val / baseline.maxVal) * baseline.trackW);
@@ -962,7 +979,7 @@ export function EvalSeasonCharts({
                           width={bw}
                           height={12}
                           fill={it.color}
-                          className="eval-bar-grow-x"
+                          className={rightChartInView ? 'eval-bar-grow-x' : undefined}
                           style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
                         />
                         <text
@@ -979,6 +996,7 @@ export function EvalSeasonCharts({
                       </g>
                     );
                   })}
+                  </g>
                 </svg>
               </div>
               <div className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>

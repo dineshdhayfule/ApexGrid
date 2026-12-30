@@ -7,6 +7,9 @@ import { ErrorBoundary } from '../shared/components/ErrorBoundary';
 import type { StandingsMode } from '../features/standings/StandingsView';
 import { useOneSignalAlerts } from '../shared/hooks/useOneSignalAlerts';
 import { usePwa } from '../shared/hooks/usePwa';
+import { usePageVisible } from '../shared/hooks/usePageVisible';
+import { prefersReducedMotionNow } from '../shared/hooks/useReducedMotion';
+import { TabVisibilityProvider } from '../shared/hooks/TabVisibilityContext';
 import type { PredictionStage, RoundSummary } from '../shared/api/types';
 
 const loadPredictionView = () => import('../features/prediction/PredictionView');
@@ -258,6 +261,7 @@ export default function App() {
   const [roundsLoading, setRoundsLoading] = useState<boolean>(true);
   const [roundsError, setRoundsError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState<number>(0);
+  const bypassCacheRef = useRef<boolean>(false);
   const [quickStage, setQuickStage] = useState<PredictionStage>('post_race');
   const {
     alertsEnabled,
@@ -268,6 +272,20 @@ export default function App() {
     handleToggleAlerts,
   } = useOneSignalAlerts();
   const { isOnline, canInstall, promptInstall } = usePwa();
+  const isPageVisible = usePageVisible();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncScrolled = () => {
+      document.documentElement.dataset.scrolled = window.scrollY > 12 ? 'true' : '';
+    };
+    syncScrolled();
+    window.addEventListener('scroll', syncScrolled, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', syncScrolled);
+      delete document.documentElement.dataset.scrolled;
+    };
+  }, []);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navRef = useRef<HTMLElement | null>(null);
   const [navInd, setNavInd] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -304,10 +322,12 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const bypassCache = bypassCacheRef.current;
+    bypassCacheRef.current = false;
     setRoundsLoading(true);
     setRoundsError(null);
     api
-      .rounds(year, controller.signal)
+      .rounds(year, controller.signal, { bypassCache })
       .then((res) => {
         if (controller.signal.aborted) return;
         setRounds(res.rounds);
@@ -343,6 +363,7 @@ export default function App() {
 
   const handleRefreshArchive = () => {
     clearArchiveCache(year);
+    bypassCacheRef.current = true;
     setRefreshKey((k) => k + 1);
   };
 
@@ -399,9 +420,7 @@ export default function App() {
         updateCallbackDone?: Promise<void>;
       };
     };
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotionNow();
     if (
       !reduced &&
       document.visibilityState === 'visible' &&
@@ -614,7 +633,7 @@ export default function App() {
                 style={{
                   width: navInd.width,
                   height: navInd.height,
-                  transform: `translate(${navInd.left}px, ${navInd.top}px)`,
+                  transform: `translate3d(${navInd.left}px, ${navInd.top}px, 0)`,
                 }}
               />
             )}
@@ -710,23 +729,25 @@ export default function App() {
           role="tabpanel"
           aria-labelledby="nav-tab-dashboard"
           hidden={screen !== 'dashboard'}
-          className={screen === 'dashboard' ? 'apex-enter' : undefined}
+          className={screen === 'dashboard' ? 'apex-tab-enter' : undefined}
         >
           {visitedTabs.has('dashboard') && (
-            <ErrorBoundary scope="circuit">
-              <DashboardView
-                year={year}
-                seasons={seasons}
-                onYearChange={setYear}
-                rounds={rounds}
-                selectedRound={selectedRound}
-                onSelectRound={setSelectedRound}
-                onInspectStage={handleInspectRound}
-                onRefreshArchive={handleRefreshArchive}
-                loading={roundsLoading}
-                error={roundsError}
-              />
-            </ErrorBoundary>
+            <TabVisibilityProvider isTabActive={screen === 'dashboard'} isPageVisible={isPageVisible}>
+              <ErrorBoundary scope="circuit">
+                <DashboardView
+                  year={year}
+                  seasons={seasons}
+                  onYearChange={setYear}
+                  rounds={rounds}
+                  selectedRound={selectedRound}
+                  onSelectRound={setSelectedRound}
+                  onInspectStage={handleInspectRound}
+                  onRefreshArchive={handleRefreshArchive}
+                  loading={roundsLoading}
+                  error={roundsError}
+                />
+              </ErrorBoundary>
+            </TabVisibilityProvider>
           )}
         </div>
 
@@ -735,10 +756,11 @@ export default function App() {
           role="tabpanel"
           aria-labelledby="nav-tab-predict"
           hidden={screen !== 'predict'}
-          className={screen === 'predict' ? 'apex-enter' : undefined}
+          className={screen === 'predict' ? 'apex-tab-enter' : undefined}
         >
           {visitedTabs.has('predict') && (
-            <ErrorBoundary scope="prediction">
+            <TabVisibilityProvider isTabActive={screen === 'predict'} isPageVisible={isPageVisible}>
+              <ErrorBoundary scope="prediction">
               <Suspense
                 fallback={
                   <div className="view-skeleton" aria-live="polite" aria-busy="true">
@@ -774,6 +796,7 @@ export default function App() {
                 />
               </Suspense>
             </ErrorBoundary>
+            </TabVisibilityProvider>
           )}
         </div>
 
@@ -782,10 +805,11 @@ export default function App() {
           role="tabpanel"
           aria-labelledby="nav-tab-evaluations"
           hidden={screen !== 'evaluations'}
-          className={screen === 'evaluations' ? 'apex-enter' : undefined}
+          className={screen === 'evaluations' ? 'apex-tab-enter' : undefined}
         >
           {visitedTabs.has('evaluations') && (
-            <ErrorBoundary scope="evaluation">
+            <TabVisibilityProvider isTabActive={screen === 'evaluations'} isPageVisible={isPageVisible}>
+              <ErrorBoundary scope="evaluation">
               <Suspense
                 fallback={
                   <div className="view-skeleton" aria-live="polite" aria-busy="true">
@@ -812,6 +836,7 @@ export default function App() {
                 />
               </Suspense>
             </ErrorBoundary>
+            </TabVisibilityProvider>
           )}
         </div>
 
@@ -820,10 +845,11 @@ export default function App() {
           role="tabpanel"
           aria-labelledby="nav-tab-standings"
           hidden={screen !== 'standings'}
-          className={screen === 'standings' ? 'apex-enter' : undefined}
+          className={screen === 'standings' ? 'apex-tab-enter' : undefined}
         >
           {visitedTabs.has('standings') && (
-            <ErrorBoundary scope="standings">
+            <TabVisibilityProvider isTabActive={screen === 'standings'} isPageVisible={isPageVisible}>
+              <ErrorBoundary scope="standings">
               <Suspense
                 fallback={
                   <div className="view-skeleton" aria-live="polite" aria-busy="true">
@@ -853,10 +879,11 @@ export default function App() {
                 />
               </Suspense>
             </ErrorBoundary>
+            </TabVisibilityProvider>
           )}
         </div>
 
-        <div key={screen === 'about' || screen === 'notfound' ? screen : 'none'} className="apex-enter">
+        <div key={screen === 'about' || screen === 'notfound' ? screen : 'none'} className="apex-tab-enter">
           {screen === 'about' && (
             <ErrorBoundary scope="about">
               <Suspense

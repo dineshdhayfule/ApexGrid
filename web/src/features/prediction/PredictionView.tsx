@@ -3,6 +3,9 @@ import { Check, ChevronDown, Copy, Download, Gauge, Pin, SlidersHorizontal, X } 
 import { api } from '../../shared/api/api';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
+import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
+import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
+import { prefersReducedMotionNow } from '../../shared/hooks/useReducedMotion';
 import {
   copyPredictionCardPng,
   copyTextToClipboard,
@@ -30,6 +33,7 @@ import {
   SPLIT_PANELS,
   clamp01,
   compoundColor,
+  compoundContrastColor,
   fmtFixed,
   formatPosRange,
   getActErrorInfo,
@@ -107,6 +111,10 @@ export function PredictionView({
   const [splitPanel, setSplitPanel] = useState<SplitPanel>('flow');
   const [showStageDelta, setShowStageDelta] = useState(false);
   const [whatIfOpen, setWhatIfOpen] = useState(false);
+  const [whatIfRendered, setWhatIfRendered] = useState(false);
+  const [whatIfClosing, setWhatIfClosing] = useState(false);
+  const whatIfTimerRef = useRef<number | null>(null);
+  const motionEnabled = useMotionEnabled();
   const [whatIfScenario, setWhatIfScenario] = useState<WhatIfScenario>(() => createDefaultWhatIfScenario());
   const [prevStageRows, setPrevStageRows] = useState<Map<string, number>>(new Map());
   const [result, setResult] = useState<PredictionResultPayload | null>(null);
@@ -126,11 +134,13 @@ export function PredictionView({
   const prevInitialStageRef = useRef<PredictionStage | undefined>(initialStage);
   const prevRoundKeyRef = useRef<string | null>(null);
   const prevDeltasRef = useRef<Map<string, number | null>>(new Map());
+  const prevPredPosRef = useRef<Map<string, number | null>>(new Map());
   const deltaTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const pendingScrollDriverRef = useRef<string | null>(null);
   const appliedInitialPinsRef = useRef(false);
   const [changedDeltas, setChangedDeltas] = useState<Set<string>>(() => new Set());
+  const [changedStageRows, setChangedStageRows] = useState<Set<string>>(() => new Set());
   const [csvFeedback, setCsvFeedback] = useState<'idle' | 'copied' | 'downloaded' | 'error'>('idle');
   const [exportOpen, setExportOpen] = useState(false);
   const [exportPreset, setExportPreset] = useState<PredictionExportPreset>('podium');
@@ -236,7 +246,9 @@ export function PredictionView({
     prevRoundKeyRef.current = roundKey;
     if (!isSameRound) {
       prevDeltasRef.current = new Map();
+      prevPredPosRef.current = new Map();
       setChangedDeltas(new Set());
+      setChangedStageRows(new Set());
     }
     setLoading(true);
     setError(null);
@@ -247,12 +259,15 @@ export function PredictionView({
       .then((res) => {
         if (controller.signal.aborted) return;
         const nextDeltas = new Map<string, number | null>();
+        const nextPredPos = new Map<string, number | null>();
         const changed = new Set<string>();
+        const stageChanged = new Set<string>();
         res?.rows.forEach((r) => {
           const gridVal = r.actual_starting_grid ?? r.qualifying_position;
           const predPos = r.predicted_position;
           const d = gridVal != null && predPos != null ? gridVal - predPos : null;
           nextDeltas.set(r.abbreviation, d);
+          nextPredPos.set(r.abbreviation, predPos ?? null);
           if (
             isSameRound &&
             prevDeltasRef.current.size > 0 &&
@@ -261,15 +276,27 @@ export function PredictionView({
           ) {
             changed.add(r.abbreviation);
           }
+          if (
+            isSameRound &&
+            motionEnabled &&
+            prevPredPosRef.current.size > 0 &&
+            prevPredPosRef.current.has(r.abbreviation) &&
+            prevPredPosRef.current.get(r.abbreviation) !== (predPos ?? null)
+          ) {
+            stageChanged.add(r.abbreviation);
+          }
         });
         prevDeltasRef.current = nextDeltas;
+        prevPredPosRef.current = nextPredPos;
         setChangedDeltas(changed);
-        if (changed.size > 0) {
+        setChangedStageRows(stageChanged);
+        if (changed.size > 0 || stageChanged.size > 0) {
           if (deltaTimerRef.current !== null) window.clearTimeout(deltaTimerRef.current);
           deltaTimerRef.current = window.setTimeout(() => {
             setChangedDeltas(new Set());
+            setChangedStageRows(new Set());
             deltaTimerRef.current = null;
-          }, 640);
+          }, 700);
         }
         hasMountedRowsRef.current = true;
         setResult(res);
@@ -441,6 +468,45 @@ export function PredictionView({
       .sort((a, b) => (a.predicted_position ?? 999) - (b.predicted_position ?? 999))
       .slice(0, 3);
   }, [activeRows]);
+
+  const animPodWin0 = useAnimatedNumber(top3Podium[0] ? pct(top3Podium[0].win_probability) : null, { durationMs: 600, enabled: motionEnabled });
+  const animPodWin1 = useAnimatedNumber(top3Podium[1] ? pct(top3Podium[1].win_probability) : null, { durationMs: 600, enabled: motionEnabled });
+  const animPodWin2 = useAnimatedNumber(top3Podium[2] ? pct(top3Podium[2].win_probability) : null, { durationMs: 600, enabled: motionEnabled });
+  const animPodTop3_0 = useAnimatedNumber(top3Podium[0] ? pct(top3Podium[0].top3_probability) : null, { durationMs: 600, enabled: motionEnabled });
+  const animPodTop3_1 = useAnimatedNumber(top3Podium[1] ? pct(top3Podium[1].top3_probability) : null, { durationMs: 600, enabled: motionEnabled });
+  const animPodTop3_2 = useAnimatedNumber(top3Podium[2] ? pct(top3Podium[2].top3_probability) : null, { durationMs: 600, enabled: motionEnabled });
+  const animPodWins = [animPodWin0, animPodWin1, animPodWin2];
+  const animPodTop3s = [animPodTop3_0, animPodTop3_1, animPodTop3_2];
+
+  useEffect(() => {
+    if (whatIfTimerRef.current !== null) {
+      window.clearTimeout(whatIfTimerRef.current);
+      whatIfTimerRef.current = null;
+    }
+    if (whatIfOpen) {
+      setWhatIfClosing(false);
+      setWhatIfRendered(true);
+      return;
+    }
+    if (!whatIfRendered) return;
+    if (prefersReducedMotionNow()) {
+      setWhatIfClosing(false);
+      setWhatIfRendered(false);
+      return;
+    }
+    setWhatIfClosing(true);
+    whatIfTimerRef.current = window.setTimeout(() => {
+      setWhatIfRendered(false);
+      setWhatIfClosing(false);
+      whatIfTimerRef.current = null;
+    }, 240);
+  }, [whatIfOpen, whatIfRendered]);
+
+  useEffect(() => {
+    return () => {
+      if (whatIfTimerRef.current !== null) window.clearTimeout(whatIfTimerRef.current);
+    };
+  }, []);
 
   const stopDistribution = useMemo(() => {
     if (activeRows.length === 0) return null;
@@ -910,7 +976,7 @@ export function PredictionView({
                         setSelectedDriver(isSelected ? null : row.abbreviation);
                       }
                     }}
-                    className={`${podiumCls} pred-row-clickable${!hasMountedRowsRef.current ? ' pred-row-stagger' : ''}${isSelected ? ' pred-row-selected' : ''}${isHovered ? ' pred-row-hovered' : ''}${isPinnedRow(row.abbreviation, row.team_name) ? ' pinned-row' : ''}`}
+                    className={`${podiumCls} pred-row-clickable${!hasMountedRowsRef.current ? ' pred-row-stagger' : ''}${changedStageRows.has(row.abbreviation) ? ' apex-delta-flash' : ''}${isSelected ? ' pred-row-selected' : ''}${isHovered ? ' pred-row-hovered' : ''}${isPinnedRow(row.abbreviation, row.team_name) ? ' pinned-row' : ''}`}
                     style={!hasMountedRowsRef.current ? { animationDelay: `${Math.min(idx, 10) * 28}ms` } : undefined}
                     onClick={() => setSelectedDriver(isSelected ? null : row.abbreviation)}
                     onMouseEnter={() => setHoveredDriver(row.abbreviation)}
@@ -1011,7 +1077,7 @@ export function PredictionView({
                           )}
                         </span>
                         <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ width: `${Math.min(100, winVal)}%`, background: 'var(--ice)' }} />
+                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, winVal / 100))})`, background: 'var(--ice)' }} />
                         </div>
                       </div>
                     </td>
@@ -1019,7 +1085,7 @@ export function PredictionView({
                       <div className="prob-slim">
                         <span>{podVal.toFixed(1)}%</span>
                         <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ width: `${Math.min(100, podVal)}%`, background: 'var(--green)' }} />
+                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, podVal / 100))})`, background: 'var(--green)' }} />
                         </div>
                       </div>
                     </td>
@@ -1029,7 +1095,7 @@ export function PredictionView({
                           {ptsVal.toFixed(1)}%
                         </span>
                         <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ width: `${Math.min(100, ptsVal)}%`, background: 'var(--amber)' }} />
+                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, ptsVal / 100))})`, background: 'var(--amber)' }} />
                         </div>
                       </div>
                     </td>
@@ -1039,7 +1105,7 @@ export function PredictionView({
                           {dnfVal.toFixed(1)}%
                         </span>
                         <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ width: `${Math.min(100, dnfVal)}%`, background: 'var(--red)' }} />
+                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, dnfVal / 100))})`, background: 'var(--red)' }} />
                         </div>
                       </div>
                     </td>
@@ -1107,7 +1173,7 @@ export function PredictionView({
                                     <div key={item.label} className="pred-tel-prob-row">
                                       <span>{item.label}</span>
                                       <div className="bar-track bar-track-slim" style={{ flex: 1 }}>
-                                        <div className="bar-fill" style={{ width: `${Math.min(100, item.value)}%`, background: item.color }} />
+                                        <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, item.value / 100))})`, background: item.color }} />
                                       </div>
                                       <strong>{item.value.toFixed(1)}%</strong>
                                     </div>
@@ -1430,7 +1496,11 @@ export function PredictionView({
                         <span
                           key={`${row.abbreviation}-${c}-${idx}`}
                           className="pred-stint-seg"
-                          style={{ width: `${width}%`, background: compoundColor(c) }}
+                          style={{
+                            width: `${width}%`,
+                            background: compoundColor(c),
+                            color: compoundContrastColor(c),
+                          }}
                         >
                           <span>{c}</span>
                         </span>
@@ -1547,11 +1617,13 @@ export function PredictionView({
           </button>
         ))}
       </div>
-      {splitPanel === 'flow' && renderFlowPanel()}
-      {splitPanel === 'odds' && renderOddsPanel()}
-      {splitPanel === 'focus' && renderFocusPanel()}
-      {splitPanel === 'stints' && renderStintsPanel()}
-      {splitPanel === 'pulse' && renderPulsePanel()}
+      <div key={splitPanel} className="apex-tab-enter">
+        {splitPanel === 'flow' && renderFlowPanel()}
+        {splitPanel === 'odds' && renderOddsPanel()}
+        {splitPanel === 'focus' && renderFocusPanel()}
+        {splitPanel === 'stints' && renderStintsPanel()}
+        {splitPanel === 'pulse' && renderPulsePanel()}
+      </div>
     </div>
   );
 
@@ -1836,8 +1908,8 @@ export function PredictionView({
                   const posColor = pos != null ? getPodiumColorVar(pos) : 'var(--text-muted)';
                   const teamColor = getTeamColor(p.team_name);
                   const isSel = selectedDriver === p.abbreviation;
-                  const winVal = pct(p.win_probability);
-                  const podVal = pct(p.top3_probability);
+                  const winVal = animPodWins[idx] ?? pct(p.win_probability);
+                  const podVal = animPodTop3s[idx] ?? pct(p.top3_probability);
                   return (
                     <button
                       key={p.abbreviation}
@@ -2020,16 +2092,20 @@ export function PredictionView({
             </div>
           </div>
 
-          {whatIfOpen && result && (
-            <div className="panel" style={{ overflow: 'hidden' }}>
-              <WhatIfSandbox
-                rows={result.rows}
-                scenario={whatIfScenario}
-                hasOverrides={hasWhatIfOverrides}
-                nSimulations={whatIfSim?.nSimulations ?? whatIfScenario.nSimulations ?? 2500}
-                onChangeScenario={setWhatIfScenario}
-                onReset={() => setWhatIfScenario(createDefaultWhatIfScenario())}
-              />
+          {whatIfRendered && result && (
+            <div className={`pred-detail-collapse${whatIfClosing ? ' closing' : ''}`}>
+              <div style={{ minHeight: 0 }}>
+                <div className="panel" style={{ overflow: 'hidden' }}>
+                  <WhatIfSandbox
+                    rows={result.rows}
+                    scenario={whatIfScenario}
+                    hasOverrides={hasWhatIfOverrides}
+                    nSimulations={whatIfSim?.nSimulations ?? whatIfScenario.nSimulations ?? 2500}
+                    onChangeScenario={setWhatIfScenario}
+                    onReset={() => setWhatIfScenario(createDefaultWhatIfScenario())}
+                  />
+                </div>
+              </div>
             </div>
           )}
 
@@ -2175,13 +2251,15 @@ export function PredictionView({
               </div>
             </div>
 
-            {viewMode === 'table' && renderTableBlock()}
-            {viewMode === 'split' && (
-              <div className="pred-split-grid">
-                <div className="pred-split-col">{renderTableBlock()}</div>
-                <div className="pred-split-col pred-split-bands">{renderSplitInspector()}</div>
-              </div>
-            )}
+            <div key={viewMode} className="apex-tab-enter">
+              {viewMode === 'table' && renderTableBlock()}
+              {viewMode === 'split' && (
+                <div className="pred-split-grid">
+                  <div className="pred-split-col">{renderTableBlock()}</div>
+                  <div className="pred-split-col pred-split-bands">{renderSplitInspector()}</div>
+                </div>
+              )}
+            </div>
           </div>
         </>
       )}

@@ -175,34 +175,43 @@ gap: 4px 7px;
   }
 }
 
+.bp-waiting {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.bp-drs-waiting {
+  opacity: 0;
+}
+
 .bp-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: apex-stroke-draw 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: apex-stroke-draw 1.15s cubic-bezier(0.37, 0, 0.63, 1) both;
 }
 
 .bp-drs-reveal {
-  animation: apex-drs-reveal 0.25s ease-out 0.48s backwards;
+  animation: apex-drs-reveal 0.55s ease-out 2.10s backwards;
 }
 
 .bp-sector-ribbon {
-  transition: opacity 0.15s ease, stroke-width 0.15s ease;
+  transition: opacity var(--dur-micro) var(--ease-out);
   cursor: pointer;
 }
 
 .bp-drs-rail {
-  transition: opacity 0.15s ease, stroke-width 0.15s ease;
+  transition: opacity var(--dur-micro) var(--ease-out);
   cursor: pointer;
 }
 
 .bp-drs-rail:hover {
-  stroke-width: 4;
   opacity: 1;
 }
 
 .bp-corner-marker {
   cursor: pointer;
-  transition: opacity 0.14s ease;
+  transition: opacity var(--dur-micro) var(--ease-out);
 }
 
 .bp-corner-marker:hover text {
@@ -210,7 +219,7 @@ gap: 4px 7px;
 }
 
 .dna-axis-hit circle {
-  transition: r 0.18s ease, opacity 0.18s ease;
+  transition: opacity var(--dur-micro) var(--ease-out);
 }
 
 .dna-axis-hit {
@@ -458,16 +467,23 @@ grid-template-columns: 1fr;
   gap: 9px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-0);
-  box-shadow: var(--top-highlight);
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.025);
   min-width: 0;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+}
+
+.pitwall-session-card:hover {
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .pitwall-session-card.is-completed {
-  background: var(--surface-0);
-  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.025);
+  border-color: transparent;
+}
+
+.pitwall-session-card.is-completed:hover {
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .pitwall-session-card.is-next {

@@ -402,7 +402,7 @@ flex: 1 1 100%;
 }
 
 .pred-row-stagger {
-  animation: apex-row-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: apex-row-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .pred-row-clickable {

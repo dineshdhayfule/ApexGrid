@@ -1,3 +1,10 @@
+:root {
+  --dur-micro: 140ms;
+  --dur-ui: 240ms;
+  --dur-panel: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
@@ -11,8 +18,8 @@ html, body, #root {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.48;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -59,11 +66,12 @@ input[type='text'] {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 7px 11px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-size: 12.5px;
   outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
 
 input[type='number'] {
@@ -77,7 +85,7 @@ input[type='number'] {
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
   -moz-appearance: textfield;
   appearance: textfield;
 }
@@ -113,12 +121,15 @@ input[type='range']::-webkit-slider-thumb {
   background: var(--ice);
   border: 2px solid var(--surface-1);
   box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform var(--dur-micro) var(--ease-out);
 }
 
 input[type='range']::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+  transform: scale(1.14);
+}
+
+input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.22);
 }
 
 input[type='range']::-moz-range-track {
@@ -134,12 +145,15 @@ input[type='range']::-moz-range-thumb {
   background: var(--ice);
   border: 2px solid var(--surface-1);
   box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform var(--dur-micro) var(--ease-out);
 }
 
 input[type='range']::-moz-range-thumb:hover {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+  transform: scale(1.14);
+}
+
+input[type='range']:active::-moz-range-thumb {
+  transform: scale(1.22);
 }
 
 input[type='range']:focus-visible {
@@ -166,12 +180,18 @@ h1 {
 
 h2 {
   font-family: var(--font-sans);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin: 0;
   color: var(--text);
 }
 
 h3 {
   font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
   color: var(--text);
 }
@@ -187,11 +207,12 @@ select {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 7px 11px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-size: 12.5px;
   outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
   -webkit-appearance: none;
   appearance: none;
   padding-right: 30px;
@@ -226,11 +247,10 @@ select:focus, input:focus {
 }
 
 .podium-box {
-  background: var(--surface-0);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: var(--radius-sm);
-  box-shadow: var(--top-highlight);
-  padding: 10px 12px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -251,17 +271,19 @@ select:focus, input:focus {
 }
 
 .metric-bar-fill {
+  width: 100%;
   height: 100%;
   border-radius: 999px;
-  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+  transition: transform 0.4s var(--ease-out);
 }
 
 @keyframes apex-shimmer {
   0% {
-    background-position: -200% 0;
+    transform: translateX(-100%);
   }
   100% {
-    background-position: 200% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -271,14 +293,29 @@ select:focus, input:focus {
 }
 
 @keyframes apex-status-pulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(34, 197, 94, 0.65); }
-  50% { box-shadow: 0 0 3px rgba(34, 197, 94, 0.25); }
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes apex-tab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes apex-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -385,10 +422,12 @@ select:focus, input:focus {
 
 @keyframes apex-delta-flash {
   0% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
+    transform: scale(1);
+    opacity: 0.75;
   }
   100% {
-    box-shadow: 0 0 0 5px rgba(56, 189, 248, 0);
+    transform: scale(1.22);
+    opacity: 0;
   }
 }
 
@@ -415,7 +454,7 @@ select:focus, input:focus {
 .apex-line-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: apex-stroke-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: apex-stroke-draw 1.25s cubic-bezier(0.33, 1, 0.68, 1) both;
 }
 
 .sf-pulse-ring {
@@ -427,11 +466,21 @@ select:focus, input:focus {
 
 .spark-bar-rise {
   transform-origin: bottom;
-  animation: apex-bar-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: apex-bar-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .apex-delta-flash {
-  animation: apex-delta-flash 0.6s ease-out both;
+  position: relative;
+}
+
+.apex-delta-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid rgba(56, 189, 248, 0.75);
+  pointer-events: none;
+  animation: apex-delta-flash 0.9s var(--ease-out) both;
 }
 
 @keyframes apex-detail-open {
@@ -442,6 +491,86 @@ select:focus, input:focus {
   to {
     grid-template-rows: 1fr;
     opacity: 1;
+  }
+}
+
+@keyframes apex-detail-close {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes apex-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes apex-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes apex-popover-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+@keyframes apex-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes apex-sheet-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes apex-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes apex-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 

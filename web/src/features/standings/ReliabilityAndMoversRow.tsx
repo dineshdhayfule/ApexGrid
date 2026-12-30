@@ -1,4 +1,5 @@
 import { Award, ShieldCheck } from 'lucide-react';
+import { useInView } from '../../shared/hooks/useInView';
 import { getTeamColor } from '../../shared/utils/teams';
 import type { computeStandingsAnalytics } from './standingsAnalytics';
 
@@ -10,9 +11,10 @@ interface ReliabilityAndMoversRowProps {
 }
 
 export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMoversRowProps) {
+  const { ref: moversRef, inView: moversInView } = useInView<HTMLDivElement>({ threshold: 0.2 });
   return (
     <div className="grid-2">
-      <div className="panel">
+      <div ref={moversRef} className="panel">
         <div className="panel-header panel-header-inline">
           <span className="panel-title">
             <Award size={13} color="var(--green)" aria-hidden="true" />
@@ -41,9 +43,11 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
                   <span>+{maxAbs}</span>
                 </div>
                 <div className="movers-bf-rows">
-                  {moverRows.map((m) => {
+                  {moverRows.map((m, idx) => {
                     const isPos = m.netGain >= 0;
                     const halfPct = (Math.abs(m.netGain) / maxAbs) * 50;
+                    const ratio = moversInView ? Math.max(0, Math.min(1, halfPct / 50)) : 0;
+                    const delay = `${Math.min(idx, 12) * 25}ms`;
                     const perRace = m.races > 0 ? m.netGain / m.races : 0;
                     return (
                       <div
@@ -61,8 +65,8 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
                             className={`movers-bf-bar ${isPos ? 'is-pos' : 'is-neg'}`}
                             style={
                               isPos
-                                ? { left: '50%', width: `${halfPct}%` }
-                                : { right: '50%', width: `${halfPct}%` }
+                                ? { left: '50%', transform: `scaleX(${ratio})`, transitionDelay: delay }
+                                : { right: '50%', transform: `scaleX(${ratio})`, transitionDelay: delay }
                             }
                           />
                         </span>

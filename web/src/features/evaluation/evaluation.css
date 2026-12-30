@@ -96,7 +96,7 @@
 .eval-bar-rise {
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: apex-bar-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: apex-bar-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .eval-detail .table-wrap {

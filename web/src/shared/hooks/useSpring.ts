@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
+import { prefersReducedMotionNow, useReducedMotion } from './useReducedMotion';
 
 export interface SpringOptions {
   stiffness?: number;
   damping?: number;
   mass?: number;
   precision?: number;
+  enabled?: boolean;
 }
 
 /**
@@ -27,7 +22,9 @@ export function useSpring(
     damping = 28,
     mass = 1,
     precision = 0.25,
+    enabled = true,
   } = options;
+  const reduced = useReducedMotion();
 
   const [value, setValue] = useState<number | null>(target);
   const posRef = useRef<number | null>(target);
@@ -50,7 +47,7 @@ export function useSpring(
       return;
     }
 
-    if (prefersReducedMotion() || posRef.current === null) {
+    if (reduced || prefersReducedMotionNow() || posRef.current === null) {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -58,6 +55,14 @@ export function useSpring(
       posRef.current = target;
       velRef.current = 0;
       setValue(target);
+      return;
+    }
+
+    if (!enabled) {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       return;
     }
 
@@ -99,7 +104,7 @@ export function useSpring(
     };
 
     rafRef.current = window.requestAnimationFrame(tick);
-  }, [target, stiffness, damping, mass, precision]);
+  }, [target, stiffness, damping, mass, precision, enabled, reduced]);
 
   useEffect(() => {
     return () => {
@@ -126,7 +131,9 @@ export function useSpringArray(
     damping = 24,
     mass = 1,
     precision = 0.002,
+    enabled = true,
   } = options;
+  const reduced = useReducedMotion();
 
   const [values, setValues] = useState<number[]>(targets);
   const posRef = useRef<number[]>([...targets]);
@@ -139,7 +146,7 @@ export function useSpringArray(
   useEffect(() => {
     targetRef.current = [...targets];
 
-    if (prefersReducedMotion() || posRef.current.length !== targets.length) {
+    if (reduced || prefersReducedMotionNow() || posRef.current.length !== targets.length) {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -147,6 +154,14 @@ export function useSpringArray(
       posRef.current = [...targets];
       velRef.current = targets.map(() => 0);
       setValues([...targets]);
+      return;
+    }
+
+    if (!enabled) {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       return;
     }
 
@@ -195,7 +210,7 @@ export function useSpringArray(
 
     rafRef.current = window.requestAnimationFrame(tick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, stiffness, damping, mass, precision]);
+  }, [key, stiffness, damping, mass, precision, enabled, reduced]);
 
   useEffect(() => {
     return () => {

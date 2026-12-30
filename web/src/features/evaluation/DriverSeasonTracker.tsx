@@ -3,6 +3,8 @@ import { Pin, TrendingUp } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import { useSpring } from '../../shared/hooks/useSpring';
+import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
+import { useInView } from '../../shared/hooks/useInView';
 import { isClassifiedStatus, isDnsStatus } from '../../shared/utils/format';
 import { formatRaceStatusLabel, getTooltipFlipPosition } from './evalHelpers';
 import { CustomSelect } from '../../shared/components/CustomSelect';
@@ -117,6 +119,8 @@ export const DriverSeasonTracker = memo(
       };
     }, [trackedDriver, overviewRounds]);
 
+    const { ref: traceRef, inView: traceInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
+    const traceMotionEnabled = useMotionEnabled(traceInView);
     const traceTargetX = useMemo(() => {
       if (traceHoverIdx === null || !trackerSummary) return null;
       const n = trackerSummary.rows.length;
@@ -125,7 +129,7 @@ export const DriverSeasonTracker = memo(
       const plotW = 680 - padL - padR;
       return padL + (n > 1 ? (traceHoverIdx / (n - 1)) * plotW : plotW / 2);
     }, [traceHoverIdx, trackerSummary]);
-    const springTraceX = useSpring(traceTargetX, { stiffness: 420, damping: 34, precision: 0.25 });
+    const springTraceX = useSpring(traceTargetX, { stiffness: 420, damping: 34, precision: 0.25, enabled: traceMotionEnabled });
 
     if (driverCodes.length === 0 || !trackerSummary) return null;
 
@@ -266,7 +270,7 @@ export const DriverSeasonTracker = memo(
             };
 
             return (
-              <div className="panel-elevated chart-tooltip-host" style={{ padding: '8px 10px' }}>
+              <div ref={traceRef} className="panel-elevated chart-tooltip-host" style={{ padding: '8px 10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
                   <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
                     R01–R{String(n).padStart(2, '0')} POSITION TRACE (P1 TOP · P22 BOTTOM)
@@ -329,7 +333,7 @@ export const DriverSeasonTracker = memo(
                     {predPts.length > 1 && (
                       <polyline
                         key={`pred-${trackedDriver}`}
-                        className="apex-line-draw"
+                        className={traceInView ? 'apex-line-draw' : undefined}
                         pathLength={1}
                         fill="none"
                         stroke="var(--ice)"
@@ -343,7 +347,7 @@ export const DriverSeasonTracker = memo(
                       seg.length > 1 ? (
                         <polyline
                           key={`act-${trackedDriver}-${sIdx}`}
-                          className="apex-line-draw"
+                          className={traceInView ? 'apex-line-draw' : undefined}
                           pathLength={1}
                           fill="none"
                           stroke="var(--green)"

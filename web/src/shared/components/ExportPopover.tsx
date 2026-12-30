@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { prefersReducedMotionNow } from '../hooks/useReducedMotion';
 
 const MOBILE_BREAKPOINT_PX = 768;
 const POPOVER_WIDTH_PX = 286;
@@ -35,6 +36,41 @@ export function ExportPopover({
     typeof window !== 'undefined' ? window.innerWidth <= MOBILE_BREAKPOINT_PX : false,
   );
   const [coords, setCoords] = useState<DesktopCoords>({ top: 0, left: 0 });
+  const [rendered, setRendered] = useState<boolean>(open);
+  const [closing, setClosing] = useState<boolean>(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (open) {
+      setClosing(false);
+      setRendered(true);
+      return;
+    }
+    if (!rendered) return;
+    if (prefersReducedMotionNow()) {
+      setClosing(false);
+      setRendered(false);
+      return;
+    }
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+      closeTimerRef.current = null;
+    }, isMobile ? 200 : 180);
+  }, [open, isMobile, rendered]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -146,12 +182,12 @@ export function ExportPopover({
     };
   }, [open, isMobile, onClose, triggerRef]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!rendered || typeof document === 'undefined') return null;
 
   if (isMobile) {
     return createPortal(
       <div
-        className="pred-export-backdrop"
+        className={`pred-export-backdrop${closing ? ' closing' : ''}`}
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) {
             onClose();
@@ -161,7 +197,7 @@ export function ExportPopover({
       >
         <div
           ref={dialogRef}
-          className="pred-export-popover is-mobile-sheet"
+          className={`pred-export-popover is-mobile-sheet${closing ? ' closing' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
@@ -177,7 +213,7 @@ export function ExportPopover({
   return createPortal(
     <div
       ref={dialogRef}
-      className="pred-export-popover is-desktop-anchored"
+      className={`pred-export-popover is-desktop-anchored${closing ? ' closing' : ''}`}
       role="dialog"
       aria-label={ariaLabel}
       style={{ top: `${coords.top}px`, left: `${coords.left}px` }}

@@ -133,6 +133,10 @@ export function compoundTextColor(code: string): string {
   return 'var(--text-muted)';
 }
 
+export function compoundContrastColor(code: string): string {
+  return code === 'S' ? 'var(--text)' : 'var(--bg)';
+}
+
 export function getStrategySortValue(r: DriverPredictionRow): number | null {
   const parsed = parseStrategy(r.recommended_strategy, r.optimal_stops);
   if (r.optimal_stops == null && !parsed) return null;

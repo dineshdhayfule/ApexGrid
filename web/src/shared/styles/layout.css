@@ -29,6 +29,13 @@
   top: 0;
   z-index: 20;
   view-transition-name: apex-topbar;
+  transition: background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out);
+}
+
+:root[data-scrolled='true'] .topbar {
+  background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+  border-bottom-color: var(--border-strong);
+  box-shadow: var(--top-highlight), 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
 .brand {
@@ -75,7 +82,7 @@
   flex-shrink: 0;
   height: 36px;
   padding: 0 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--surface-0);
   border: 1px solid var(--border);
   font-family: var(--font-mono);
@@ -94,6 +101,7 @@
 }
 
 .status-dot {
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -102,8 +110,16 @@
 
 .status-dot.online {
   background: var(--green);
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
-  animation: apex-status-pulse 2.6s ease-in-out infinite;
+}
+
+.status-dot.online::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(34, 197, 94, 0.65);
+  pointer-events: none;
+  animation: apex-status-pulse 2.6s var(--ease-out) infinite;
 }
 
 .status-dot.offline {
@@ -122,7 +138,7 @@
   gap: 6px;
   height: 36px;
   padding: 0 11px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-0);
   color: var(--text-secondary);
@@ -313,14 +329,13 @@ display: none;
   position: absolute;
   top: 0;
   left: 0;
-  height: 100%;
   border-radius: 4px;
   background: rgba(225, 6, 0, 0.12);
   border: 1px solid rgba(225, 6, 0, 0.72);
   box-shadow: inset 0 0 0 1px rgba(225, 6, 0, 0.22), 0 0 12px rgba(225, 6, 0, 0.16);
   pointer-events: none;
   z-index: 0;
-  transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1), width 0.32s cubic-bezier(0.25, 1, 0.5, 1), height 0.32s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.28s var(--ease-out), width 0.28s var(--ease-out), height 0.28s var(--ease-out);
 }
 
 .nav-sliding-indicator::before {
@@ -478,8 +493,12 @@ display: inline;
   }
 }
 
+.apex-tab-enter {
+  animation: apex-tab-fade var(--dur-panel) var(--ease-out) both;
+}
+
 .apex-enter {
-  animation: apex-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: apex-enter var(--dur-ui) var(--ease-out) both;
 }
 
 .live-dot {

@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
+import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import type { SeasonSummaryMetrics } from '../../shared/api/types';
 
 interface EvalKpiStripProps {
@@ -39,13 +40,14 @@ export const EvalKpiStrip = memo(function EvalKpiStrip({
   winLogLossEstimated = false,
   cvMaeIsSelection = false,
 }: EvalKpiStripProps) {
+  const motionEnabled = useMotionEnabled();
   const evalRoundsCount = s.evaluated_rounds ?? 0;
   const winPct = evalRoundsCount > 0 ? ((s.winner_hits / evalRoundsCount) * 100).toFixed(1) : null;
   const podPct = evalRoundsCount > 0 ? ((s.winner_in_podium_hits / evalRoundsCount) * 100).toFixed(1) : null;
-  const animMae = useAnimatedNumber(s.avg_mae_expected ?? null, 520);
-  const animTop10 = useAnimatedNumber(s.avg_top10_overlap ?? null, { durationMs: 520, animateFromZero: true });
-  const animDnfAcc = useAnimatedNumber(s.avg_dnf_accuracy ?? null, { durationMs: 520, animateFromZero: true });
-  const animPodBrier = useAnimatedNumber(avgPodiumBrier, 520);
+  const animMae = useAnimatedNumber(s.avg_mae_expected ?? null, { durationMs: 900, enabled: motionEnabled });
+  const animTop10 = useAnimatedNumber(s.avg_top10_overlap ?? null, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
+  const animDnfAcc = useAnimatedNumber(s.avg_dnf_accuracy ?? null, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
+  const animPodBrier = useAnimatedNumber(avgPodiumBrier, { durationMs: 900, enabled: motionEnabled });
 
   return (
     <div className="eval-kpi-strip" aria-label={`${year} season telemetry summary`}>

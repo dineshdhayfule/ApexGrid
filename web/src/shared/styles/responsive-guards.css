@@ -12,7 +12,7 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .skeleton, .live-dot, .status-dot.online, .pitwall-session-card.is-live, .apex-enter, .btn-icon-reload.is-spinning svg, .bp-draw, .bp-drs-reveal, .apex-line-draw, .sf-pulse-ring, .eval-bar-rise, .eval-bar-grow-x, .eval-scatter-dot, .spark-bar-rise, .pred-row-stagger, .apex-delta-flash, .pred-detail-collapse {
+  .skeleton, .skeleton::after, .live-dot, .status-dot.online, .status-dot.online::after, .pitwall-session-card.is-live, .apex-enter, .apex-tab-enter, .btn-icon-reload.is-spinning svg, .bp-draw, .bp-drs-reveal, .apex-line-draw, .sf-pulse-ring, .eval-bar-rise, .eval-bar-grow-x, .eval-scatter-dot, .spark-bar-rise, .pred-row-stagger, .apex-delta-flash, .apex-delta-flash::after, .pred-detail-collapse, .pred-detail-collapse.closing, .cselect-menu, .cselect-menu.up, .cselect-menu.closing, .cselect-menu.up.closing, .pred-export-backdrop, .pred-export-backdrop.closing, .pred-export-popover, .pred-export-popover.closing, .chart-tooltip {
     animation: none !important;
   }
   .bp-draw,
@@ -22,6 +22,14 @@
   .nav-sliding-indicator {
     transition-duration: 0.001ms !important;
   }
+}
+
+html[data-page-hidden="true"] .sf-pulse-ring,
+html[data-page-hidden="true"] .status-dot.online::after,
+html[data-page-hidden="true"] .pitwall-session-card.is-live,
+html[data-page-hidden="true"] .live-dot,
+html[data-page-hidden="true"] .skeleton::after {
+  animation-play-state: paused !important;
 }
 
 @media (pointer: coarse) {

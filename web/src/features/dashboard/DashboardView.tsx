@@ -18,6 +18,8 @@ import { SeasonSelector } from '../../shared/components/SeasonSelector';
 import { formatCompactModel, normalizePct, STAGE_LABELS } from '../../shared/utils/format';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
 import { useSpringArray } from '../../shared/hooks/useSpring';
+import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
+import { useInView } from '../../shared/hooks/useInView';
 import {
   formatCountdown,
   formatSessionTimes,
@@ -213,20 +215,23 @@ export function DashboardView({
       ? (recordSeconds / trackLenKm).toFixed(2)
       : null;
 
+  const motionEnabled = useMotionEnabled();
+  const { ref: dnaRef, inView: dnaInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
+  const { ref: sparkRef, inView: sparkInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
   const p1Row =
     prediction?.rows.find((r) => r.predicted_position === 1) ?? prediction?.rows[0] ?? null;
   const p1WinRaw = normalizePct(p1Row?.win_probability, 'percent');
-  const animP1Win = useAnimatedNumber(p1WinRaw, { durationMs: 520, animateFromZero: true });
-  const animDraws = useAnimatedNumber(prediction?.n_simulations ?? null, { durationMs: 520, animateFromZero: true });
+  const animP1Win = useAnimatedNumber(p1WinRaw, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
+  const animDraws = useAnimatedNumber(prediction?.n_simulations ?? null, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
   const animRaceDist = useAnimatedNumber(
     selectedRound?.topology.laps != null && selectedRound?.topology.track_length_km != null
       ? selectedRound.topology.laps * selectedRound.topology.track_length_km
       : null,
-    520,
+    { durationMs: 900, enabled: motionEnabled },
   );
-  const animElevation = useAnimatedNumber(circuitMeta?.elevationM ?? null, 520);
-  const animTrackLen = useAnimatedNumber(trackLenKm, 520);
-  const animThrottle = useAnimatedNumber(selectedRound?.topology.full_throttle_pct ?? null, 520);
+  const animElevation = useAnimatedNumber(circuitMeta?.elevationM ?? null, { durationMs: 900, enabled: motionEnabled });
+  const animTrackLen = useAnimatedNumber(trackLenKm, { durationMs: 900, enabled: motionEnabled });
+  const animThrottle = useAnimatedNumber(selectedRound?.topology.full_throttle_pct ?? null, { durationMs: 900, enabled: motionEnabled });
   const p1WinPct = animP1Win != null ? `${animP1Win.toFixed(1)}%` : '—';
   const trackLenFormatted = useMemo(() => {
     if (animTrackLen == null) return selectedRound?.topology.track_length_km ?? '—';
@@ -259,7 +264,7 @@ export function DashboardView({
     });
   }, [selectedRound, rounds]);
   const dnaTargets = useMemo(() => dnaStats.map((s) => s.curN), [dnaStats]);
-  const animDnaRadii = useSpringArray(dnaTargets, { stiffness: 240, damping: 24, precision: 0.002 });
+  const animDnaRadii = useSpringArray(dnaTargets, { stiffness: 140, damping: 20, precision: 0.002, enabled: motionEnabled && dnaInView });
   const activeWeights = prediction?.weights ?? selectedRound?.weights ?? null;
   const rawModelName = prediction?.model_name ?? selectedRound?.model_name;
   const blendLabel =
@@ -754,7 +759,10 @@ export function DashboardView({
                   <div className="metric-bar-track" aria-hidden="true">
                     <div
                       className="metric-bar-fill"
-                      style={{ width: `${fullThrottlePct}%`, background: 'var(--ice)' }}
+                      style={{
+                        transform: `scaleX(${Math.max(0, Math.min(1, fullThrottlePct / 100))})`,
+                        background: 'var(--ice)',
+                      }}
                     />
                   </div>
                   <div className="kpi-footer">
@@ -858,6 +866,7 @@ export function DashboardView({
                           </div>
                         )}
                         <svg
+                          ref={dnaRef as unknown as React.Ref<SVGSVGElement>}
                           viewBox={`0 0 ${W} ${H}`}
                           style={{ width: '100%', maxWidth: 330, height: 'auto', display: 'block' }}
                           role="img"
@@ -945,7 +954,7 @@ export function DashboardView({
                   <span className="badge mono">Bar = Throttle% · Dot = Overtake</span>
                 </div>
                 <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
-                  <div className="dash-spark-strip" role="group" aria-label="Season calendar full throttle and overtaking profile">
+                  <div ref={sparkRef} className="dash-spark-strip" role="group" aria-label="Season calendar full throttle and overtaking profile">
                     {rounds.map((r, rIdx) => {
                       const hasThr = r.topology.full_throttle_pct != null;
                       const hasOvt = r.topology.overtaking_ease != null;
@@ -971,11 +980,11 @@ export function DashboardView({
                           <div className="dash-spark-track">
                             <div
                               key={`${year}-${r.track_key}`}
-                              className="dash-spark-bar spark-bar-rise"
+                              className={`dash-spark-bar${sparkInView ? ' spark-bar-rise' : ''}`}
                               style={{
                                 height: `${Math.max(18, Math.min(100, thr))}%`,
                                 background: isActive ? 'var(--ice)' : 'var(--surface-3)',
-                                animationDelay: `${Math.min(rIdx, 12) * 34}ms`,
+                                animationDelay: `${Math.min(rIdx, 12) * 45}ms`,
                               }}
                             />
                           </div>

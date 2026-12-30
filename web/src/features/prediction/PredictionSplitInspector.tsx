@@ -7,6 +7,7 @@ import {
 import {
   SPLIT_PANELS,
   compoundColor,
+  compoundContrastColor,
   formatPosRange,
   parseAllPitLaps,
   parseStrategy,
@@ -331,7 +332,7 @@ export function PredictionSplitInspector({
                           style={{
                             width: `${width}%`,
                             background: compoundColor(c),
-                            color: c === 'S' ? 'var(--text)' : 'var(--bg)',
+                            color: compoundContrastColor(c),
                           }}
                         >
                           <span>{c}</span>

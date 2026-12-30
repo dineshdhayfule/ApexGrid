@@ -23,6 +23,9 @@ import {
 import { ariaSortFor, getPodiumColorVar } from '../../shared/utils/format';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
 import { useSpring } from '../../shared/hooks/useSpring';
+import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
+import { useInView } from '../../shared/hooks/useInView';
+import { prefersReducedMotionNow } from '../../shared/hooks/useReducedMotion';
 import { ErrorBanner } from '../../shared/components/ErrorBanner';
 import { ExportPopover } from '../../shared/components/ExportPopover';
 import { RoundStepper } from '../../shared/components/RoundStepper';
@@ -243,13 +246,16 @@ export function StandingsView({
     return { rounds, series: styled, maxPts, totalCount };
   }, [analytics, boardTab, chartScope, isolatedKeys]);
 
+  const motionEnabled = useMotionEnabled();
+  const { ref: titleChartViewRef, inView: titleChartInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
+  const { ref: compViewRef, inView: compInView } = useInView<HTMLDivElement>({ threshold: 0.15 });
   const roundIdx = selectedRound
     ? calendarRounds.findIndex((r) => r.track_key === selectedRound.track_key)
     : -1;
-  const animWdcPts = useAnimatedNumber(analytics?.wdc[0]?.points ?? null, { durationMs: 520, animateFromZero: true });
-  const animWccPts = useAnimatedNumber(analytics?.wcc[0]?.points ?? null, { durationMs: 520, animateFromZero: true });
-  const animTopPoles = useAnimatedNumber(analytics?.poleLeader?.poles ?? null, { durationMs: 520, animateFromZero: true });
-  const animTopGain = useAnimatedNumber(analytics?.topGainers[0]?.netGain ?? null, { durationMs: 520, animateFromZero: true });
+  const animWdcPts = useAnimatedNumber(analytics?.wdc[0]?.points ?? null, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
+  const animWccPts = useAnimatedNumber(analytics?.wcc[0]?.points ?? null, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
+  const animTopPoles = useAnimatedNumber(analytics?.poleLeader?.poles ?? null, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
+  const animTopGain = useAnimatedNumber(analytics?.topGainers[0]?.netGain ?? null, { durationMs: 900, animateFromZero: true, enabled: motionEnabled });
 
   const sortRankedRows = <T, K extends keyof (T & { rank: number })>(
     items: T[],
@@ -321,7 +327,7 @@ export function StandingsView({
     const plotW = 680 - padL - padR;
     return padL + (n > 1 ? (titleHoverIdx / (n - 1)) * plotW : plotW / 2);
   }, [titleHoverIdx, chartSeries]);
-  const springTitleX = useSpring(titleCrosshairTargetX, { stiffness: 420, damping: 34, precision: 0.25 });
+  const springTitleX = useSpring(titleCrosshairTargetX, { stiffness: 420, damping: 34, precision: 0.25, enabled: motionEnabled && titleChartInView });
 
   useEffect(() => {
     if (analytics && !hasMountedCompRef.current) {
@@ -343,9 +349,7 @@ export function StandingsView({
   };
 
   const scrollToTitleChart = () => {
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotionNow();
     window.requestAnimationFrame(() => {
       titleChartPanelRef.current?.scrollIntoView({
         behavior: reduced ? 'auto' : 'smooth',
@@ -1034,7 +1038,7 @@ export function StandingsView({
                     };
 
                     return (
-                      <div className="standings-title-chart-wrap">
+                      <div ref={titleChartViewRef} className="standings-title-chart-wrap">
                         <div className="eval-chart-scroll">
                           <svg
                             className="eval-chart-svg svg-focus-target"
@@ -1117,7 +1121,7 @@ export function StandingsView({
                                 >
                                   <polyline
                                     key={`${boardTab}-${chartScope}-${chartMetric}-${s.key}`}
-                                    className="title-race-series apex-line-draw"
+                                    className={`title-race-series${titleChartInView ? ' apex-line-draw' : ''}`}
                                     pathLength={1}
                                     fill="none"
                                     stroke={s.color}
@@ -1324,6 +1328,7 @@ export function StandingsView({
                 </div>
               </div>
               <div className="table-wrap">
+                <div key={`${standingsMode}-${boardTab}`} className="apex-tab-enter">
                 {boardTab === 'wdc' ? (
                   <table className="timing-table">
                     <thead>
@@ -1486,6 +1491,7 @@ export function StandingsView({
                     </tbody>
                   </table>
                 )}
+                </div>
               </div>
             </div>
           </div>
@@ -1622,7 +1628,7 @@ export function StandingsView({
             </div>
             <div className="panel-body">
               {teamBreakdownTab === 'composition' ? (
-                <div key="comp" className="standings-comp-wrap apex-enter">
+                <div ref={compViewRef} key="comp" className="standings-comp-wrap apex-enter">
                   <div className="pred-bands-legend mono" style={{ marginBottom: 10 }}>
                     <span><i style={{ width: 10, height: 6, background: 'var(--ice)', display: 'inline-block', borderRadius: 1 }} /> Driver A GP</span>
                     <span><i style={{ width: 10, height: 6, background: 'var(--teammate-b)', display: 'inline-block', borderRadius: 1 }} /> Driver B GP</span>
@@ -1672,7 +1678,7 @@ export function StandingsView({
                             </div>
                             <div className="standings-comp-track" aria-label={tipText}>
                               <div
-                                className={`standings-comp-bar${!hasMountedCompRef.current ? ' eval-bar-grow-x' : ''}`}
+                                className={`standings-comp-bar${compInView && !hasMountedCompRef.current ? ' eval-bar-grow-x' : ''}`}
                                 style={{
                                   width: `${wTotal}%`,
                                   animationDelay: !hasMountedCompRef.current ? `${Math.min(cIdx, 10) * 30}ms` : undefined,
@@ -1733,7 +1739,7 @@ export function StandingsView({
                           </span>
                         </div>
                         <div className="bar-track" style={{ height: 4 }} aria-hidden="true">
-                          <div className="bar-fill" style={{ width: `${pctA}%`, background: teamColor, opacity: 0.9 }} />
+                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, pctA / 100))})`, background: teamColor, opacity: 0.9 }} />
                         </div>
                         {(h.ptsASpr > 0 || h.ptsBSpr > 0 || h.reserveLabel) && (
                           <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 9.5, color: 'var(--text-muted)' }}>

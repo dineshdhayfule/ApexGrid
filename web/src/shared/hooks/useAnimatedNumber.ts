@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
+import { prefersReducedMotionNow, useReducedMotion } from './useReducedMotion';
 
 export interface AnimatedNumberOptions {
   durationMs?: number;
   animateFromZero?: boolean;
+  enabled?: boolean;
 }
 
 /**
@@ -19,20 +14,24 @@ export interface AnimatedNumberOptions {
  */
 export function useAnimatedNumber(
   target: number | null | undefined,
-  optionsOrDuration: number | AnimatedNumberOptions = 520,
+  optionsOrDuration: number | AnimatedNumberOptions = 900,
 ): number | null {
   const durationMs =
     typeof optionsOrDuration === 'number'
       ? optionsOrDuration
-      : (optionsOrDuration.durationMs ?? 520);
+      : (optionsOrDuration.durationMs ?? 900);
   const animateFromZero =
     typeof optionsOrDuration === 'number'
       ? false
       : Boolean(optionsOrDuration.animateFromZero);
+  const enabled =
+    typeof optionsOrDuration === 'number'
+      ? true
+      : (optionsOrDuration.enabled ?? true);
 
   const validTarget =
     typeof target === 'number' && Number.isFinite(target) ? target : null;
-  const reduced = prefersReducedMotion();
+  const reduced = useReducedMotion();
   const initialDisplay =
     validTarget !== null && animateFromZero && !reduced && durationMs > 0
       ? 0
@@ -54,9 +53,13 @@ export function useAnimatedNumber(
       return;
     }
 
-    if (prefersReducedMotion() || durationMs <= 0) {
+    if (reduced || prefersReducedMotionNow() || durationMs <= 0) {
       currentRef.current = validTarget;
       setDisplay(validTarget);
+      return;
+    }
+
+    if (!enabled) {
       return;
     }
 
@@ -101,7 +104,7 @@ export function useAnimatedNumber(
         rafRef.current = null;
       }
     };
-  }, [validTarget, durationMs, animateFromZero]);
+  }, [validTarget, durationMs, animateFromZero, enabled, reduced]);
 
   return display;
 }
