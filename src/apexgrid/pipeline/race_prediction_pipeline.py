@@ -1110,6 +1110,7 @@ class RacePredictionPipeline:
             "empirical_dnf_rate": empirical_dnf,
             "driver_dnf_probs": driver_dnf_probs,
             "driver_dnf_driver_ids": target_features["Abbreviation"].tolist() if driver_dnf_probs is not None else None,
+            "clip_driver_dnf_probs": driver_dnf_probs is not None,
             "circuit_key": track_key,
             "pace_sigma": pace_sigma,
             "team_residuals": team_residuals,

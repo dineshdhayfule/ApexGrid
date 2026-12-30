@@ -89,7 +89,7 @@ jobs:
           mkdir -p /tmp/apexgrid-data
           if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
             git fetch origin data --depth=1
-            for f in $(git ls-tree --name-only origin/data | grep -E '^(manifest\.json|predictions_[0-9]+\.json|circuits_[0-9]+\.json)$' || true); do
+            for f in $(git ls-tree --name-only origin/data | grep -E '^(manifest\.json|predictions_[0-9]+\.json|circuits_[0-9]+\.json|season_[0-9]+_index\.json)$' || true); do
               git show "origin/data:$f" > "/tmp/apexgrid-data/$f" 2>/dev/null || true
             done
           fi
@@ -115,6 +115,11 @@ jobs:
             ARGS="$ARGS --force"
           fi
           python scripts/weekend_watcher.py $ARGS
+
+      - name: Validate exported archives before publish
+        if: github.event.inputs.test_notification != 'true' && steps.watcher.outputs.changed == 'true'
+        run: |
+          python scripts/validate_web_archive.py --data-dir /tmp/apexgrid-data
 
       - name: Publish exported JSONs to orphan data branch
         if: github.event.inputs.test_notification != 'true' && steps.watcher.outputs.changed == 'true'
@@ -155,6 +160,7 @@ jobs:
           cp -f /tmp/apexgrid-data/manifest.json "$WORKTREE"/
           cp -f /tmp/apexgrid-data/circuits_*.json "$WORKTREE"/
           cp -f /tmp/apexgrid-data/predictions_*.json "$WORKTREE"/
+          cp -f /tmp/apexgrid-data/season_*_index.json "$WORKTREE"/ 2>/dev/null || true
           git -C "$WORKTREE" add -A
           if ! git -C "$WORKTREE" diff --cached --quiet; then
             git -C "$WORKTREE" commit -m "chore(data): publish ${{ steps.watcher.outputs.published_key }}"

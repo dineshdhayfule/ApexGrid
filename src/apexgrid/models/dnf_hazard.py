@@ -28,12 +28,18 @@ class DNFHazardModel:
         "rain_probability",
         "wet_conditions_indicator",
     )
+    MIN_FULL_MODEL_ROWS = 60
+    MIN_FULL_MODEL_POSITIVES = 8
+    DNF_PROB_MIN = 0.03
+    DNF_PROB_MAX = 0.35
 
     def __init__(self, random_state: int = 42):
         self.random_state = random_state
         self.model: Optional[Pipeline] = None
         self.training_rows = 0
+        self.positive_count = 0
         self.positive_rate: Optional[float] = None
+        self.prior_rate: Optional[float] = None
 
     @classmethod
     def _eligible_rows(cls, df: pd.DataFrame) -> pd.DataFrame:
@@ -68,17 +74,30 @@ class DNFHazardModel:
             ("clf", LogisticRegression(C=0.05, max_iter=500, random_state=self.random_state)),
         ])
         self.model.fit(self._features(rows), labels)
+        clf = self.model.named_steps.get("clf")
+        if clf is not None and hasattr(clf, "coef_"):
+            grid_idx = self.feature_cols.index("GridPosition")
+            if clf.coef_[0, grid_idx] < 0.0:
+                clf.coef_[0, grid_idx] = 0.0
         self.training_rows = len(rows)
+        self.positive_count = int((labels == 1).sum())
         self.positive_rate = float(labels.mean())
+        self.prior_rate = float(np.clip(self.positive_rate, 0.05, 0.25))
         return self
 
     def predict_proba(self, target_df: pd.DataFrame) -> np.ndarray:
         if self.model is None:
             raise RuntimeError("DNF hazard model has not been fitted.")
-        probabilities = self.model.predict_proba(self._features(target_df))[:, 1]
-        if not np.isfinite(probabilities).all():
+        raw_probs = self.model.predict_proba(self._features(target_df))[:, 1]
+        if not np.isfinite(raw_probs).all():
             raise ValueError("DNF hazard model produced non-finite probabilities.")
-        return np.clip(probabilities.astype(float), 0.0, 1.0)
+        prior = float(self.prior_rate if self.prior_rate is not None else 0.158)
+        if self.training_rows < self.MIN_FULL_MODEL_ROWS or self.positive_count < self.MIN_FULL_MODEL_POSITIVES:
+            blend_weight = 0.0
+        else:
+            blend_weight = min(1.0, self.training_rows / 120.0) * min(1.0, self.positive_count / 16.0)
+        probabilities = blend_weight * raw_probs + (1.0 - blend_weight) * prior
+        return np.clip(probabilities.astype(float), self.DNF_PROB_MIN, self.DNF_PROB_MAX)
 
     def evaluate_chronological(self, training_df: pd.DataFrame) -> Dict[str, Any]:
         """Evaluate later rounds against earlier rounds and report calibration."""

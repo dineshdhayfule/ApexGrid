@@ -102,7 +102,19 @@ export interface ModelManifest {
   latest_model_name?: string;
   published_stages?: string[];
   seasons: number[];
-  files: Record<string, { predictions?: string; circuits?: string }>;
+  files: Record<
+    string,
+    {
+      predictions?: string;
+      circuits?: string;
+      index?: string;
+      hashes?: {
+        predictions?: string;
+        circuits?: string;
+        index?: string;
+      };
+    }
+  >;
 }
 
 export interface DriverPredictionRow {

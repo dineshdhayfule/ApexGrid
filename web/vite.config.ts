@@ -94,13 +94,27 @@ export default defineConfig(({ command, mode }) => {
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
+          urlPattern: /\/data\/(?:predictions|circuits|season)_\d{4}(?:_index)?\.json\?(?:.*&)?v=[^&]+/i,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'apexgrid-data-history-cache',
+            expiration: {
+              maxEntries: 180,
+              maxAgeSeconds: 60 * 60 * 24 * 365,
+            },
+            cacheableResponse: {
+              statuses: [0, 200],
+            },
+          },
+        },
+        {
           urlPattern: /\/data\/.*\.json(\?.*)?$/i,
           handler: 'NetworkFirst',
           options: {
             cacheName: 'apexgrid-data-cache',
             networkTimeoutSeconds: 4,
             expiration: {
-              maxEntries: 40,
+              maxEntries: 120,
               maxAgeSeconds: 60 * 60 * 24 * 30,
             },
             cacheableResponse: {

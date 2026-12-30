@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +17,11 @@ const FALLBACK_FILES = [
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1_500;
+const CONCURRENCY = 6;
+
+function sha256File(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
@@ -64,10 +70,21 @@ mkdirSync(OUT_DIR, { recursive: true });
 let hadFatalError = false;
 let manifestObj = null;
 
-async function downloadJsonFile(name, required) {
+async function downloadJsonFile(name, required, expectedHash = null) {
   const url = `${BASE_URL}/${name}`;
   const dest = join(OUT_DIR, name);
   const hasLocal = existsSync(dest);
+
+  if (hasLocal && expectedHash) {
+    try {
+      if (sha256File(dest) === expectedHash) {
+        console.log(`[fetch-data] SKIP ${name} (hash match)`);
+        return null;
+      }
+    } catch {
+      // Fall through to re-download if local read/hash fails
+    }
+  }
 
   try {
     const { status, text } = await fetchWithRetry(url);
@@ -100,21 +117,46 @@ if (manifestObj && typeof manifestObj.files === 'object' && manifestObj.files !=
   const seen = new Set();
   for (const entry of Object.values(manifestObj.files)) {
     if (!entry || typeof entry !== 'object') continue;
+    const hashes = entry.hashes && typeof entry.hashes === 'object' ? entry.hashes : {};
     if (typeof entry.predictions === 'string' && entry.predictions && !seen.has(entry.predictions)) {
       seen.add(entry.predictions);
-      dynamicFiles.push({ name: entry.predictions, required: true });
+      dynamicFiles.push({
+        name: entry.predictions,
+        required: true,
+        hash: typeof hashes.predictions === 'string' ? hashes.predictions : null,
+      });
     }
     if (typeof entry.circuits === 'string' && entry.circuits && !seen.has(entry.circuits)) {
       seen.add(entry.circuits);
-      dynamicFiles.push({ name: entry.circuits, required: false });
+      dynamicFiles.push({
+        name: entry.circuits,
+        required: false,
+        hash: typeof hashes.circuits === 'string' ? hashes.circuits : null,
+      });
+    }
+    if (typeof entry.index === 'string' && entry.index && !seen.has(entry.index)) {
+      seen.add(entry.index);
+      dynamicFiles.push({
+        name: entry.index,
+        required: false,
+        hash: typeof hashes.index === 'string' ? hashes.index : null,
+      });
     }
   }
 }
 
 const filesToFetch = dynamicFiles.length > 0 ? dynamicFiles : FALLBACK_FILES;
-for (const file of filesToFetch) {
-  await downloadJsonFile(file.name, file.required);
+let nextIdx = 0;
+async function runWorker() {
+  while (nextIdx < filesToFetch.length) {
+    const idx = nextIdx;
+    nextIdx += 1;
+    const file = filesToFetch[idx];
+    await downloadJsonFile(file.name, file.required, file.hash ?? null);
+  }
 }
+const workerCount = Math.min(CONCURRENCY, filesToFetch.length);
+await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
 
 if (hadFatalError) {
   process.exit(1);

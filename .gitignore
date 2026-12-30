@@ -105,3 +105,4 @@ dist/
 /scripts/benchmark_five_season_walk_forward.py
 /scripts/experiment_dnf_calibration.py
 /scripts/run_season_predictions.py
+/web/public/data/season_*_index.json

@@ -128,6 +128,35 @@ interface StaticArchiveRound extends StaticStageSnapshot {
   stages?: Record<string, StaticStageSnapshot>;
 }
 
+interface StaticSeasonIndexRound {
+  round: number;
+  track_key: string;
+  race_name: string;
+  stage?: string;
+  evaluated?: boolean;
+  status_quality?: string | null;
+  winner_hit?: boolean;
+  winner_in_podium?: boolean;
+  n_simulations?: number | null;
+  model_name?: string | null;
+  selection_method?: string | null;
+  selection_mae?: number | null;
+  weights?: { rf?: number | null; xgb?: number | null; ridge?: number | null };
+  cached_stages?: string[];
+  driver_count?: number;
+  starters?: number | null;
+  evaluation?: StaticArchiveEvaluation;
+}
+
+interface StaticSeasonIndexFile {
+  schema_version: number;
+  season: number;
+  model_mode?: string;
+  n_simulations?: number | null;
+  summary: SeasonSummaryMetrics;
+  rounds: StaticSeasonIndexRound[];
+}
+
 interface StaticSeasonFile {
   schema_version: number;
   season: number;
@@ -142,9 +171,50 @@ const ENV_DATA_BASE = (import.meta.env.VITE_DATA_BASE_URL || '').trim().replace(
 const REMOTE_DATA_BASE = ENV_DATA_BASE || DEFAULT_REMOTE_DATA_BASE;
 const LOCAL_DATA_BASE = `${import.meta.env.BASE_URL}data`;
 
+const MAX_CACHED_SEASONS = 6;
+
+class LruPromiseCache<K, V> {
+  private readonly maxEntries: number;
+  private readonly store = new Map<K, V>();
+
+  constructor(maxEntries: number) {
+    this.maxEntries = maxEntries;
+  }
+
+  get(key: K): V | undefined {
+    const val = this.store.get(key);
+    if (val !== undefined) {
+      this.store.delete(key);
+      this.store.set(key, val);
+    }
+    return val;
+  }
+
+  set(key: K, val: V): void {
+    if (this.store.has(key)) {
+      this.store.delete(key);
+    } else if (this.store.size >= this.maxEntries) {
+      const oldest = this.store.keys().next().value;
+      if (oldest !== undefined) {
+        this.store.delete(oldest);
+      }
+    }
+    this.store.set(key, val);
+  }
+
+  delete(key: K): void {
+    this.store.delete(key);
+  }
+
+  clear(): void {
+    this.store.clear();
+  }
+}
+
 let manifestCachePromise: Promise<ModelManifest> | null = null;
-const circuitsCache = new Map<number, Promise<StaticCircuitsFile>>();
-const seasonCache = new Map<number, Promise<StaticSeasonFile>>();
+const circuitsCache = new LruPromiseCache<number, Promise<StaticCircuitsFile>>(MAX_CACHED_SEASONS);
+const seasonIndexCache = new LruPromiseCache<number, Promise<StaticSeasonIndexFile>>(MAX_CACHED_SEASONS);
+const seasonCache = new LruPromiseCache<number, Promise<StaticSeasonFile>>(MAX_CACHED_SEASONS);
 
 function buildDataCandidates(relPath: string): string[] {
   const localUrl = `${LOCAL_DATA_BASE}/${relPath}`;
@@ -178,7 +248,7 @@ function validateArchivePayload<T>(relPath: string, data: unknown): T {
   if (relPath.startsWith('circuits_') && !Array.isArray(data.circuits)) {
     throw new Error(`Missing 'circuits' array in '${relPath}'`);
   }
-  if (relPath.startsWith('predictions_') && !Array.isArray(data.rounds)) {
+  if ((relPath.startsWith('predictions_') || relPath.startsWith('season_')) && !Array.isArray(data.rounds)) {
     throw new Error(`Missing 'rounds' array in '${relPath}'`);
   }
   if (relPath === 'manifest.json' && data.seasons !== undefined && !Array.isArray(data.seasons)) {
@@ -211,6 +281,7 @@ async function fetchWithTimeout(
   url: string,
   callerSignal?: AbortSignal,
   timeoutMs = FETCH_TIMEOUT_MS,
+  bypassCache = false,
 ): Promise<Response> {
   if (callerSignal?.aborted) {
     throw new DOMException('Aborted', 'AbortError');
@@ -224,7 +295,10 @@ async function fetchWithTimeout(
   const onCallerAbort = () => controller.abort();
   callerSignal?.addEventListener('abort', onCallerAbort, { once: true });
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, {
+      signal: controller.signal,
+      cache: bypassCache ? 'reload' : 'default',
+    });
   } catch (err) {
     if (timedOut) {
       throw new Error(`request timed out after ${Math.round(timeoutMs / 1000)}s`);
@@ -236,14 +310,22 @@ async function fetchWithTimeout(
   }
 }
 
+interface FetchJsonOptions {
+  bypassCache?: boolean;
+  versionTag?: string | null;
+}
+
 async function fetchJsonWithFallback<T>(
   relPath: string,
   signal?: AbortSignal,
+  options?: FetchJsonOptions,
 ): Promise<T> {
+  const bypassCache = Boolean(options?.bypassCache);
+  const versionTag = options?.versionTag?.trim() || null;
   const prefetchMap = (
     globalThis as typeof globalThis & { __APEXGRID_PREFETCH__?: Record<string, Promise<unknown>> }
   ).__APEXGRID_PREFETCH__;
-  if (!ENV_DATA_BASE && prefetchMap && relPath in prefetchMap) {
+  if (!bypassCache && !ENV_DATA_BASE && prefetchMap && relPath in prefetchMap) {
     const pending = prefetchMap[relPath];
     delete prefetchMap[relPath];
     try {
@@ -259,12 +341,16 @@ async function fetchJsonWithFallback<T>(
     }
   }
 
-  const candidates = buildDataCandidates(relPath);
+  const requestPath =
+    versionTag && !bypassCache
+      ? `${relPath}${relPath.includes('?') ? '&' : '?'}v=${encodeURIComponent(versionTag)}`
+      : relPath;
+  const candidates = buildDataCandidates(requestPath);
   const errors: string[] = [];
 
   for (const url of candidates) {
     try {
-      const res = await fetchWithTimeout(url, signal);
+      const res = await fetchWithTimeout(url, signal, FETCH_TIMEOUT_MS, bypassCache);
       if (!res.ok) {
         errors.push(`${url} -> HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}`);
         continue;
@@ -287,9 +373,14 @@ async function fetchJsonWithFallback<T>(
   throw new Error(`Season data '${relPath}' unavailable locally or on data branch${detail}.`);
 }
 
-function loadManifest(signal?: AbortSignal): Promise<ModelManifest> {
+function loadManifest(signal?: AbortSignal, bypassCache = false): Promise<ModelManifest> {
+  if (bypassCache) {
+    manifestCachePromise = null;
+  }
   if (!manifestCachePromise) {
-    manifestCachePromise = fetchJsonWithFallback<ModelManifest>('manifest.json').catch((err) => {
+    manifestCachePromise = fetchJsonWithFallback<ModelManifest>('manifest.json', undefined, {
+      bypassCache,
+    }).catch((err) => {
       manifestCachePromise = null;
       if (err instanceof DOMException && err.name === 'AbortError') {
         throw err;
@@ -306,6 +397,23 @@ function loadManifest(signal?: AbortSignal): Promise<ModelManifest> {
     });
   }
   return withCallerAbort(manifestCachePromise, signal);
+}
+
+async function resolveHistoricalVersionTag(
+  year: number,
+  kind: 'predictions' | 'circuits' | 'index',
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const currentUtcYear = new Date().getUTCFullYear();
+  if (year >= currentUtcYear) return null;
+  try {
+    const manifest = await loadManifest(signal);
+    if (manifest.default_season === year) return null;
+    const digest = manifest.files?.[String(year)]?.hashes?.[kind];
+    return typeof digest === 'string' && digest.length >= 8 ? digest.slice(0, 8) : null;
+  } catch {
+    return null;
+  }
 }
 
 function withCallerAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -329,10 +437,22 @@ function withCallerAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<
   });
 }
 
-function loadCircuits(year: number, signal?: AbortSignal): Promise<StaticCircuitsFile> {
-  const existing = circuitsCache.get(year);
+function loadCircuits(
+  year: number,
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<StaticCircuitsFile> {
+  const existing = !bypassCache ? circuitsCache.get(year) : undefined;
   if (existing) return withCallerAbort(existing, signal);
-  const promise = fetchJsonWithFallback<StaticCircuitsFile>(`circuits_${year}.json`).catch((err) => {
+  const promise = (async () => {
+    const versionTag = !bypassCache
+      ? await resolveHistoricalVersionTag(year, 'circuits', signal)
+      : null;
+    return fetchJsonWithFallback<StaticCircuitsFile>(`circuits_${year}.json`, undefined, {
+      bypassCache,
+      versionTag,
+    });
+  })().catch((err) => {
     circuitsCache.delete(year);
     throw err;
   });
@@ -340,10 +460,45 @@ function loadCircuits(year: number, signal?: AbortSignal): Promise<StaticCircuit
   return withCallerAbort(promise, signal);
 }
 
-function loadSeasonPredictions(year: number, signal?: AbortSignal): Promise<StaticSeasonFile> {
-  const existing = seasonCache.get(year);
+function loadSeasonIndex(
+  year: number,
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<StaticSeasonIndexFile> {
+  const existing = !bypassCache ? seasonIndexCache.get(year) : undefined;
   if (existing) return withCallerAbort(existing, signal);
-  const promise = fetchJsonWithFallback<StaticSeasonFile>(`predictions_${year}.json`).catch((err) => {
+  const promise = (async () => {
+    const versionTag = !bypassCache
+      ? await resolveHistoricalVersionTag(year, 'index', signal)
+      : null;
+    return fetchJsonWithFallback<StaticSeasonIndexFile>(`season_${year}_index.json`, undefined, {
+      bypassCache,
+      versionTag,
+    });
+  })().catch((err) => {
+    seasonIndexCache.delete(year);
+    throw err;
+  });
+  seasonIndexCache.set(year, promise);
+  return withCallerAbort(promise, signal);
+}
+
+function loadSeasonPredictions(
+  year: number,
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<StaticSeasonFile> {
+  const existing = !bypassCache ? seasonCache.get(year) : undefined;
+  if (existing) return withCallerAbort(existing, signal);
+  const promise = (async () => {
+    const versionTag = !bypassCache
+      ? await resolveHistoricalVersionTag(year, 'predictions', signal)
+      : null;
+    return fetchJsonWithFallback<StaticSeasonFile>(`predictions_${year}.json`, undefined, {
+      bypassCache,
+      versionTag,
+    });
+  })().catch((err) => {
     seasonCache.delete(year);
     throw err;
   });
@@ -355,9 +510,11 @@ export function clearArchiveCache(year?: number): void {
   manifestCachePromise = null;
   if (year != null) {
     circuitsCache.delete(year);
+    seasonIndexCache.delete(year);
     seasonCache.delete(year);
   } else {
     circuitsCache.clear();
+    seasonIndexCache.clear();
     seasonCache.clear();
   }
 }
@@ -599,28 +756,60 @@ function mapEvaluationSummary(round: StaticArchiveRound, year: number): Evaluati
 }
 
 export const api = {
-  manifest: (signal?: AbortSignal): Promise<ModelManifest> => loadManifest(signal),
+  manifest: (signal?: AbortSignal, options?: { bypassCache?: boolean }): Promise<ModelManifest> =>
+    loadManifest(signal, Boolean(options?.bypassCache)),
 
-  rounds: async (year: number, signal?: AbortSignal): Promise<RoundsResponse> => {
-    const [circuitsFile, seasonFile] = await Promise.all([
-      loadCircuits(year, signal),
-      loadSeasonPredictions(year, signal),
+  rounds: async (
+    year: number,
+    signal?: AbortSignal,
+    options?: { bypassCache?: boolean },
+  ): Promise<RoundsResponse> => {
+    const bypassCache = Boolean(options?.bypassCache);
+    const manifest = await loadManifest(signal, bypassCache).catch(() => null);
+    const hasSeasonIndex = Boolean(manifest?.files?.[String(year)]?.index);
+    const [circuitsFile, seasonMeta] = await Promise.all([
+      loadCircuits(year, signal, bypassCache),
+      hasSeasonIndex
+        ? loadSeasonIndex(year, signal, bypassCache).catch((err) => {
+            if (err instanceof DOMException && err.name === 'AbortError') {
+              throw err;
+            }
+            return loadSeasonPredictions(year, signal, bypassCache);
+          })
+        : loadSeasonPredictions(year, signal, bypassCache),
     ]);
     const circuitList = Array.isArray(circuitsFile?.circuits) ? circuitsFile.circuits : [];
-    const roundList = Array.isArray(seasonFile?.rounds) ? seasonFile.rounds : [];
-    const archiveByTrack = new Map(roundList.map((r) => [r.track_key, r]));
+    const roundList = Array.isArray(seasonMeta?.rounds) ? seasonMeta.rounds : [];
+    const archiveByTrack = new Map<string, StaticSeasonIndexRound | StaticArchiveRound>(
+      roundList.map((r) => [r.track_key, r]),
+    );
 
-    const summaryObj = sanitizeSeasonSummary(seasonFile.summary);
+    const summaryObj = sanitizeSeasonSummary(seasonMeta.summary);
     const rounds: RoundSummary[] = circuitList.map((c) => {
       const arch = archiveByTrack.get(c.track_key);
-      const hasArchive = Boolean(arch && Array.isArray(arch.predictions) && arch.predictions.length > 0);
-      const rawStages = arch?.stages
-        ? Object.keys(arch.stages)
-        : arch
-          ? [arch.stage || 'post_race']
-          : [];
+      const driverCount =
+        arch && 'driver_count' in arch && typeof arch.driver_count === 'number'
+          ? arch.driver_count
+          : arch && 'predictions' in arch && Array.isArray(arch.predictions)
+            ? arch.predictions.length
+            : 0;
+      const hasArchive = Boolean(arch && driverCount > 0);
+      const rawStages =
+        arch && 'cached_stages' in arch && Array.isArray(arch.cached_stages) && arch.cached_stages.length > 0
+          ? arch.cached_stages
+          : arch
+            ? Array.from(
+                new Set([
+                  arch.stage || 'post_race',
+                  ...('stages' in arch && arch.stages ? Object.keys(arch.stages) : []),
+                ]),
+              )
+            : [];
       const cachedStages = sortStagesChronologically(rawStages);
-      const starters = arch?.evaluation?.starters ?? arch?.predictions?.length ?? 0;
+      const starters =
+        (arch && 'starters' in arch ? arch.starters : undefined) ??
+        arch?.evaluation?.starters ??
+        driverCount;
       const sessions = c.sessions ?? [];
       return {
         year,
@@ -644,13 +833,13 @@ export const api = {
           expected_grid_size: starters,
           completed_historical_rounds: summaryObj?.evaluated_rounds ?? 0,
           total_training_rounds: summaryObj?.total_rounds ?? roundList.length,
-          driver_observations: arch?.predictions.length ?? 0,
+          driver_observations: driverCount,
           can_walk_forward: hasArchive,
           items: hasArchive
             ? [
                 {
                   status: 'VALIDATED',
-                  message: `Static ${year} auto archive loaded (${arch?.stage || 'post_race'}) with ${arch?.predictions.length ?? 0} drivers.`,
+                  message: `Static ${year} auto archive loaded (${arch?.stage || 'post_race'}) with ${driverCount} drivers.`,
                 },
                 {
                   status: arch?.evaluated ? 'OK' : 'PENDING',

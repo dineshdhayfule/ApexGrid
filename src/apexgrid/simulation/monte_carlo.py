@@ -65,6 +65,7 @@ class MonteCarloSimulator:
         empirical_dnf_rate: Optional[float] = None,
         driver_dnf_probs: Optional[np.ndarray] = None,
         driver_dnf_driver_ids: Optional[list] = None,
+        clip_driver_dnf_probs: bool = False,
         circuit_key: Optional[str] = None,
         n_simulations: Optional[int] | _UseConfiguredSimulationCount = _USE_CONFIGURED_SIMULATION_COUNT,
         pace_sigma: Optional[float] = None,
@@ -191,6 +192,8 @@ class MonteCarloSimulator:
                 )
             if not np.isfinite(per_driver_probs).all() or np.any((per_driver_probs < 0) | (per_driver_probs > 1)):
                 raise ValueError("driver_dnf_probs must contain finite values in [0, 1].")
+            if clip_driver_dnf_probs:
+                per_driver_probs = np.clip(per_driver_probs, 0.03, 0.35)
             if driver_dnf_driver_ids is not None:
                 expected_ids = [str(x) for x in target_df["Abbreviation"].tolist()]
                 supplied_ids = [str(x) for x in driver_dnf_driver_ids]

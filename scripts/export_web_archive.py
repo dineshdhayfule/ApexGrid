@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -54,6 +55,60 @@ def _clean_str(val: Any) -> Optional[str]:
         return None
     s = str(val).strip()
     return None if s in ("", "nan", "None", "NaT") else s
+
+
+def _dump_json(payload: Any) -> str:
+    """Serialize JSON compactly to minimize archive byte size and parse time."""
+    return json.dumps(payload, separators=(",", ":"))
+
+
+def _sha256_file(path: Path) -> Optional[str]:
+    """Return hex SHA-256 digest of a file if it exists."""
+    if not path.is_file():
+        return None
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def build_season_index_payload(year: int, predictions_payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Build lightweight season_<year>_index.json without simulation/driver arrays."""
+    rounds_index: List[Dict[str, Any]] = []
+    for r in predictions_payload.get("rounds", []):
+        if not isinstance(r, dict):
+            continue
+        root_stage = str(r.get("stage") or "post_race")
+        stage_keys = list(r.get("stages", {}).keys()) if isinstance(r.get("stages"), dict) else []
+        cached_stages = list(dict.fromkeys([*stage_keys, root_stage]))
+        preds = r.get("predictions") if isinstance(r.get("predictions"), list) else []
+        ev = r.get("evaluation") if isinstance(r.get("evaluation"), dict) else {}
+        rounds_index.append(
+            {
+                "round": r.get("round"),
+                "track_key": r.get("track_key"),
+                "race_name": r.get("race_name"),
+                "stage": root_stage,
+                "evaluated": bool(r.get("evaluated", False)),
+                "status_quality": r.get("status_quality"),
+                "winner_hit": bool(r.get("winner_hit", False)),
+                "winner_in_podium": bool(r.get("winner_in_podium", False)),
+                "n_simulations": r.get("n_simulations"),
+                "model_name": r.get("model_name"),
+                "selection_method": r.get("selection_method"),
+                "selection_mae": r.get("selection_mae"),
+                "weights": r.get("weights"),
+                "cached_stages": cached_stages,
+                "driver_count": len(preds),
+                "starters": ev.get("starters") if ev.get("starters") is not None else len(preds),
+                "evaluation": ev,
+            }
+        )
+    return {
+        "schema_version": predictions_payload.get("schema_version", 2),
+        "season": year,
+        "model_mode": predictions_payload.get("model_mode", "auto"),
+        "n_simulations": predictions_payload.get("n_simulations", 10000),
+        "summary": predictions_payload.get("summary") or {},
+        "rounds": rounds_index,
+    }
 
 
 def _load_tracks_config(root_dir: Path) -> Dict[str, Any]:
@@ -595,6 +650,7 @@ def _compute_championship_projection(
 
     driver_pts: Dict[str, float] = {}
     driver_team: Dict[str, str] = {}
+    team_curr_pts: Dict[str, float] = {}
     driver_recent_exp: Dict[str, List[float]] = {}
     driver_recent_std: Dict[str, List[float]] = {}
 
@@ -603,11 +659,14 @@ def _compute_championship_projection(
             abbr = _clean_str(p.get("abbr"))
             if not abbr:
                 continue
-            team = _clean_str(p.get("team")) or driver_team.get(abbr, "Unknown")
-            driver_team[abbr] = team
+            raw_team = _clean_str(p.get("team"))
+            norm_team = _normalize_team_name(raw_team) if raw_team else driver_team.get(abbr, "Unknown")
+            driver_team[abbr] = norm_team
             gp_pts = float(p.get("actual_points") or 0.0)
             sp_pts = float(p.get("sprint_points") or 0.0)
-            driver_pts[abbr] = driver_pts.get(abbr, 0.0) + gp_pts + sp_pts
+            round_pts = gp_pts + sp_pts
+            driver_pts[abbr] = driver_pts.get(abbr, 0.0) + round_pts
+            team_curr_pts[norm_team] = team_curr_pts.get(norm_team, 0.0) + round_pts
 
             exp_pts = p.get("expected_points")
             if exp_pts is None:
@@ -666,15 +725,15 @@ def _compute_championship_projection(
         })
     drivers_out.sort(key=lambda x: (-x["title_prob"], -x["proj_points_mean"], -x["current_points"]))
 
-    teams = sorted({driver_team[a] for a in abbrs})
+    teams = sorted(set(team_curr_pts.keys()) | {driver_team[a] for a in abbrs})
     n_tm = len(teams)
     team_totals = np.zeros((n_simulations, n_tm), dtype=float)
-    team_curr = np.zeros(n_tm, dtype=float)
+    team_curr = np.array([team_curr_pts.get(t, 0.0) for t in teams], dtype=float)
     team_idx_map = {t: i for i, t in enumerate(teams)}
     for idx, abbr in enumerate(abbrs):
         ti = team_idx_map[driver_team[abbr]]
-        team_totals[:, ti] += totals[:, idx]
-        team_curr[ti] += curr_vec[idx]
+        team_totals[:, ti] += draws[:, idx]
+    team_totals += team_curr[None, :]
 
     wcc_winners = np.argmax(team_totals, axis=1)
     wcc_counts = np.bincount(wcc_winners, minlength=n_tm)
@@ -833,7 +892,7 @@ def compact_prior_year_to_post_race(
         r.pop("_exact_podium", None)
     payload["summary"] = summary
     payload["rounds"] = compacted
-    pred_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    pred_path.write_text(_dump_json(payload), encoding="utf-8")
 
 
 def export_archive(
@@ -862,7 +921,7 @@ def export_archive(
 
     circuits_payload = build_circuits_payload(year, season_rounds, tracks_config)
     (output_dir / f"circuits_{year}.json").write_text(
-        json.dumps(circuits_payload, indent=2), encoding="utf-8"
+        _dump_json(circuits_payload), encoding="utf-8"
     )
 
     loader = DataLoader(root_dir=root)
@@ -956,9 +1015,17 @@ def export_archive(
                             "_exact_podium": exact_pod,
                         }
                         if keep_multi_stage:
-                            prev_stages = dict(existing_rec.get("stages", {})) if existing_rec else {}
-                            prev_stages[stage] = snap
-                            round_record["stages"] = prev_stages
+                            prev_stages = (
+                                {
+                                    k: v
+                                    for k, v in existing_rec.get("stages", {}).items()
+                                    if k != stage
+                                }
+                                if existing_rec and isinstance(existing_rec.get("stages"), dict)
+                                else {}
+                            )
+                            if prev_stages:
+                                round_record["stages"] = prev_stages
                 except Exception as exc:
                     print(f"[warn] auto R{r_num:02d} {t_key} ({stage}) skipped: {exc}", file=sys.stderr)
                     round_record = existing_rec
@@ -971,8 +1038,7 @@ def export_archive(
             rounds_out.append(round_record)
             if keep_multi_stage and isinstance(round_record.get("stages"), dict):
                 published_stages.update(round_record["stages"].keys())
-            else:
-                published_stages.add(str(round_record.get("stage") or stage))
+            published_stages.add(str(round_record.get("stage") or stage))
             if r_num >= latest_round_num:
                 latest_round_num = r_num
                 latest_stage = str(round_record.get("stage") or stage)
@@ -1009,7 +1075,11 @@ def export_archive(
         "summary": summary,
         "rounds": rounds_out,
     }
-    out_predictions_path.write_text(json.dumps(predictions_payload, indent=2), encoding="utf-8")
+    out_predictions_path.write_text(_dump_json(predictions_payload), encoding="utf-8")
+    season_index_payload = build_season_index_payload(year, predictions_payload)
+    (output_dir / f"season_{year}_index.json").write_text(
+        _dump_json(season_index_payload), encoding="utf-8"
+    )
 
     # Discover all exported seasons in output_dir for manifest
     seasons_found = sorted(
@@ -1020,13 +1090,33 @@ def export_archive(
         }
         | {year}
     )
-    files_map = {
-        str(y): {
-            "predictions": f"predictions_{y}.json",
-            "circuits": f"circuits_{y}.json",
+    files_map: Dict[str, Any] = {}
+    for y in seasons_found:
+        pred_name = f"predictions_{y}.json"
+        circ_name = f"circuits_{y}.json"
+        idx_name = f"season_{y}_index.json"
+        pred_file = output_dir / pred_name
+        idx_file = output_dir / idx_name
+        if pred_file.is_file() and not idx_file.is_file():
+            try:
+                y_payload = json.loads(pred_file.read_text(encoding="utf-8"))
+                idx_file.write_text(
+                    _dump_json(build_season_index_payload(y, y_payload)),
+                    encoding="utf-8",
+                )
+            except Exception:
+                pass
+        hashes: Dict[str, str] = {}
+        for key, fname in (("predictions", pred_name), ("circuits", circ_name), ("index", idx_name)):
+            digest = _sha256_file(output_dir / fname)
+            if digest:
+                hashes[key] = digest
+        files_map[str(y)] = {
+            "predictions": pred_name,
+            "circuits": circ_name,
+            "index": idx_name,
+            "hashes": hashes,
         }
-        for y in seasons_found
-    }
 
     last_published_key = (
         f"{year}_r{latest_round_num:02d}_{latest_stage}_{latest_quality}"
@@ -1045,7 +1135,7 @@ def export_archive(
         "seasons": seasons_found,
         "files": files_map,
     }
-    (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (output_dir / "manifest.json").write_text(_dump_json(manifest), encoding="utf-8")
     return manifest
 
 
