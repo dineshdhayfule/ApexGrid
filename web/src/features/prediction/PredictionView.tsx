@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Download, Gauge, Pin, SlidersHorizontal, X } from 'lucide-react';
+import { Gauge, Pin, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../../shared/api/api';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
@@ -17,7 +17,7 @@ import {
 } from '../../shared/utils/export';
 import { CustomSelect } from '../../shared/components/CustomSelect';
 import { ErrorBanner } from '../../shared/components/ErrorBanner';
-import { ExportPopover } from '../../shared/components/ExportPopover';
+import { ExportPopoverPanel } from '../../shared/components/ExportPopoverPanel';
 import { RoundStepper } from '../../shared/components/RoundStepper';
 import { SeasonSelector } from '../../shared/components/SeasonSelector';
 import { WhatIfSandbox } from './WhatIfSandbox';
@@ -143,11 +143,9 @@ export function PredictionView({
   const [changedDeltas, setChangedDeltas] = useState<Set<string>>(() => new Set());
   const [changedStageRows, setChangedStageRows] = useState<Set<string>>(() => new Set());
   const [csvFeedback, setCsvFeedback] = useState<'idle' | 'copied' | 'downloaded' | 'error'>('idle');
-  const [exportOpen, setExportOpen] = useState(false);
   const [exportPreset, setExportPreset] = useState<PredictionExportPreset>('podium');
   const [includeActuals, setIncludeActuals] = useState(true);
   const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
-  const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pngTimerRef = useRef<number | null>(null);
   const { pinnedDrivers, isDriverPinned, isPinnedRow, togglePinDriver, evictionNotice } = usePinnedFavorites();
 
@@ -771,12 +769,11 @@ export function PredictionView({
     const opts = buildExportOptions();
     if (!opts) return;
     downloadPredictionCardPng(opts);
-    setExportOpen(false);
   };
 
-  const handleCopyPngExport = async () => {
+  const handleCopyPngExport = async (): Promise<boolean> => {
     const opts = buildExportOptions();
-    if (!opts) return;
+    if (!opts) return false;
     const ok = await copyPredictionCardPng(opts);
     setPngFeedback(ok ? 'copied' : 'error');
     if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
@@ -784,7 +781,7 @@ export function PredictionView({
       setPngFeedback('idle');
       pngTimerRef.current = null;
     }, 2200);
-    if (ok) setExportOpen(false);
+    return ok;
   };
   const tableColCount = hasActualResults ? 12 : 11;
   const sortAttr = (key: SortKey) => ariaSortFor(sortKey, sortDir, key);
@@ -1728,134 +1725,38 @@ export function PredictionView({
 
           <div className="pred-ribbon-actions">
             
-            <div className="pred-export-wrap">
-              <button
-                ref={exportTriggerRef}
-                type="button"
-                className={`export-btn ${pngFeedback === 'copied' || csvFeedback === 'copied' || csvFeedback === 'downloaded' ? 'copied' : ''}`}
-                disabled={!result || result.rows.length === 0}
-                aria-expanded={exportOpen}
-                aria-haspopup="dialog"
-                onClick={() => setExportOpen((v) => !v)}
-                title="Open PNG & CSV export options"
-              >
-                {pngFeedback === 'copied' || csvFeedback === 'copied' ? <Check size={11} aria-hidden="true" /> : <Download size={11} aria-hidden="true" />}
-                {pngFeedback === 'copied'
-                  ? 'COPIED PNG'
-                  : csvFeedback === 'copied'
-                    ? 'COPIED CSV'
-                    : csvFeedback === 'downloaded'
-                      ? 'SAVED CSV'
-                      : 'EXPORT'}
-                <ChevronDown size={11} aria-hidden="true" />
-              </button>
-
-              <ExportPopover
-                open={exportOpen}
-                onClose={() => setExportOpen(false)}
-                triggerRef={exportTriggerRef}
-                ariaLabel="Export PNG and CSV options"
-              >
-                  <div className="pred-export-pop-head">
-                    <span>Export &amp; Share</span>
-                    <button
-                      type="button"
-                      className="pred-export-close"
-                      aria-label="Close export menu"
-                      onClick={() => {
-                        setExportOpen(false);
-                        exportTriggerRef.current?.focus();
-                      }}
-                    >
-                      <X size={13} aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <div className="pred-export-presets" role="radiogroup" aria-label="Export layout preset">
-                    {(
-                      [
-                        { key: 'podium', label: 'Podium Card', meta: '1200×630 · Social share' },
-                        { key: 'top10', label: 'Podium + Top 10', meta: '1200×1040 · Broadcast sheet' },
-                        { key: 'full', label: 'Full Grid (22 Cars)', meta: '1200×1320 · Complete classification' },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        role="radio"
-                        aria-checked={exportPreset === opt.key}
-                        className={`pred-export-preset${exportPreset === opt.key ? ' active' : ''}`}
-                        onClick={() => setExportPreset(opt.key)}
-                      >
-                        <span className="pred-export-radio" aria-hidden="true" />
-                        <span className="pred-export-preset-copy">
-                          <strong>{opt.label}</strong>
-                          <small>{opt.meta}</small>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  {hasActualResults && (
-                    <label className="pred-export-check">
-                      <input
-                        type="checkbox"
-                        checked={includeActuals}
-                        onChange={(e) => setIncludeActuals(e.target.checked)}
-                      />
-                      <span>Include Actuals</span>
-                    </label>
-                  )}
-
-                  {pngFeedback === 'error' && (
-                    <div className="pred-export-err" role="status">
-                      Image clipboard blocked — use Download PNG.
-                    </div>
-                  )}
-
-                  <div className="pred-export-actions">
-                    <button
-                      type="button"
-                      className="pred-export-btn-primary"
-                      disabled={!result || result.rows.length < 3}
-                      onClick={handleDownloadPngExport}
-                    >
-                      <Download size={12} aria-hidden="true" />
-                      Download PNG
-                    </button>
-                    <button
-                      type="button"
-                      className="pred-export-btn-secondary"
-                      disabled={!result || result.rows.length < 3}
-                      onClick={handleCopyPngExport}
-                    >
-                      <Copy size={12} aria-hidden="true" />
-                      Copy Image
-                    </button>
-                  </div>
-
-                  <div className="pred-export-actions">
-                    <button
-                      type="button"
-                      className="pred-export-btn-secondary"
-                      disabled={sortedRows.length === 0}
-                      onClick={handleDownloadCsv}
-                    >
-                      <Download size={12} aria-hidden="true" />
-                      {csvFeedback === 'downloaded' ? 'Saved CSV' : 'Download CSV'}
-                    </button>
-                    <button
-                      type="button"
-                      className="pred-export-btn-secondary"
-                      disabled={sortedRows.length === 0}
-                      onClick={handleCopyCsv}
-                    >
-                      {csvFeedback === 'copied' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                      {csvFeedback === 'copied' ? 'Copied CSV' : 'Copy CSV'}
-                    </button>
-                  </div>
-              </ExportPopover>
-            </div>
+            <ExportPopoverPanel
+              triggerDisabled={!result || result.rows.length === 0}
+              ariaLabel="Export PNG and CSV options"
+              presetGroupLabel="Export layout preset"
+              presets={[
+                { key: 'podium', label: 'Podium Card', meta: '1200×630 · Social share' },
+                { key: 'top10', label: 'Podium + Top 10', meta: '1200×1040 · Broadcast sheet' },
+                { key: 'full', label: 'Full Grid (22 Cars)', meta: '1200×1320 · Complete classification' },
+              ]}
+              preset={exportPreset}
+              onPresetChange={setExportPreset}
+              pngFeedback={pngFeedback}
+              csvFeedback={csvFeedback}
+              pngDisabled={!result || result.rows.length < 3}
+              csvDisabled={sortedRows.length === 0}
+              onDownloadPng={handleDownloadPngExport}
+              onCopyPng={handleCopyPngExport}
+              onDownloadCsv={handleDownloadCsv}
+              onCopyCsv={handleCopyCsv}
+              extraContent={
+                hasActualResults ? (
+                  <label className="pred-export-check">
+                    <input
+                      type="checkbox"
+                      checked={includeActuals}
+                      onChange={(e) => setIncludeActuals(e.target.checked)}
+                    />
+                    <span>Include Actuals</span>
+                  </label>
+                ) : null
+              }
+            />
           </div>
         </div>
       </div>

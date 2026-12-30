@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Download, Flag, Pin, TrendingUp, Trophy, Users, X } from 'lucide-react';
+import { Check, Copy, Download, Flag, Pin, TrendingUp, Trophy, Users } from 'lucide-react';
 import { api } from '../../shared/api/api';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
@@ -27,7 +27,7 @@ import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import { useInView } from '../../shared/hooks/useInView';
 import { prefersReducedMotionNow } from '../../shared/hooks/useReducedMotion';
 import { ErrorBanner } from '../../shared/components/ErrorBanner';
-import { ExportPopover } from '../../shared/components/ExportPopover';
+import { ExportPopoverPanel } from '../../shared/components/ExportPopoverPanel';
 import { RoundStepper } from '../../shared/components/RoundStepper';
 import { SeasonSelector } from '../../shared/components/SeasonSelector';
 import type { RoundSummary, SeasonOverviewResponse } from '../../shared/api/types';
@@ -75,12 +75,10 @@ export function StandingsView({
   };
   const [copiedCsv, setCopiedCsv] = useState(false);
   const [downloadedCsv, setDownloadedCsv] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
   const [exportPreset, setExportPreset] = useState<StandingsExportPreset>(
     boardTab === 'wcc' ? 'wcc' : 'wdc',
   );
   const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
-  const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pngTimerRef = useRef<number | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -497,12 +495,11 @@ export function StandingsView({
     const opts = buildStandingsExportOpts();
     if (!opts) return;
     downloadStandingsCardPng(opts);
-    setExportOpen(false);
   };
 
-  const handleCopyPng = async () => {
+  const handleCopyPng = async (): Promise<boolean> => {
     const opts = buildStandingsExportOpts();
-    if (!opts) return;
+    if (!opts) return false;
     const ok = await copyStandingsCardPng(opts);
     setPngFeedback(ok ? 'copied' : 'error');
     if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
@@ -510,7 +507,7 @@ export function StandingsView({
       setPngFeedback('idle');
       pngTimerRef.current = null;
     }, 2200);
-    if (ok) setExportOpen(false);
+    return ok;
   };
 
   return (
@@ -1203,125 +1200,27 @@ export function StandingsView({
                   {boardTab === 'wdc' ? `Drivers' Championship (${year})` : `Constructors' Championship (${year})`}
                 </span>
                 <div className="standings-table-actions">
-                  <div className="pred-export-wrap">
-                    <button
-                      ref={exportTriggerRef}
-                      type="button"
-                      className={`export-btn ${pngFeedback === 'copied' || copiedCsv || downloadedCsv ? 'copied' : ''}`}
-                      disabled={!analytics}
-                      aria-expanded={exportOpen}
-                      aria-haspopup="dialog"
-                      onClick={() => setExportOpen((v) => !v)}
-                      title="Open Standings PNG & CSV export options"
-                    >
-                      {pngFeedback === 'copied' || copiedCsv ? <Check size={11} aria-hidden="true" /> : <Download size={11} aria-hidden="true" />}
-                      {pngFeedback === 'copied'
-                        ? 'COPIED PNG'
-                        : copiedCsv
-                          ? 'COPIED CSV'
-                          : downloadedCsv
-                            ? 'SAVED CSV'
-                            : 'EXPORT'}
-                      <ChevronDown size={11} aria-hidden="true" />
-                    </button>
-
-                    <ExportPopover
-                      open={exportOpen}
-                      onClose={() => setExportOpen(false)}
-                      triggerRef={exportTriggerRef}
-                      ariaLabel="Standings PNG and CSV export options"
-                    >
-                        <div className="pred-export-pop-head">
-                          <span>Export &amp; Share</span>
-                          <button
-                            type="button"
-                            className="pred-export-close"
-                            aria-label="Close export menu"
-                            onClick={() => {
-                              setExportOpen(false);
-                              exportTriggerRef.current?.focus();
-                            }}
-                          >
-                            <X size={13} aria-hidden="true" />
-                          </button>
-                        </div>
-
-                        <div className="pred-export-presets" role="radiogroup" aria-label="Standings export preset">
-                          {(
-                            [
-                              { key: 'wdc', label: 'WDC Championship', meta: '1200×630 · Drivers Top 3 & Top 10' },
-                              { key: 'wcc', label: 'WCC Championship', meta: '1200×630 · Constructors Top 3 & Top 10' },
-                              { key: 'h2h', label: 'Teammate H2H', meta: '1200×1040 · Quali, Race & Points split' },
-                            ] as const
-                          ).map((opt) => (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              role="radio"
-                              aria-checked={exportPreset === opt.key}
-                              className={`pred-export-preset${exportPreset === opt.key ? ' active' : ''}`}
-                              onClick={() => setExportPreset(opt.key)}
-                            >
-                              <span className="pred-export-radio" aria-hidden="true" />
-                              <span className="pred-export-preset-copy">
-                                <strong>{opt.label}</strong>
-                                <small>{opt.meta}</small>
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-
-                        {pngFeedback === 'error' && (
-                          <div className="pred-export-err" role="status">
-                            Image clipboard blocked — use Download PNG.
-                          </div>
-                        )}
-
-                        <div className="pred-export-actions">
-                          <button
-                            type="button"
-                            className="pred-export-btn-primary"
-                            onClick={handleDownloadPng}
-                          >
-                            <Download size={12} aria-hidden="true" />
-                            Download PNG
-                          </button>
-                          <button
-                            type="button"
-                            className="pred-export-btn-secondary"
-                            onClick={handleCopyPng}
-                          >
-                            <Copy size={12} aria-hidden="true" />
-                            Copy Image
-                          </button>
-                        </div>
-
-                        <div className="pred-export-actions">
-                          <button
-                            type="button"
-                            className="pred-export-btn-secondary"
-                            onClick={() => {
-                              handleDownloadCsv();
-                              setExportOpen(false);
-                            }}
-                          >
-                            <Download size={12} aria-hidden="true" />
-                            {downloadedCsv ? 'Saved CSV' : 'Download CSV'}
-                          </button>
-                          <button
-                            type="button"
-                            className="pred-export-btn-secondary"
-                            onClick={async () => {
-                              await handleCopyCsv();
-                              setExportOpen(false);
-                            }}
-                          >
-                            {copiedCsv ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                            {copiedCsv ? 'Copied CSV' : 'Copy CSV'}
-                          </button>
-                        </div>
-                    </ExportPopover>
-                  </div>
+                  <ExportPopoverPanel
+                    triggerDisabled={!analytics}
+                    triggerTitle="Open Standings PNG & CSV export options"
+                    ariaLabel="Standings PNG and CSV export options"
+                    presetGroupLabel="Standings export preset"
+                    presets={[
+                      { key: 'wdc', label: 'WDC Championship', meta: '1200×630 · Drivers Top 3 & Top 10' },
+                      { key: 'wcc', label: 'WCC Championship', meta: '1200×630 · Constructors Top 3 & Top 10' },
+                      { key: 'h2h', label: 'Teammate H2H', meta: '1200×1040 · Quali, Race & Points split' },
+                    ]}
+                    preset={exportPreset}
+                    onPresetChange={setExportPreset}
+                    pngFeedback={pngFeedback}
+                    csvFeedback={copiedCsv ? 'copied' : downloadedCsv ? 'downloaded' : 'idle'}
+                    onDownloadPng={handleDownloadPng}
+                    onCopyPng={handleCopyPng}
+                    onDownloadCsv={handleDownloadCsv}
+                    onCopyCsv={() => {
+                      void handleCopyCsv();
+                    }}
+                  />
                   <span className="badge mono">
                     {boardTab === 'wdc' ? `${analytics.wdc.length} Drivers` : `${analytics.wcc.length} Teams`}
                   </span>

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Download, X } from 'lucide-react';
 import { api } from '../../shared/api/api';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
@@ -18,7 +17,7 @@ import {
 } from '../../shared/utils/export';
 import { CustomSelect } from '../../shared/components/CustomSelect';
 import { ErrorBanner } from '../../shared/components/ErrorBanner';
-import { ExportPopover } from '../../shared/components/ExportPopover';
+import { ExportPopoverPanel } from '../../shared/components/ExportPopoverPanel';
 import { RoundStepper } from '../../shared/components/RoundStepper';
 import { SeasonSelector } from '../../shared/components/SeasonSelector';
 import { EvalSeasonCharts } from './EvalSeasonCharts';
@@ -83,14 +82,12 @@ export function EvaluationsView({
   const [hoveredTrackKey, setHoveredTrackKey] = useState<string | null>(null);
   const [circuitTypes, setCircuitTypes] = useState<Record<string, string>>({});
   const [showSeasonBreakdown, setShowSeasonBreakdown] = useState<boolean>(false);
-  const [exportOpen, setExportOpen] = useState(false);
   const [exportPreset, setExportPreset] = useState<EvalExportPreset>('season');
   const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
   const [csvFeedback, setCsvFeedback] = useState<'idle' | 'copied' | 'downloaded'>('idle');
 
   const railShellRef = useRef<HTMLDivElement | null>(null);
   const trackerRef = useRef<HTMLDivElement | null>(null);
-  const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pngTimerRef = useRef<number | null>(null);
   const csvTimerRef = useRef<number | null>(null);
   const parentTrackRef = useRef(parentTrackKey);
@@ -350,7 +347,6 @@ export function EvaluationsView({
     if (!payload) return;
     downloadCsvFile(payload.filename, payload.csv);
     setTransientCsvFeedback('downloaded');
-    setExportOpen(false);
   };
 
   const handleCopyCsv = async () => {
@@ -359,7 +355,6 @@ export function EvaluationsView({
     const ok = await copyTextToClipboard(payload.csv);
     if (ok) {
       setTransientCsvFeedback('copied');
-      setExportOpen(false);
     }
   };
 
@@ -456,10 +451,9 @@ export function EvaluationsView({
       if (!opts) return;
       downloadEvalSeasonCardPng(opts);
     }
-    setExportOpen(false);
   };
 
-  const handleCopyPng = async () => {
+  const handleCopyPng = async (): Promise<boolean> => {
     let ok = false;
     if (exportPreset === 'round') {
       const opts = buildRoundExportOpts();
@@ -474,7 +468,7 @@ export function EvaluationsView({
       setPngFeedback('idle');
       pngTimerRef.current = null;
     }, 2200);
-    if (ok) setExportOpen(false);
+    return ok;
   };
 
   const {
@@ -625,129 +619,25 @@ export function EvaluationsView({
               </span>
             )}
 
-            <div className="pred-export-wrap">
-              <button
-                ref={exportTriggerRef}
-                type="button"
-                className={`export-btn ${pngFeedback === 'copied' || csvFeedback === 'copied' || csvFeedback === 'downloaded' ? 'copied' : ''}`}
-                disabled={!s && !detail && overviewRounds.length === 0}
-                aria-expanded={exportOpen}
-                aria-haspopup="dialog"
-                onClick={() => setExportOpen((v) => !v)}
-                title="Open PNG & CSV export options"
-              >
-                {pngFeedback === 'copied' || csvFeedback === 'copied' ? <Check size={11} aria-hidden="true" /> : <Download size={11} aria-hidden="true" />}
-                {pngFeedback === 'copied'
-                  ? 'COPIED PNG'
-                  : csvFeedback === 'copied'
-                    ? 'COPIED CSV'
-                    : csvFeedback === 'downloaded'
-                      ? 'SAVED CSV'
-                      : 'EXPORT'}
-                <ChevronDown size={11} aria-hidden="true" />
-              </button>
-
-              <ExportPopover
-                open={exportOpen}
-                onClose={() => setExportOpen(false)}
-                triggerRef={exportTriggerRef}
-                ariaLabel="Export PNG and CSV options"
-              >
-                <div className="pred-export-pop-head">
-                  <span>Export &amp; Share</span>
-                  <button
-                    type="button"
-                    className="pred-export-close"
-                    aria-label="Close export menu"
-                    onClick={() => {
-                      setExportOpen(false);
-                      exportTriggerRef.current?.focus();
-                    }}
-                  >
-                    <X size={13} aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="pred-export-presets" role="radiogroup" aria-label="Evaluation export preset">
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={exportPreset === 'season'}
-                    disabled={!s}
-                    className={`pred-export-preset${exportPreset === 'season' ? ' active' : ''}`}
-                    onClick={() => setExportPreset('season')}
-                  >
-                    <span className="pred-export-radio" aria-hidden="true" />
-                    <span className="pred-export-preset-copy">
-                      <strong>Season Model Report Card</strong>
-                      <small>1200×630 · KPIs &amp; round outcome strip</small>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={exportPreset === 'round'}
-                    disabled={!detail}
-                    className={`pred-export-preset${exportPreset === 'round' ? ' active' : ''}`}
-                    onClick={() => setExportPreset('round')}
-                  >
-                    <span className="pred-export-radio" aria-hidden="true" />
-                    <span className="pred-export-preset-copy">
-                      <strong>Selected Round Accuracy Card</strong>
-                      <small>1200×630 · Pred vs Actual podium</small>
-                    </span>
-                  </button>
-                </div>
-
-                {pngFeedback === 'error' && (
-                  <div className="pred-export-err" role="status">
-                    Image clipboard blocked — use Download PNG.
-                  </div>
-                )}
-
-                <div className="pred-export-actions">
-                  <button
-                    type="button"
-                    className="pred-export-btn-primary"
-                    disabled={exportPreset === 'round' ? !detail : !s || overviewRounds.length === 0}
-                    onClick={handleDownloadPng}
-                  >
-                    <Download size={12} aria-hidden="true" />
-                    Download PNG
-                  </button>
-                  <button
-                    type="button"
-                    className="pred-export-btn-secondary"
-                    disabled={exportPreset === 'round' ? !detail : !s || overviewRounds.length === 0}
-                    onClick={handleCopyPng}
-                  >
-                    <Copy size={12} aria-hidden="true" />
-                    Copy Image
-                  </button>
-                </div>
-
-                <div className="pred-export-actions">
-                  <button
-                    type="button"
-                    className="pred-export-btn-secondary"
-                    disabled={!detail && overviewRounds.length === 0}
-                    onClick={handleDownloadCsv}
-                  >
-                    <Download size={12} aria-hidden="true" />
-                    {csvFeedback === 'downloaded' ? 'Saved CSV' : 'Download CSV'}
-                  </button>
-                  <button
-                    type="button"
-                    className="pred-export-btn-secondary"
-                    disabled={!detail && overviewRounds.length === 0}
-                    onClick={handleCopyCsv}
-                  >
-                    {csvFeedback === 'copied' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                    {csvFeedback === 'copied' ? 'Copied CSV' : 'Copy CSV'}
-                  </button>
-                </div>
-              </ExportPopover>
-            </div>
+            <ExportPopoverPanel
+              triggerDisabled={!s && !detail && overviewRounds.length === 0}
+              ariaLabel="Export PNG and CSV options"
+              presetGroupLabel="Evaluation export preset"
+              presets={[
+                { key: 'season', label: 'Season Model Report Card', meta: '1200×630 · KPIs & round outcome strip', disabled: !s },
+                { key: 'round', label: 'Selected Round Accuracy Card', meta: '1200×630 · Pred vs Actual podium', disabled: !detail },
+              ]}
+              preset={exportPreset}
+              onPresetChange={setExportPreset}
+              pngFeedback={pngFeedback}
+              csvFeedback={csvFeedback}
+              pngDisabled={exportPreset === 'round' ? !detail : !s || overviewRounds.length === 0}
+              csvDisabled={!detail && overviewRounds.length === 0}
+              onDownloadPng={handleDownloadPng}
+              onCopyPng={handleCopyPng}
+              onDownloadCsv={handleDownloadCsv}
+              onCopyCsv={handleCopyCsv}
+            />
           </div>
         </div>
       </div>
