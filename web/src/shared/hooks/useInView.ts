@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTabVisibility } from './TabVisibilityContext';
 import { useReducedMotion } from './useReducedMotion';
 
@@ -17,6 +17,12 @@ export function useInView<T extends Element = Element>(
   options: UseInViewOptions = {},
 ): { ref: (node: T | null) => void; inView: boolean } {
   const { threshold = 0.15, rootMargin = '0px 0px -24px 0px', triggerOnce = true } = options;
+  const thresholdKey = Array.isArray(threshold) ? threshold.join(',') : String(threshold);
+  const stableThreshold = useMemo(
+    () => (Array.isArray(threshold) ? threshold.slice() : threshold),
+    // eslint-disable-line -- keyed by serialized thresholdKey
+    [thresholdKey], // eslint-disable-line
+  );
   const { isTabActive, isPageVisible } = useTabVisibility();
   const reduced = useReducedMotion();
   const [node, setNode] = useState<T | null>(null);
@@ -53,12 +59,12 @@ export function useInView<T extends Element = Element>(
           }
         }
       },
-      { threshold, rootMargin },
+      { threshold: stableThreshold, rootMargin },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [node, isTabActive, isPageVisible, reduced, threshold, rootMargin, triggerOnce, observedInView]);
+  }, [node, isTabActive, isPageVisible, reduced, stableThreshold, rootMargin, triggerOnce, observedInView]);
 
   return {
     ref,

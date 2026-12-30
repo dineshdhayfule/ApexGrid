@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 export interface TabVisibilityState {
   isTabActive: boolean;
@@ -15,8 +15,12 @@ export function TabVisibilityProvider({
   isPageVisible,
   children,
 }: TabVisibilityState & { children: ReactNode }) {
+  const value = useMemo(
+    () => ({ isTabActive, isPageVisible }),
+    [isTabActive, isPageVisible],
+  );
   return (
-    <TabVisibilityContext.Provider value={{ isTabActive, isPageVisible }}>
+    <TabVisibilityContext.Provider value={value}>
       {children}
     </TabVisibilityContext.Provider>
   );

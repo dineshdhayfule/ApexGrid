@@ -1,6 +1,5 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Gauge, Pin, SlidersHorizontal, X } from 'lucide-react';
-import { api } from '../../shared/api/api';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
@@ -21,6 +20,10 @@ import { ExportPopoverPanel } from '../../shared/components/ExportPopoverPanel';
 import { RoundStepper } from '../../shared/components/RoundStepper';
 import { SeasonSelector } from '../../shared/components/SeasonSelector';
 import { WhatIfSandbox } from './WhatIfSandbox';
+import { PodiumStage } from './PodiumStage';
+import { PredictionTable } from './PredictionTable';
+import { PredictionSplitPanels } from './PredictionSplitPanels';
+import { usePredictionData } from './usePredictionData';
 import {
   createDefaultWhatIfScenario,
   hasWhatIfModifications,
@@ -28,38 +31,22 @@ import {
   type WhatIfScenario,
 } from './whatIfSim';
 import {
-  DEFAULT_STANDARD_STAGES,
   SHORT_STAGE_LABELS,
-  SPLIT_PANELS,
   clamp01,
-  compoundColor,
-  compoundContrastColor,
   fmtFixed,
-  formatPosRange,
-  getActErrorInfo,
   getSortValue,
-  parseAllPitLaps,
-  parseStrategy,
   pct,
-  posToPct,
   type QuickFilter,
   type SortKey,
   type SplitPanel,
 } from './predictionHelpers';
-import { DistributionWhisker, StrategyPill } from './PredictionWidgets';
 import {
   STAGE_LABELS,
   ariaSortFor,
   formatCompactModel,
-  formatStatusFallback,
-  getPodiumColorVar,
-  isClassifiedStatus,
-  isDnsStatus,
   resolveStartingGrid,
 } from '../../shared/utils/format';
 import type {
-  DriverPredictionRow,
-  PredictionResultPayload,
   PredictionStage,
   RoundSummary,
 } from '../../shared/api/types';
@@ -107,7 +94,6 @@ export function PredictionView({
   roundsError = null,
   onRefreshArchive,
 }: PredictionViewProps) {
-  const [stage, setStage] = useState<PredictionStage>(initialStage || 'post_race');
   const [viewMode, setViewMode] = useState<PredViewMode>(initialViewMode);
   const [splitPanel, setSplitPanel] = useState<SplitPanel>('flow');
   const [showStageDelta, setShowStageDelta] = useState(false);
@@ -117,11 +103,6 @@ export function PredictionView({
   const whatIfTimerRef = useRef<number | null>(null);
   const motionEnabled = useMotionEnabled();
   const [whatIfScenario, setWhatIfScenario] = useState<WhatIfScenario>(() => createDefaultWhatIfScenario());
-  const [prevStageRows, setPrevStageRows] = useState<Map<string, number>>(new Map());
-  const [result, setResult] = useState<PredictionResultPayload | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [retryNonce, setRetryNonce] = useState(0);
   const [sortKey, setSortKey] = useState<SortKey>('predicted_position');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [searchQuery, setSearchQuery] = useState('');
@@ -131,23 +112,48 @@ export function PredictionView({
   const [showAllConstructors, setShowAllConstructors] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState<string | null>(null);
   const [hoveredDriver, setHoveredDriver] = useState<string | null>(null);
-  const hasMountedRowsRef = useRef(false);
-  const prevInitialStageRef = useRef<PredictionStage | undefined>(initialStage);
-  const prevRoundKeyRef = useRef<string | null>(null);
-  const prevDeltasRef = useRef<Map<string, number | null>>(new Map());
-  const prevPredPosRef = useRef<Map<string, number | null>>(new Map());
-  const deltaTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const pendingScrollDriverRef = useRef<string | null>(null);
   const appliedInitialPinsRef = useRef(false);
-  const [changedDeltas, setChangedDeltas] = useState<Set<string>>(() => new Set());
-  const [changedStageRows, setChangedStageRows] = useState<Set<string>>(() => new Set());
   const [csvFeedback, setCsvFeedback] = useState<'idle' | 'copied' | 'downloaded' | 'error'>('idle');
   const [exportPreset, setExportPreset] = useState<PredictionExportPreset>('podium');
   const [includeActuals, setIncludeActuals] = useState(true);
   const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
   const pngTimerRef = useRef<number | null>(null);
   const { pinnedDrivers, isDriverPinned, isPinnedRow, togglePinDriver, evictionNotice } = usePinnedFavorites();
+
+  const {
+    setStage,
+    availableStages,
+    effectiveStage,
+    previousStageKey,
+    result,
+    loading,
+    error,
+    retry,
+    prevStageRows,
+    prevStageError,
+    changedDeltas,
+    changedStageRows,
+    hasMountedRows,
+  } = usePredictionData({
+    year,
+    selectedRound,
+    initialStage,
+    showStageDelta,
+    motionEnabled,
+    onStageChange,
+    onRoundSwitch: () => {
+      setSelectedTeam(null);
+      setStopFilter(null);
+      setWhatIfScenario(createDefaultWhatIfScenario());
+      setSelectedDriver(null);
+    },
+  });
+
+  useEffect(() => {
+    setSelectedDriver(null);
+  }, [year, selectedRound, effectiveStage]);
 
   useEffect(() => {
     if (!appliedInitialPinsRef.current && initialPins && initialPins.length > 0) {
@@ -172,183 +178,10 @@ export function PredictionView({
 
   useEffect(() => {
     return () => {
-      if (deltaTimerRef.current !== null) window.clearTimeout(deltaTimerRef.current);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
     };
   }, []);
-
-  const availableStages = useMemo<{ key: PredictionStage; label: string }[]>(() => {
-    if (!selectedRound) {
-      return DEFAULT_STANDARD_STAGES.map((k) => ({ key: k, label: STAGE_LABELS[k] || k }));
-    }
-    const cached = selectedRound.cached_stages;
-    const keys =
-      cached.length > 0
-        ? selectedRound.stages.length > 0
-          ? selectedRound.stages.map((s) => s.key).filter((k) => cached.includes(k))
-          : cached
-        : [];
-    return keys.map((k) => ({
-      key: k as PredictionStage,
-      label: STAGE_LABELS[k as PredictionStage] || k,
-    }));
-  }, [selectedRound]);
-
-  const effectiveStage = useMemo<PredictionStage | null>(() => {
-    if (availableStages.length === 0) return null;
-    if (availableStages.some((s) => s.key === stage)) return stage;
-    return (
-      availableStages.find((s) => s.key === 'post_race')?.key ||
-      availableStages[availableStages.length - 1]?.key ||
-      null
-    );
-  }, [availableStages, stage]);
-
-  const previousStageKey = useMemo<PredictionStage | null>(() => {
-    if (!effectiveStage || availableStages.length < 2) return null;
-    const idx = availableStages.findIndex((s) => s.key === effectiveStage);
-    if (idx <= 0) return null;
-    return availableStages[idx - 1].key;
-  }, [availableStages, effectiveStage]);
-
-  useEffect(() => {
-    if (effectiveStage) onStageChange?.(effectiveStage);
-  }, [effectiveStage, onStageChange]);
-
-  useEffect(() => {
-    if (initialStage && initialStage !== prevInitialStageRef.current) {
-      prevInitialStageRef.current = initialStage;
-      if (availableStages.some((s) => s.key === initialStage)) {
-        setStage(initialStage);
-      }
-    }
-  }, [initialStage, availableStages]);
-
-  useEffect(() => {
-    const roundKey = `${year}:${selectedRound?.track_key ?? ''}`;
-    if (prevRoundKeyRef.current && prevRoundKeyRef.current !== roundKey) {
-      setSelectedTeam(null);
-      setStopFilter(null);
-      setWhatIfScenario(createDefaultWhatIfScenario());
-    }
-  }, [year, selectedRound?.track_key]);
-
-  useEffect(() => {
-    if (!selectedRound || !effectiveStage) {
-      setResult(null);
-      return;
-    }
-    const controller = new AbortController();
-    const roundKey = `${year}:${selectedRound.track_key}`;
-    const isSameRound = prevRoundKeyRef.current === roundKey;
-    prevRoundKeyRef.current = roundKey;
-    if (!isSameRound) {
-      prevDeltasRef.current = new Map();
-      prevPredPosRef.current = new Map();
-      setChangedDeltas(new Set());
-      setChangedStageRows(new Set());
-    }
-    setLoading(true);
-    setError(null);
-    setSelectedDriver(null);
-    setResult((prev) => (prev && prev.year !== year ? null : prev));
-    api
-      .prediction(year, selectedRound.track_key, effectiveStage, controller.signal)
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        const nextDeltas = new Map<string, number | null>();
-        const nextPredPos = new Map<string, number | null>();
-        const changed = new Set<string>();
-        const stageChanged = new Set<string>();
-        res?.rows.forEach((r) => {
-          const gridVal = resolveStartingGrid(r);
-          const predPos = r.predicted_position;
-          const d = gridVal != null && predPos != null ? gridVal - predPos : null;
-          nextDeltas.set(r.abbreviation, d);
-          nextPredPos.set(r.abbreviation, predPos ?? null);
-          if (
-            isSameRound &&
-            prevDeltasRef.current.size > 0 &&
-            prevDeltasRef.current.has(r.abbreviation) &&
-            prevDeltasRef.current.get(r.abbreviation) !== d
-          ) {
-            changed.add(r.abbreviation);
-          }
-          if (
-            isSameRound &&
-            motionEnabled &&
-            prevPredPosRef.current.size > 0 &&
-            prevPredPosRef.current.has(r.abbreviation) &&
-            prevPredPosRef.current.get(r.abbreviation) !== (predPos ?? null)
-          ) {
-            stageChanged.add(r.abbreviation);
-          }
-        });
-        prevDeltasRef.current = nextDeltas;
-        prevPredPosRef.current = nextPredPos;
-        setChangedDeltas(changed);
-        setChangedStageRows(stageChanged);
-        if (changed.size > 0 || stageChanged.size > 0) {
-          if (deltaTimerRef.current !== null) window.clearTimeout(deltaTimerRef.current);
-          deltaTimerRef.current = window.setTimeout(() => {
-            setChangedDeltas(new Set());
-            setChangedStageRows(new Set());
-            deltaTimerRef.current = null;
-          }, 700);
-        }
-        setResult(res);
-      })
-      .catch((err) => {
-        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
-        setResult(null);
-        setError(err instanceof Error ? err.message : 'Unable to load archived prediction');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => {
-      controller.abort();
-    };
-  }, [year, selectedRound, effectiveStage, retryNonce]);
-
-  useEffect(() => {
-    if (result && !hasMountedRowsRef.current) {
-      hasMountedRowsRef.current = true;
-    }
-  }, [result]);
-
-  const [prevStageError, setPrevStageError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!showStageDelta || !selectedRound || !previousStageKey) {
-      setPrevStageRows(new Map());
-      setPrevStageError(null);
-      return;
-    }
-    const controller = new AbortController();
-    setPrevStageError(null);
-    api
-      .prediction(year, selectedRound.track_key, previousStageKey, controller.signal)
-      .then((res) => {
-        if (controller.signal.aborted || !res) return;
-        const m = new Map<string, number>();
-        res.rows.forEach((r) => {
-          if (r.predicted_position != null) m.set(r.abbreviation, r.predicted_position);
-        });
-        setPrevStageRows(m);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted && !(err instanceof DOMException && err.name === 'AbortError')) {
-          setPrevStageRows(new Map());
-          setPrevStageError(
-            err instanceof Error && err.message
-              ? `Prior stage snapshot unavailable (${err.message}).`
-              : 'Prior stage snapshot unavailable for delta comparison.',
-          );
-        }
-      });
-    return () => controller.abort();
-  }, [showStageDelta, selectedRound, previousStageKey, year]);
 
   useEffect(() => {
     const abbr = pendingScrollDriverRef.current;
@@ -803,835 +636,26 @@ export function PredictionView({
     return 58;
   }, [selectedRound]);
 
-  const focusedRow = useMemo(() => {
-    if (activeRows.length === 0) return null;
-    if (selectedDriver) {
-      const hit = activeRows.find((r) => r.abbreviation === selectedDriver);
-      if (hit) return hit;
-    }
-    return sortedRows[0] ?? activeRows[0] ?? null;
-  }, [activeRows, selectedDriver, sortedRows]);
-
-  const teammateRow = useMemo(() => {
-    if (!focusedRow || activeRows.length === 0) return null;
-    return (
-      activeRows.find(
-        (r) => r.team_name === focusedRow.team_name && r.abbreviation !== focusedRow.abbreviation,
-      ) ?? null
-    );
-  }, [activeRows, focusedRow]);
-
-  const pulseData = useMemo(() => {
-    if (activeRows.length === 0) return null;
-    const rows = activeRows;
-    const winThreats = [...rows]
-      .sort((a, b) => pct(b.win_probability) - pct(a.win_probability))
-      .slice(0, 5);
-    const movers = rows
-      .map((r) => {
-        const g = resolveStartingGrid(r);
-        const p = r.predicted_position;
-        const d = g != null && p != null ? g - p : null;
-        return { row: r, delta: d };
-      })
-      .filter((x): x is { row: DriverPredictionRow; delta: number } => x.delta !== null && x.delta !== 0)
-      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-      .slice(0, 6);
-    const dnfWatch = [...rows]
-      .sort((a, b) => pct(b.dnf_probability) - pct(a.dnf_probability))
-      .slice(0, 5);
-    return { winThreats, movers, dnfWatch };
-  }, [activeRows]);
-
-  const stintGroups = useMemo(() => {
-    const groups: Array<{ stops: number; label: string; rows: DriverPredictionRow[] }> = [
-      { stops: 1, label: '1-STOP', rows: [] },
-      { stops: 2, label: '2-STOP', rows: [] },
-      { stops: 3, label: '3+ STOP', rows: [] },
-    ];
-    for (const r of sortedRows) {
-      const s = r.optimal_stops;
-      if (s === 1) groups[0].rows.push(r);
-      else if (s === 2) groups[1].rows.push(r);
-      else if (s != null && s >= 3) groups[2].rows.push(r);
-    }
-    return groups.filter((g) => g.rows.length > 0);
-  }, [sortedRows]);
-
-  const renderTableBlock = () => (
-    <div className="table-wrap">
-      <table className="timing-table pred-timing-table">
-        <thead>
-          <tr>
-            <th scope="col" className="num" aria-sort={sortAttr('predicted_position')}>
-              <button type="button" className="sort-btn" onClick={() => toggleSort('predicted_position')}>
-                Pred
-              </button>
-            </th>
-            <th scope="col" aria-sort={sortAttr('abbreviation')}>
-              <button type="button" className="sort-btn" onClick={() => toggleSort('abbreviation')}>
-                Driver
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('actual_starting_grid')}>
-              <button type="button" className="sort-btn" onClick={() => toggleSort('actual_starting_grid')}>
-                Grid
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('delta')} title="Positions gained vs starting grid (Grid − Pred)">
-              <button type="button" className="sort-btn" onClick={() => toggleSort('delta')}>
-                Δ
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('expected_finish')}>
-              <button type="button" className="sort-btn" onClick={() => toggleSort('expected_finish')}>
-                Exp
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('p10_p90_spread')} title="P10–P90 Monte Carlo band (sorted by width)">
-              <button type="button" className="sort-btn" onClick={() => toggleSort('p10_p90_spread')}>
-                P10–P90
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('win_probability')}>
-              <button type="button" className="sort-btn" onClick={() => toggleSort('win_probability')}>
-                Win%
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('top3_probability')} title="Podium finish probability (P1–P3)">
-              <button type="button" className="sort-btn" onClick={() => toggleSort('top3_probability')}>
-                Pod%
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('points_probability')} title="Top-10 points finish probability">
-              <button type="button" className="sort-btn" onClick={() => toggleSort('points_probability')}>
-                Pts%
-              </button>
-            </th>
-            <th scope="col" className="num" aria-sort={sortAttr('dnf_probability')}>
-              <button type="button" className="sort-btn" onClick={() => toggleSort('dnf_probability')}>
-                DNF%
-              </button>
-            </th>
-            <th scope="col" aria-sort={sortAttr('recommended_strategy')}>
-              <button type="button" className="sort-btn" onClick={() => toggleSort('recommended_strategy')}>
-                Strategy
-              </button>
-            </th>
-            {hasActualResults && (
-              <th scope="col" className="num" aria-sort={sortAttr('actual_position')} title="Official post-race classification (click to sort)">
-                <button type="button" className="sort-btn" onClick={() => toggleSort('actual_position')}>
-                  Act
-                </button>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {sortedRows.length === 0 ? (
-            <tr>
-              <td colSpan={tableColCount} style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)' }}>
-                No drivers match the active filters.
-              </td>
-            </tr>
-          ) : (
-            sortedRows.map((row, idx) => {
-              const stripe = getTeamColor(row.team_name);
-              const gridVal = resolveStartingGrid(row);
-              const predPos = row.predicted_position;
-              const delta = gridVal != null && predPos != null ? gridVal - predPos : null;
-              const deltaCls = delta === null || delta === 0 ? 'zero' : delta > 0 ? 'pos' : 'neg';
-              const podiumCls =
-                predPos === 1 ? 'podium-p1' : predPos === 2 ? 'podium-p2' : predPos === 3 ? 'podium-p3' : '';
-              const actClassified =
-                row.actual_status != null ? isClassifiedStatus(row.actual_status) : row.actual_position != null;
-              const actLabel =
-                row.actual_position == null && !row.actual_status
-                  ? '—'
-                  : !actClassified
-                    ? isDnsStatus(row.actual_status)
-                      ? 'DNS'
-                      : 'DNF'
-                    : row.actual_position != null
-                      ? `P${row.actual_position}`
-                      : '—';
-              const actErr = getActErrorInfo(predPos, row.actual_position, actClassified);
-              const isSelected = selectedDriver === row.abbreviation;
-              const isHovered = hoveredDriver === row.abbreviation;
-              const med = row.median_finish ?? row.p50 ?? row.expected_finish;
-              const detailRowId = `pred-detail-${row.abbreviation}`;
-              const spreadVal =
-                row.p10 != null && row.p90 != null ? (Math.abs(row.p90 - row.p10) / 2).toFixed(1) : null;
-              const winVal = pct(row.win_probability);
-              const podVal = pct(row.top3_probability);
-              const ptsVal = pct(row.points_probability);
-              const dnfVal = pct(row.dnf_probability);
-              const prevPos = prevStageRows.get(row.abbreviation);
-              const stageShift =
-                showStageDelta && prevPos != null && predPos != null ? prevPos - predPos : null;
-
-              return (
-                <Fragment key={row.abbreviation}>
-                  <tr
-                    id={`pred-row-${row.abbreviation}`}
-                    tabIndex={0}
-                    aria-expanded={isSelected}
-                    aria-controls={detailRowId}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedDriver(isSelected ? null : row.abbreviation);
-                      }
-                    }}
-                    className={`${podiumCls} pred-row-clickable${!hasMountedRowsRef.current ? ' pred-row-stagger' : ''}${changedStageRows.has(row.abbreviation) ? ' apex-delta-flash' : ''}${isSelected ? ' pred-row-selected' : ''}${isHovered ? ' pred-row-hovered' : ''}${isPinnedRow(row.abbreviation, row.team_name) ? ' pinned-row' : ''}`}
-                    style={!hasMountedRowsRef.current ? { animationDelay: `${Math.min(idx, 10) * 28}ms` } : undefined}
-                    onClick={() => setSelectedDriver(isSelected ? null : row.abbreviation)}
-                    onMouseEnter={() => setHoveredDriver(row.abbreviation)}
-                    onMouseLeave={() => setHoveredDriver((cur) => (cur === row.abbreviation ? null : cur))}
-                  >
-                    <td
-                      className="num mono"
-                      style={{
-                        fontWeight: 700,
-                        color: predPos != null && predPos <= 3 ? getPodiumColorVar(predPos) : 'var(--text)',
-                      }}
-                    >
-                      <span className="pred-pos-cell">
-                        {predPos != null ? `P${predPos}` : '—'}
-                        {whatIfDeltas?.[row.abbreviation] && whatIfDeltas[row.abbreviation].posDelta !== 0 && (
-                          <span className={`whatif-delta-pill ${whatIfDeltas[row.abbreviation].posDelta > 0 ? 'up' : 'down'}`}>
-                            {whatIfDeltas[row.abbreviation].posDelta > 0
-                              ? `+${whatIfDeltas[row.abbreviation].posDelta}`
-                              : whatIfDeltas[row.abbreviation].posDelta}
-                          </span>
-                        )}
-                        {!whatIfDeltas && stageShift !== null && stageShift !== 0 && (
-                          <span className={`pred-stage-shift ${stageShift > 0 ? 'up' : 'down'}`}>
-                            {stageShift > 0 ? `▲${stageShift}` : `▼${Math.abs(stageShift)}`}
-                          </span>
-                        )}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="driver-cell" style={{ gap: 4 }}>
-                        <button
-                          type="button"
-                          className={`pin-btn ${isDriverPinned(row.abbreviation) ? 'active' : ''}`}
-                          aria-pressed={isDriverPinned(row.abbreviation)}
-                          aria-label={isDriverPinned(row.abbreviation) ? `Unpin ${row.abbreviation}` : `Pin ${row.abbreviation} (max 2)`}
-                          title={isDriverPinned(row.abbreviation) ? `Unpin ${row.abbreviation}` : `Pin ${row.abbreviation} (up to 2)`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            togglePinDriver(row.abbreviation);
-                          }}
-                        >
-                          <Pin size={11} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="driver-link-btn driver-expand-btn"
-                          aria-expanded={isSelected}
-                          aria-controls={detailRowId}
-                          aria-label={`Toggle details for ${row.abbreviation}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedDriver(isSelected ? null : row.abbreviation);
-                          }}
-                        >
-                          <span className="team-stripe" style={{ background: stripe, height: 15 }} />
-                          <span className="driver-inline-cell">
-                            <span className="driver-abbr">{row.abbreviation}</span>
-                            <span className="driver-team-inline" title={row.team_name}>
-                              {row.team_name}
-                            </span>
-                          </span>
-                        </button>
-                      </div>
-                    </td>
-                    <td className="num mono" style={{ color: 'var(--text-secondary)' }}>
-                      {row.is_pit_lane_start ? 'PL' : gridVal != null ? `P${gridVal}` : '—'}
-                    </td>
-                    <td className="num mono">
-                      <span
-                        className={`delta-pill ${deltaCls}${changedDeltas.has(row.abbreviation) ? ' apex-delta-flash' : ''}`}
-                        title={delta !== null ? `Grid − Pred = ${delta > 0 ? `+${delta}` : delta}` : 'Grid delta unavailable'}
-                      >
-                        {delta !== null ? (delta > 0 ? `+${delta}` : delta) : '—'}
-                      </span>
-                    </td>
-                    <td className="num mono" style={{ color: 'var(--text)', fontWeight: 600 }}>
-                      {row.expected_finish?.toFixed(2) ?? '—'}
-                    </td>
-                    <td className="num mono" style={{ color: 'var(--ice)', whiteSpace: 'nowrap' }}>
-                      <div className="pred-range-cell">
-                        <span className="pred-range-label">
-                          {formatPosRange(row.p10, row.p90)}
-                          {spreadVal != null && <span className="pred-spread-num">±{spreadVal}</span>}
-                        </span>
-                        <DistributionWhisker row={row} maxField={maxField} hasActualResults={hasActualResults} />
-                      </div>
-                    </td>
-                    <td className={`num mono${winVal < 0.5 ? ' pred-prob-muted' : ''}`} style={{ minWidth: 58 }}>
-                      <div className="prob-slim">
-                        <span style={{ color: winVal >= 10 ? 'var(--ice)' : undefined }}>
-                          {winVal.toFixed(1)}%
-                          {whatIfDeltas?.[row.abbreviation] && Math.abs(whatIfDeltas[row.abbreviation].winDelta) >= 0.5 && (
-                            <span className={`whatif-delta-pill ${whatIfDeltas[row.abbreviation].winDelta > 0 ? 'up' : 'down'}`}>
-                              {whatIfDeltas[row.abbreviation].winDelta > 0
-                                ? `+${whatIfDeltas[row.abbreviation].winDelta.toFixed(1)}`
-                                : whatIfDeltas[row.abbreviation].winDelta.toFixed(1)}
-                            </span>
-                          )}
-                        </span>
-                        <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, winVal / 100))})`, background: 'var(--ice)' }} />
-                        </div>
-                      </div>
-                    </td>
-                    <td className={`num mono${podVal < 0.5 ? ' pred-prob-muted' : ''}`} style={{ minWidth: 58 }}>
-                      <div className="prob-slim">
-                        <span>{podVal.toFixed(1)}%</span>
-                        <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, podVal / 100))})`, background: 'var(--green)' }} />
-                        </div>
-                      </div>
-                    </td>
-                    <td className={`num mono${ptsVal < 0.5 ? ' pred-prob-muted' : ''}`} style={{ minWidth: 58 }}>
-                      <div className="prob-slim">
-                        <span style={{ color: ptsVal >= 50 ? 'var(--amber)' : undefined }}>
-                          {ptsVal.toFixed(1)}%
-                        </span>
-                        <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, ptsVal / 100))})`, background: 'var(--amber)' }} />
-                        </div>
-                      </div>
-                    </td>
-                    <td className={`num mono${dnfVal < 0.5 ? ' pred-prob-muted' : ''}`} style={{ minWidth: 58 }}>
-                      <div className="prob-slim">
-                        <span style={{ color: dnfVal >= dnfThreshold ? 'var(--red-text)' : undefined }}>
-                          {dnfVal.toFixed(1)}%
-                        </span>
-                        <div className="bar-track bar-track-slim" style={{ width: '100%' }} aria-hidden="true">
-                          <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, dnfVal / 100))})`, background: 'var(--red)' }} />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="mono" style={{ whiteSpace: 'nowrap' }}>
-                      <StrategyPill strategy={row.recommended_strategy} stops={row.optimal_stops} />
-                    </td>
-                    {hasActualResults && (
-                      <td
-                        className="num mono"
-                        style={{
-                          fontWeight: 700,
-                          color:
-                            !actClassified && actLabel !== '—'
-                              ? 'var(--red-text)'
-                              : row.actual_position != null && row.actual_position <= 3
-                                ? getPodiumColorVar(row.actual_position)
-                                : 'var(--text)',
-                        }}
-                        title={row.actual_status ? formatStatusFallback(row.actual_status) : undefined}
-                      >
-                        <span className="pred-act-cell">
-                          <span>{actLabel}</span>
-                          {actErr && (
-                            <span className={`pred-act-delta ${actErr.cls}`} title={`Pred P${predPos} → Act P${row.actual_position}`}>
-                              {actErr.label}
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                    )}
-                  </tr>
-                  {isSelected && (
-                    <tr id={detailRowId} key={`${row.abbreviation}-detail`} className="pred-detail-row">
-                      <td colSpan={tableColCount}>
-                        <div className="pred-detail-collapse">
-                          <div>
-                            <div className="pred-telemetry-card">
-                              <div className="pred-tel-col">
-                                <div className="pred-tel-heading">
-                                  <span className="team-stripe" style={{ background: stripe, height: 11 }} />
-                                  <span>{row.abbreviation} Finish Distribution</span>
-                                </div>
-                                <DistributionWhisker row={row} maxField={maxField} hasActualResults={hasActualResults} tall />
-                                <div className="pred-tel-kv">
-                                  <span>P5–P95 <strong>{formatPosRange(row.p5, row.p95)}</strong></span>
-                                  <span>P10–P90 <strong style={{ color: 'var(--ice)' }}>{formatPosRange(row.p10, row.p90)}</strong></span>
-                                  {row.p25 != null && row.p75 != null && (
-                                    <span>IQR <strong>{formatPosRange(row.p25, row.p75)}</strong></span>
-                                  )}
-                                  <span>Med <strong>{med != null ? `P${med.toFixed(1)}` : '—'}</strong></span>
-                                  <span>Exp <strong>{row.expected_finish != null ? `P${row.expected_finish.toFixed(2)}` : '—'}</strong></span>
-                                </div>
-                              </div>
-
-                              <div className="pred-tel-col">
-                                <div className="pred-tel-heading">Key Probabilities</div>
-                                <div className="pred-tel-probs">
-                                  {[
-                                    { label: 'Win', value: winVal, color: 'var(--ice)' },
-                                    { label: 'Top-3', value: podVal, color: 'var(--green)' },
-                                    { label: 'Top-5', value: pct(row.top5_probability), color: 'var(--ice)' },
-                                    { label: 'Points', value: ptsVal, color: 'var(--amber)' },
-                                    { label: 'DNF', value: dnfVal, color: 'var(--red)' },
-                                  ].map((item) => (
-                                    <div key={item.label} className="pred-tel-prob-row">
-                                      <span>{item.label}</span>
-                                      <div className="bar-track bar-track-slim" style={{ flex: 1 }}>
-                                        <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, item.value / 100))})`, background: item.color }} />
-                                      </div>
-                                      <strong>{item.value.toFixed(1)}%</strong>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-
-                              <div className="pred-tel-col">
-                                <div className="pred-tel-heading">Strategy &amp; Status</div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                  <StrategyPill strategy={row.recommended_strategy} stops={row.optimal_stops} />
-                                  <div className="pred-tel-kv">
-                                    <span>Stops <strong>{row.optimal_stops ?? '—'}</strong></span>
-                                    {row.strategy_delta_sec != null && (
-                                      <span>
-                                        Strat Δ{' '}
-                                        <strong>
-                                          {row.strategy_delta_sec >= 0
-                                            ? `+${row.strategy_delta_sec.toFixed(2)}s`
-                                            : `${row.strategy_delta_sec.toFixed(2)}s`}
-                                        </strong>
-                                      </span>
-                                    )}
-                                    {row.expected_points != null && (
-                                      <span>Exp Pts <strong style={{ color: 'var(--ice)' }}>{row.expected_points.toFixed(2)}</strong></span>
-                                    )}
-                                    {row.grid_penalty != null && row.grid_penalty !== 0 && (
-                                      <span style={{ color: row.grid_penalty > 0 ? 'var(--amber)' : 'var(--green)' }}>
-                                        Grid {row.grid_penalty > 0 ? `−${row.grid_penalty}` : `+${Math.abs(row.grid_penalty)}`}
-                                      </span>
-                                    )}
-                                    {hasActualResults && (
-                                      <span>
-                                        Act{' '}
-                                        <strong style={{ color: !actClassified && actLabel !== '—' ? 'var(--red-text)' : 'var(--green)' }}>
-                                          {actLabel}
-                                        </strong>{' '}
-                                        ({formatStatusFallback(row.actual_status)})
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-
-  const renderFlowPanel = () => (
-    <div className="pred-lens-wrap">
-      <div className="pred-lens-legend">
-        <span><i className="pred-dot-grid" />Grid</span>
-        <span><i className="pred-dot-pred" />Pred</span>
-        {hasActualResults && <span><i className="pred-dot-act" />Actual</span>}
-        <span className="pred-lens-legend-right">P1 → P{maxField}</span>
-      </div>
-      {sortedRows.length === 0 ? (
-        <div className="pred-lens-empty">No drivers match the active filters.</div>
-      ) : (
-        sortedRows.map((row) => {
-          const stripe = getTeamColor(row.team_name);
-          const gridVal = resolveStartingGrid(row);
-          const predPos = row.predicted_position;
-          const actClassified =
-            row.actual_status != null ? isClassifiedStatus(row.actual_status) : row.actual_position != null;
-          const actVal = hasActualResults && actClassified ? row.actual_position : null;
-          const gPct = gridVal != null ? posToPct(gridVal, maxField) : null;
-          const pPct = predPos != null ? posToPct(predPos, maxField) : null;
-          const aPct = actVal != null ? posToPct(actVal, maxField) : null;
-          const delta = gridVal != null && predPos != null ? gridVal - predPos : null;
-          const linkColor = delta == null || delta === 0 ? 'rgba(255,255,255,0.2)' : delta > 0 ? 'var(--green)' : 'var(--red)';
-          const isSel = selectedDriver === row.abbreviation;
-          return (
-            <button
-              key={`flow-${row.abbreviation}`}
-              type="button"
-              className={`pred-lens-row${isSel ? ' is-selected' : ''}`}
-              onClick={() => setSelectedDriver(isSel ? null : row.abbreviation)}
-            >
-              <span className="pred-lens-driver mono">
-                <span className="team-stripe" style={{ background: stripe, height: 11 }} />
-                <strong>{row.abbreviation}</strong>
-              </span>
-              <span className="pred-flow-track" aria-hidden="true">
-                {gPct != null && pPct != null && (
-                  <span
-                    className="pred-flow-line"
-                    style={{
-                      left: `${Math.min(gPct, pPct)}%`,
-                      width: `${Math.max(1.5, Math.abs(pPct - gPct))}%`,
-                      background: linkColor,
-                    }}
-                  />
-                )}
-                {gPct != null && <span className="pred-flow-node is-grid" style={{ left: `${gPct}%` }} />}
-                {pPct != null && <span className="pred-flow-node is-pred" style={{ left: `${pPct}%` }} />}
-                {aPct != null && <span className="pred-flow-node is-act" style={{ left: `${aPct}%` }} />}
-              </span>
-              <span className={`pred-lens-meta mono ${delta != null && delta > 0 ? 'is-pos' : delta != null && delta < 0 ? 'is-neg' : ''}`}>
-                {delta != null ? (delta > 0 ? `+${delta}` : delta === 0 ? '0' : `${delta}`) : '—'}
-              </span>
-            </button>
-          );
-        })
-      )}
-    </div>
-  );
-
-  const renderOddsPanel = () => (
-    <div className="pred-lens-wrap">
-      <div className="pred-lens-legend">
-        <span><i style={{ background: 'var(--ice)' }} />Win</span>
-        <span><i style={{ background: 'var(--green)' }} />P2–3</span>
-        <span><i style={{ background: 'var(--ice)' }} />P4–5</span>
-        <span><i style={{ background: 'var(--amber)' }} />Pts</span>
-        <span><i style={{ background: 'var(--red)' }} />DNF</span>
-      </div>
-      {sortedRows.length === 0 ? (
-        <div className="pred-lens-empty">No drivers match the active filters.</div>
-      ) : (
-        sortedRows.map((row) => {
-          const stripe = getTeamColor(row.team_name);
-          const win = pct(row.win_probability);
-          const p23 = Math.max(0, pct(row.top3_probability) - win);
-          const p45 = Math.max(0, pct(row.top5_probability) - pct(row.top3_probability));
-          const p610 = Math.max(0, pct(row.points_probability) - pct(row.top5_probability));
-          const dnf = pct(row.dnf_probability);
-          const out = Math.max(0, 100 - (win + p23 + p45 + p610 + dnf));
-          const isSel = selectedDriver === row.abbreviation;
-          return (
-            <button
-              key={`odds-${row.abbreviation}`}
-              type="button"
-              className={`pred-lens-row${isSel ? ' is-selected' : ''}`}
-              onClick={() => setSelectedDriver(isSel ? null : row.abbreviation)}
-            >
-              <span className="pred-lens-driver mono">
-                <span className="team-stripe" style={{ background: stripe, height: 11 }} />
-                <strong>{row.abbreviation}</strong>
-              </span>
-              <span className="pred-odds-bar" aria-hidden="true">
-                {win > 0 && <span style={{ width: `${win}%`, background: 'var(--ice)' }} />}
-                {p23 > 0 && <span style={{ width: `${p23}%`, background: 'var(--green)' }} />}
-                {p45 > 0 && <span style={{ width: `${p45}%`, background: 'var(--ice)' }} />}
-                {p610 > 0 && <span style={{ width: `${p610}%`, background: 'var(--amber)' }} />}
-                {out > 0 && <span style={{ width: `${out}%`, background: 'var(--border)' }} />}
-                {dnf > 0 && <span style={{ width: `${dnf}%`, background: 'var(--red)' }} />}
-              </span>
-              <span className="pred-lens-meta mono">
-                {pct(row.points_probability).toFixed(0)}%
-              </span>
-            </button>
-          );
-        })
-      )}
-    </div>
-  );
-
-  const renderFocusPanel = () => {
-    if (!focusedRow) return <div className="pred-lens-empty">Select a driver to inspect.</div>;
-    const stripe = getTeamColor(focusedRow.team_name);
-    const metrics: Array<{ label: string; a: string; b: string; highlight?: boolean }> = [
-      {
-        label: 'Pred / Exp',
-        a: `P${focusedRow.predicted_position ?? '—'} / ${focusedRow.expected_finish?.toFixed(2) ?? '—'}`,
-        b: teammateRow ? `P${teammateRow.predicted_position ?? '—'} / ${teammateRow.expected_finish?.toFixed(2) ?? '—'}` : '—',
-      },
-      {
-        label: 'Grid',
-        a: focusedRow.is_pit_lane_start ? 'PL' : `P${resolveStartingGrid(focusedRow) ?? '—'}`,
-        b: teammateRow ? (teammateRow.is_pit_lane_start ? 'PL' : `P${resolveStartingGrid(teammateRow) ?? '—'}`) : '—',
-      },
-      {
-        label: 'Win%',
-        a: `${pct(focusedRow.win_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.win_probability).toFixed(1)}%` : '—',
-        highlight: true,
-      },
-      {
-        label: 'Pod%',
-        a: `${pct(focusedRow.top3_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.top3_probability).toFixed(1)}%` : '—',
-      },
-      {
-        label: 'Pts%',
-        a: `${pct(focusedRow.points_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.points_probability).toFixed(1)}%` : '—',
-      },
-      {
-        label: 'DNF%',
-        a: `${pct(focusedRow.dnf_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.dnf_probability).toFixed(1)}%` : '—',
-      },
-      {
-        label: 'P10–P90',
-        a: formatPosRange(focusedRow.p10, focusedRow.p90),
-        b: teammateRow ? formatPosRange(teammateRow.p10, teammateRow.p90) : '—',
-      },
-      ...(hasActualResults
-        ? [
-            {
-              label: 'Actual',
-              a: focusedRow.actual_position != null ? `P${focusedRow.actual_position}` : formatStatusFallback(focusedRow.actual_status),
-              b: teammateRow
-                ? teammateRow.actual_position != null
-                  ? `P${teammateRow.actual_position}`
-                  : formatStatusFallback(teammateRow.actual_status)
-                : '—',
-            },
-          ]
-        : []),
-    ];
-    return (
-      <div className="pred-focus-wrap">
-        <div className="pred-focus-head">
-          <div className="pred-focus-id">
-            <span className="team-stripe" style={{ background: stripe, height: 26 }} />
-            <div>
-              <div className="pred-focus-name mono">
-                {focusedRow.abbreviation}
-                {teammateRow ? <span className="pred-focus-vs">vs {teammateRow.abbreviation}</span> : null}
-              </div>
-              <div className="pred-focus-team">{focusedRow.team_name}</div>
-            </div>
-          </div>
-          <StrategyPill strategy={focusedRow.recommended_strategy} stops={focusedRow.optimal_stops} />
-        </div>
-
-        <div className="pred-focus-table mono">
-          <div className="pred-focus-tr is-head">
-            <span>Metric</span>
-            <span>{focusedRow.abbreviation}</span>
-            <span>{teammateRow?.abbreviation ?? '—'}</span>
-          </div>
-          {metrics.map((m) => (
-            <div key={m.label} className={`pred-focus-tr${m.highlight ? ' is-accent' : ''}`}>
-              <span className="pred-focus-lbl">{m.label}</span>
-              <strong>{m.a}</strong>
-              <span className="pred-focus-mate">{m.b}</span>
-            </div>
-          ))}
-        </div>
-
-        {teammateRow && (
-          <div className="pred-focus-strat-pair">
-            <span className="pred-focus-lbl">Teammate Strategy</span>
-            <StrategyPill strategy={teammateRow.recommended_strategy} stops={teammateRow.optimal_stops} />
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const renderStintsPanel = () => (
-    <div className="pred-lens-wrap">
-      <div className="pred-lens-legend">
-        <span><i style={{ background: 'var(--red)' }} />S</span>
-        <span><i style={{ background: 'var(--amber)' }} />M</span>
-        <span><i style={{ background: 'var(--medal-silver)' }} />H</span>
-        <span className="pred-lens-legend-right">Lap 1 → {estTotalLaps}</span>
-      </div>
-      {stintGroups.length === 0 ? (
-        <div className="pred-lens-empty">No strategy stints exported for this round.</div>
-      ) : (
-        stintGroups.map((grp) => (
-          <div key={grp.label} className="pred-stint-group">
-            <div className="pred-stint-group-head mono">
-              <span>{grp.label}</span>
-              <span>{grp.rows.length} cars</span>
-            </div>
-            {grp.rows.map((row) => {
-              const parsed = parseStrategy(row.recommended_strategy, row.optimal_stops);
-              const isEstimatedComps = !parsed?.compounds.length;
-              const comps = parsed?.compounds.length ? parsed.compounds : ['M', 'H'];
-              const rawLaps = parseAllPitLaps(row.recommended_strategy);
-              const stops = Math.max(1, comps.length - 1);
-              const isEstimatedLaps = rawLaps.length !== stops;
-              const bounds: number[] = [0];
-              if (rawLaps.length === stops) {
-                for (const lp of rawLaps) bounds.push(Math.min(estTotalLaps, Math.max(1, lp)));
-              } else {
-                for (let i = 1; i <= stops; i += 1) {
-                  bounds.push(Math.round((estTotalLaps * i) / (stops + 1)));
-                }
-              }
-              bounds.push(estTotalLaps);
-              const isSel = selectedDriver === row.abbreviation;
-              return (
-                <button
-                  key={`stint-${row.abbreviation}`}
-                  type="button"
-                  className={`pred-lens-row${isSel ? ' is-selected' : ''}`}
-                  onClick={() => setSelectedDriver(isSel ? null : row.abbreviation)}
-                  title={
-                    isEstimatedComps || isEstimatedLaps
-                      ? `${row.recommended_strategy ?? 'No strategy'} (est. stint split)`
-                      : row.recommended_strategy ?? undefined
-                  }
-                >
-                  <span className="pred-lens-driver mono">
-                    <span className="team-stripe" style={{ background: getTeamColor(row.team_name), height: 11 }} />
-                    <strong>{row.abbreviation}</strong>
-                  </span>
-                  <span className="pred-stint-bar" aria-hidden="true">
-                    {comps.map((c, idx) => {
-                      const start = bounds[idx] ?? 0;
-                      const end = bounds[idx + 1] ?? estTotalLaps;
-                      const width = Math.max(8, ((end - start) / estTotalLaps) * 100);
-                      return (
-                        <span
-                          key={`${row.abbreviation}-${c}-${idx}`}
-                          className="pred-stint-seg"
-                          style={{
-                            width: `${width}%`,
-                            background: compoundColor(c),
-                            color: compoundContrastColor(c),
-                          }}
-                        >
-                          <span>{c}</span>
-                        </span>
-                      );
-                    })}
-                  </span>
-                  <span className="pred-lens-meta mono">
-                    {parsed?.lapLabel ?? '—'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))
-      )}
-    </div>
-  );
-
-  const renderPulsePanel = () => {
-    if (!pulseData) return <div className="pred-lens-empty">No telemetry pulse available.</div>;
-    const maxWin = Math.max(1, ...pulseData.winThreats.map((r) => pct(r.win_probability)));
-    const maxDnf = Math.max(1, ...pulseData.dnfWatch.map((r) => pct(r.dnf_probability)));
-    return (
-      <div className="pred-pulse-wrap">
-        <div className="pred-pulse-card">
-          <div className="pred-pulse-title">Top Win Threats</div>
-          {pulseData.winThreats.map((r) => {
-            const w = pct(r.win_probability);
-            return (
-              <button
-                key={`pw-${r.abbreviation}`}
-                type="button"
-                className="pred-pulse-row mono"
-                onClick={() => handlePodiumClick(r.abbreviation)}
-              >
-                <span className="pred-pulse-abbr">
-                  <span className="team-stripe" style={{ background: getTeamColor(r.team_name), height: 10 }} />
-                  {r.abbreviation}
-                </span>
-                <span className="pred-pulse-bar">
-                  <span style={{ width: `${Math.max(3, (w / maxWin) * 100)}%`, background: 'var(--ice)' }} />
-                </span>
-                <strong>{w.toFixed(1)}%</strong>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="pred-pulse-card">
-          <div className="pred-pulse-title">Biggest Movers (Grid → Pred)</div>
-          {pulseData.movers.length === 0 ? (
-            <div className="pred-lens-empty" style={{ padding: 6 }}>No grid/pred shifts.</div>
-          ) : (
-            <div className="pred-movers-grid">
-              {pulseData.movers.map(({ row: r, delta }) => (
-                <button
-                  key={`pm-${r.abbreviation}`}
-                  type="button"
-                  className="pred-mover-pill mono"
-                  onClick={() => handlePodiumClick(r.abbreviation)}
-                >
-                  <span className="team-stripe" style={{ background: getTeamColor(r.team_name), height: 10 }} />
-                  <span>{r.abbreviation}</span>
-                  <strong className={delta > 0 ? 'is-pos' : 'is-neg'}>
-                    {delta > 0 ? `+${delta}` : delta}
-                  </strong>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="pred-pulse-card">
-          <div className="pred-pulse-title">Highest DNF Risk</div>
-          {pulseData.dnfWatch.map((r) => {
-            const d = pct(r.dnf_probability);
-            return (
-              <button
-                key={`pd-${r.abbreviation}`}
-                type="button"
-                className="pred-pulse-row mono"
-                onClick={() => handlePodiumClick(r.abbreviation)}
-              >
-                <span className="pred-pulse-abbr">
-                  <span className="team-stripe" style={{ background: getTeamColor(r.team_name), height: 10 }} />
-                  {r.abbreviation}
-                </span>
-                <span className="pred-pulse-bar">
-                  <span style={{ width: `${Math.max(3, (d / maxDnf) * 100)}%`, background: 'var(--red)' }} />
-                </span>
-                <strong style={{ color: d >= dnfThreshold ? 'var(--red-text)' : undefined }}>{d.toFixed(1)}%</strong>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  };
-
-  const renderSplitInspector = () => (
-    <div className="pred-split-inspector">
-      <div className="pred-split-tabs" role="tablist" aria-label="Split companion panel">
-        {SPLIT_PANELS.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            role="tab"
-            aria-selected={splitPanel === p.key}
-            className={`pred-split-tab${splitPanel === p.key ? ' active' : ''}`}
-            title={p.title}
-            onClick={() => setSplitPanel(p.key)}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <div key={splitPanel} className="apex-tab-enter">
-        {splitPanel === 'flow' && renderFlowPanel()}
-        {splitPanel === 'odds' && renderOddsPanel()}
-        {splitPanel === 'focus' && renderFocusPanel()}
-        {splitPanel === 'stints' && renderStintsPanel()}
-        {splitPanel === 'pulse' && renderPulsePanel()}
-      </div>
-    </div>
+  const tableElement = (
+    <PredictionTable
+      sortedRows={sortedRows}
+      tableColCount={tableColCount}
+      hasActualResults={hasActualResults}
+      maxField={maxField}
+      dnfThreshold={dnfThreshold}
+      selectedDriver={selectedDriver}
+      hoveredDriver={hoveredDriver}
+      onSelectDriver={setSelectedDriver}
+      onHoverDriver={setHoveredDriver}
+      sortAttr={sortAttr}
+      onToggleSort={toggleSort}
+      hasMountedRows={hasMountedRows}
+      changedDeltas={changedDeltas}
+      changedStageRows={changedStageRows}
+      prevStageRows={prevStageRows}
+      showStageDelta={showStageDelta}
+      whatIfDeltas={whatIfDeltas}
+    />
   );
 
   return (
@@ -1765,7 +789,7 @@ export function PredictionView({
       {(error || (roundsError && !result)) && (
         <ErrorBanner
           message={error || `Archive Error: ${roundsError}`}
-          onRetry={error ? () => setRetryNonce((n) => n + 1) : onRefreshArchive}
+          onRetry={error ? retry : onRefreshArchive}
         />
       )}
 
@@ -1803,75 +827,16 @@ export function PredictionView({
 
           {/* Band 2: Elevated Summary Strip */}
           <div className="pred-summary-grid">
-            <div className="panel">
-              <div className="panel-header" style={{ padding: '8px 12px' }}>
-                <span className="panel-title">Projected Podium</span>
-                {simTelemetry?.winnerEdge != null && (
-                  <span className="mono" style={{ fontSize: 10, color: 'var(--ice)', fontWeight: 700 }}>
-                    EDGE +{simTelemetry.winnerEdge.toFixed(1)} pp {simTelemetry.leaderAbbr}
-                  </span>
-                )}
-              </div>
-              <div className="pred-podium-stage" aria-label="Projected top 3 podium">
-                {top3Podium.map((p, idx) => {
-                  const pos = p.predicted_position;
-                  const slotCls = idx === 0 ? 'slot-p1' : idx === 1 ? 'slot-p2' : 'slot-p3';
-                  const posColor = pos != null ? getPodiumColorVar(pos) : 'var(--text-muted)';
-                  const teamColor = getTeamColor(p.team_name);
-                  const isSel = selectedDriver === p.abbreviation;
-                  const winVal = animPodWins[idx] ?? pct(p.win_probability);
-                  const podVal = animPodTop3s[idx] ?? pct(p.top3_probability);
-                  return (
-                    <button
-                      key={p.abbreviation}
-                      type="button"
-                      className={`pred-podium-btn ${slotCls}${isSel ? ' is-selected' : ''}`}
-                      aria-pressed={isSel}
-                      onClick={() => handlePodiumClick(p.abbreviation)}
-                    >
-                      <div className="pred-podium-head">
-                        <span className="pred-podium-pos" style={{ color: posColor }}>
-                          {pos != null ? `P${pos}` : '—'}
-                        </span>
-                        <span className="mono" style={{ fontSize: 10, color: 'var(--ice)', fontWeight: 700 }}>
-                          W {winVal.toFixed(1)}%
-                          {whatIfDeltas?.[p.abbreviation] && Math.abs(whatIfDeltas[p.abbreviation].winDelta) >= 0.5 && (
-                            <span className={`whatif-delta-pill ${whatIfDeltas[p.abbreviation].winDelta > 0 ? 'up' : 'down'}`}>
-                              {whatIfDeltas[p.abbreviation].winDelta > 0
-                                ? `+${whatIfDeltas[p.abbreviation].winDelta.toFixed(1)}`
-                                : whatIfDeltas[p.abbreviation].winDelta.toFixed(1)}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      <div className="pred-podium-driver">
-                        <span className="team-stripe" style={{ background: teamColor, height: 22 }} />
-                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                          <span className="driver-abbr mono" style={{ fontSize: pos === 1 ? 15 : 13 }}>
-                            {p.abbreviation}
-                          </span>
-                          <span className="driver-team" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {p.team_name}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="pred-podium-metrics">
-                        <span>Pod {podVal.toFixed(1)}%</span>
-                        <span>Exp {p.expected_finish != null ? `P${p.expected_finish.toFixed(1)}` : '—'}</span>
-                      </div>
-                      <span className="pred-podium-winbar" aria-hidden="true">
-                        <span
-                          style={{
-                            width: `${Math.min(100, winVal)}%`,
-                            background: idx === 0 ? 'var(--amber)' : idx === 1 ? 'var(--medal-silver)' : 'var(--medal-bronze)',
-                          }}
-                        />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <PodiumStage
+              top3Podium={top3Podium}
+              animPodWins={animPodWins}
+              animPodTop3s={animPodTop3s}
+              selectedDriver={selectedDriver}
+              winnerEdge={simTelemetry?.winnerEdge}
+              leaderAbbr={simTelemetry?.leaderAbbr}
+              whatIfDeltas={whatIfDeltas}
+              onSelectDriver={handlePodiumClick}
+            />
 
             <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
               <div className="panel-header" style={{ padding: '8px 12px' }}>
@@ -2163,11 +1128,25 @@ export function PredictionView({
             </div>
 
             <div key={viewMode} className="apex-tab-enter">
-              {viewMode === 'table' && renderTableBlock()}
+              {viewMode === 'table' && tableElement}
               {viewMode === 'split' && (
                 <div className="pred-split-grid">
-                  <div className="pred-split-col">{renderTableBlock()}</div>
-                  <div className="pred-split-col pred-split-bands">{renderSplitInspector()}</div>
+                  <div className="pred-split-col">{tableElement}</div>
+                  <div className="pred-split-col pred-split-bands">
+                    <PredictionSplitPanels
+                      splitPanel={splitPanel}
+                      onSplitPanelChange={setSplitPanel}
+                      activeRows={activeRows}
+                      sortedRows={sortedRows}
+                      selectedDriver={selectedDriver}
+                      onSelectDriver={setSelectedDriver}
+                      onPodiumClick={handlePodiumClick}
+                      hasActualResults={hasActualResults}
+                      maxField={maxField}
+                      estTotalLaps={estTotalLaps}
+                      dnfThreshold={dnfThreshold}
+                    />
+                  </div>
                 </div>
               )}
             </div>

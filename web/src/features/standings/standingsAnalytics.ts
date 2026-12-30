@@ -77,6 +77,8 @@ export interface MoverEntry {
   races: number;
 }
 
+export type SeasonStandingsAnalytics = NonNullable<ReturnType<typeof computeStandingsAnalytics>>;
+
 export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
   if (rounds.length === 0) return null;
 
