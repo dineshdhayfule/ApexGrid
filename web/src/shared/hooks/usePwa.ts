@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useRegisterSW } from 'virtual:pwa-register/react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -21,18 +20,6 @@ export function usePwa(): PwaState {
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-
-  useRegisterSW({
-    onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
-      // Periodically check for updated race data / app shell every 30 minutes
-      window.setInterval(() => {
-        if (navigator.onLine) {
-          void registration.update();
-        }
-      }, 30 * 60 * 1000);
-    },
-  });
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
