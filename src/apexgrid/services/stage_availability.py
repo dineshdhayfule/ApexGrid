@@ -1,8 +1,10 @@
 """Headless stage-availability service returning structured DTOs without UI markup."""
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable, List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
 
@@ -30,6 +32,117 @@ _STAGE_TO_SESSION_SLUG = {
     "before_race": "qualifying",
     "post_race": "race",
 }
+
+_SESSION_SLUG_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "fp1": ("fp1", "practice_1", "practice 1", "practice"),
+    "fp2": ("fp2", "practice_2", "practice 2"),
+    "fp3": ("fp3", "practice_3", "practice 3"),
+    "sprint_qualifying": ("sprint_qualifying", "sprint_shootout", "sprint_quali", "sprint qualifying", "sprint shootout", "sprint quali", "sq"),
+    "sprint_race": ("sprint_race", "sprint", "sprint race", "sr"),
+    "qualifying": ("qualifying", "quali", "q"),
+    "race": ("race", "r"),
+}
+
+
+def _normalize_session_slug(session_name: str) -> Tuple[str, List[str]]:
+    s_clean = session_name.lower().strip()
+    if s_clean in ("practice 1", "fp1", "practice"):
+        return "fp1", ["fp1", "practice_1", "practice 1"]
+    if s_clean in ("practice 2", "fp2"):
+        return "fp2", ["fp2", "practice_2", "practice 2"]
+    if s_clean in ("practice 3", "fp3"):
+        return "fp3", ["fp3", "practice_3", "practice 3"]
+    if s_clean in ("sprint qualifying", "sprint shootout", "sq", "sprint quali"):
+        return "sprint_qualifying", ["sprint_qualifying", "sprint_shootout", "sprint_quali", "sq"]
+    if s_clean in ("sprint", "sprint race", "sr"):
+        return "sprint_race", ["sprint_race", "sprint", "sr"]
+    if s_clean in ("qualifying", "q", "quali"):
+        return "qualifying", ["qualifying", "quali", "q"]
+    if s_clean in ("race", "r"):
+        return "race", ["race", "r"]
+    slug = re.sub(r"[^a-z0-9]+", "_", s_clean).strip("_")
+    return slug, [slug]
+
+
+def make_filesystem_availability_checker(root_dir: Path) -> Callable[..., str]:
+    """Return a headless availability checker backed by local raw/processed CSV datasets."""
+    from apexgrid.data.session_validation import validate_session_csv
+    from apexgrid.utils.circuit_mapping import resolve_circuit_key
+
+    raw_data_dir = Path(root_dir) / "data" / "raw"
+    processed_data_dir = Path(root_dir) / "data" / "processed"
+
+    def _check(
+        *,
+        year: int,
+        round_num: int,
+        circuit_key: Optional[str],
+        event_name: str,
+        circuit_name: str,
+        session_name: str,
+        session_date_raw: Any,
+        event_date_raw: Any,
+    ) -> str:
+        slug, slug_aliases = _normalize_session_slug(session_name)
+
+        candidate_paths: List[Path] = []
+        for base_dir in (
+            raw_data_dir / "season" / str(year),
+            processed_data_dir / "season" / str(year),
+        ):
+            for alias in slug_aliases:
+                candidate_paths.append(base_dir / f"{year}_round_{round_num}_{alias}.csv")
+                candidate_paths.append(base_dir / f"{year}_r{round_num}_{alias}.csv")
+                candidate_paths.append(base_dir / f"round_{round_num}_{alias}.csv")
+
+        c_keys: List[str] = []
+        if circuit_key:
+            c_keys.append(circuit_key)
+        resolved_ev = resolve_circuit_key(event_name) if event_name else None
+        if resolved_ev and resolved_ev not in c_keys:
+            c_keys.append(resolved_ev)
+        resolved_circ = resolve_circuit_key(circuit_name) if circuit_name else None
+        if resolved_circ and resolved_circ not in c_keys:
+            c_keys.append(resolved_circ)
+
+        for c_k in c_keys:
+            for base_dir in (
+                raw_data_dir / "tracks" / c_k / str(year),
+                raw_data_dir / "tracks" / c_k,
+                processed_data_dir / "tracks" / c_k / str(year),
+                processed_data_dir / "tracks" / c_k,
+            ):
+                for alias in slug_aliases:
+                    candidate_paths.append(base_dir / f"{alias}.csv")
+                    candidate_paths.append(base_dir / f"{year}_{alias}.csv")
+                    candidate_paths.append(base_dir / f"{year}_{c_k}_{alias}.csv")
+                    candidate_paths.append(base_dir / f"{c_k}_{alias}.csv")
+                    candidate_paths.append(base_dir / f"{year}_round_{round_num}_{alias}.csv")
+
+        for p in candidate_paths:
+            if p.exists() and p.is_file():
+                valid, _ = validate_session_csv(p, slug)
+                if valid:
+                    return "YES"
+
+        now_utc = datetime.now(timezone.utc)
+        parsed_dt = None
+        date_to_eval = session_date_raw if session_date_raw is not None else event_date_raw
+        if date_to_eval is not None and str(date_to_eval).strip() not in ("", "None", "nan", "NaT"):
+            try:
+                ts = pd.to_datetime(date_to_eval)
+                if pd.notna(ts):
+                    parsed_dt = ts.tz_convert(timezone.utc) if ts.tzinfo is not None else ts.tz_localize(timezone.utc)
+            except (ValueError, TypeError, OverflowError):
+                parsed_dt = None
+
+        if parsed_dt is None:
+            return "UNKNOWN"
+        if parsed_dt > now_utc:
+            return "FUTURE"
+        return "NO"
+
+    return _check
 
 
 class StageAvailabilityService:
@@ -71,9 +184,14 @@ class StageAvailabilityService:
             return None
         sessions = getattr(event, "sessions", None)
         if isinstance(sessions, dict):
-            val = sessions.get(session_slug)
-            if val is not None:
-                return val
+            aliases = _SESSION_SLUG_ALIASES.get(session_slug, (session_slug,))
+            for k, val in sessions.items():
+                if (
+                    str(k).lower().strip() in aliases
+                    and val is not None
+                    and str(val).strip() not in ("", "None", "nan", "NaT")
+                ):
+                    return val
         return getattr(event, "event_date", None)
 
     def get_stages(
@@ -159,6 +277,9 @@ class StageAvailabilityService:
                 else:
                     selectable = False
                     block_reason = "Session is finished, but local dataset is missing and system is offline."
+            elif avail == "UNVERIFIED":
+                selectable = False
+                block_reason = "No availability checker configured; stage availability cannot be verified."
 
             results.append(
                 StageStatusDTO(

@@ -395,7 +395,7 @@ class DataManagementMixin:
                 return
 
         gp_dict = self.data_manager.discover_grand_prix_data(
-            track=sel_k,
+            track_key=sel_k,
             year=year,
             round_num=sel_r,
             include_historical=include_historical,

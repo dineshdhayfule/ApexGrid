@@ -2,7 +2,7 @@ name: Weekend Watcher
 
 on:
   schedule:
-    - cron: "*/15 * * * 4,5,6,0,1"
+    - cron: "7,22,37,52 * * * 4,5,6,0,1"
   workflow_dispatch:
     inputs:
       year:
@@ -56,33 +56,6 @@ jobs:
         if: github.event.inputs.test_notification != 'true'
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        if: github.event.inputs.test_notification != 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install ApexGrid and zstd
-        if: github.event.inputs.test_notification != 'true'
-        run: |
-          sudo apt-get update -y && sudo apt-get install -y zstd
-          python -m pip install --upgrade pip
-          pip install -e .
-
-      - name: Restore rolling data cache from GitHub Release
-        if: github.event.inputs.test_notification != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view data-archive >/dev/null 2>&1; then
-            gh release download data-archive -p "data-archive-latest.tar.zst" -D /tmp --clobber || true
-            if [ -f /tmp/data-archive-latest.tar.zst ]; then
-              tar --use-compress-program=unzstd -xf /tmp/data-archive-latest.tar.zst
-            fi
-          fi
-          mkdir -p data/raw data/cache/calendar data/cache/grids data/cache/walk_forward
-
       - name: Fetch existing data from data branch
         if: github.event.inputs.test_notification != 'true'
         run: |
@@ -94,9 +67,115 @@ jobs:
             done
           fi
 
+      - name: Fast calendar window pre-check
+        id: precheck
+        if: github.event.inputs.test_notification != 'true'
+        run: |
+          YEAR="${{ github.event.inputs.year }}"
+          if [ -z "$YEAR" ]; then
+            YEAR="$(date -u +%Y)"
+          fi
+          echo "year=$YEAR" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "${{ github.event.inputs.force }}" = "true" ]; then
+            echo "in_window=true" >> "$GITHUB_OUTPUT"
+            echo "Skipping window pre-check (event=${{ github.event_name }}, force=${{ github.event.inputs.force }})."
+            exit 0
+          fi
+          python3 - "$YEAR" << 'PYEOF' >> "$GITHUB_OUTPUT"
+          import json
+          import sys
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          year = sys.argv[1]
+          now = datetime.now(timezone.utc)
+          circuits_path = Path(f"/tmp/apexgrid-data/circuits_{year}.json")
+          manifest_path = Path("/tmp/apexgrid-data/manifest.json")
+          if not circuits_path.is_file():
+              if manifest_path.is_file() and year.isdigit():
+                  try:
+                      m_payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+                      default_season = m_payload.get("default_season")
+                      if isinstance(default_season, int) and default_season < int(year):
+                          print("in_window=true" if (now.hour == 0 and now.minute < 15) else "in_window=false")
+                          sys.exit(0)
+                  except (OSError, ValueError, json.JSONDecodeError):
+                      pass
+              print("in_window=true")
+              sys.exit(0)
+          try:
+              payload = json.loads(circuits_path.read_text(encoding="utf-8"))
+              circuits = payload.get("circuits") or []
+          except (OSError, ValueError, json.JSONDecodeError):
+              print("in_window=true")
+              sys.exit(0)
+          if not circuits:
+              print("in_window=true")
+              sys.exit(0)
+
+          def _parse_utc(raw):
+              if not raw or not isinstance(raw, str):
+                  return None
+              txt = raw.strip().replace("Z", "+00:00")
+              try:
+                  dt = datetime.fromisoformat(txt)
+                  return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+              except ValueError:
+                  return None
+
+          pad = timedelta(hours=24)
+          for circ in circuits:
+              if not isinstance(circ, dict):
+                  continue
+              start = _parse_utc(circ.get("weekend_start_utc"))
+              end = _parse_utc(circ.get("weekend_end_utc"))
+              sessions = circ.get("sessions") or []
+              if (start is None or end is None) and isinstance(sessions, list):
+                  dts = [d for s in sessions if isinstance(s, dict) and (d := _parse_utc(s.get("utc"))) is not None]
+                  if dts:
+                      start = start or min(dts)
+                      end = end or max(dts)
+              if start is None or end is None:
+                  ev_dt = _parse_utc(circ.get("event_date"))
+                  if ev_dt is not None:
+                      start = start or (ev_dt - timedelta(days=2))
+                      end = end or (ev_dt + timedelta(hours=12))
+              if start is not None and end is not None and (start - pad) <= now <= (end + pad):
+                  print("in_window=true")
+                  sys.exit(0)
+          print("in_window=false")
+          PYEOF
+
+      - name: Set up Python 3.12
+        if: github.event.inputs.test_notification != 'true' && steps.precheck.outputs.in_window == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ApexGrid and zstd
+        if: github.event.inputs.test_notification != 'true' && steps.precheck.outputs.in_window == 'true'
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y zstd
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Restore rolling data cache from GitHub Release
+        if: github.event.inputs.test_notification != 'true' && steps.precheck.outputs.in_window == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view data-archive >/dev/null 2>&1; then
+            gh release download data-archive -p "data-archive-latest.tar.zst" -D /tmp --clobber || true
+            if [ -f /tmp/data-archive-latest.tar.zst ]; then
+              tar --use-compress-program=unzstd -xf /tmp/data-archive-latest.tar.zst
+            fi
+          fi
+          mkdir -p data/raw data/cache/calendar data/cache/grids data/cache/walk_forward
+
       - name: Run Weekend Watcher
         id: watcher
-        if: github.event.inputs.test_notification != 'true'
+        if: github.event.inputs.test_notification != 'true' && steps.precheck.outputs.in_window == 'true'
         env:
           PYTHONPATH: .
           F1_USERNAME: ${{ secrets.F1_USERNAME }}
@@ -165,17 +244,6 @@ jobs:
           if ! git -C "$WORKTREE" diff --cached --quiet; then
             git -C "$WORKTREE" commit -m "chore(data): publish ${{ steps.watcher.outputs.published_key }}"
             git -C "$WORKTREE" push origin data --force-with-lease
-          fi
-
-      - name: Trigger Cloudflare Pages rebuild
-        if: github.event.inputs.test_notification != 'true' && steps.watcher.outputs.changed == 'true'
-        env:
-          CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
-        run: |
-          if [ -n "$CLOUDFLARE_DEPLOY_HOOK_URL" ]; then
-            curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK_URL"
-          else
-            echo "CLOUDFLARE_DEPLOY_HOOK_URL not configured; skipping rebuild hook."
           fi
 
       - name: Upload updated rolling cache to GitHub Release
@@ -283,4 +351,58 @@ jobs:
               err_body = err.read().decode("utf-8", errors="replace")
               print(f"OneSignal HTTP {err.code}: {err_body}", file=sys.stderr)
               sys.exit(1)
+          PYEOF
+
+      - name: Send Failure Alert via OneSignal
+        if: failure()
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          ONESIGNAL_ADMIN_SEGMENT: ${{ vars.ONESIGNAL_ADMIN_SEGMENT }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          YEAR: ${{ steps.precheck.outputs.year }}
+        run: |
+          if [ -z "$ONESIGNAL_APP_ID" ] || [ -z "$ONESIGNAL_REST_API_KEY" ] || [ -z "$ONESIGNAL_ADMIN_SEGMENT" ]; then
+            echo "OneSignal admin alert segment or credentials not configured; skipping push failure alert."
+            exit 0
+          fi
+          python3 - << 'PYEOF'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          app_id = os.environ["ONESIGNAL_APP_ID"].strip()
+          api_key = os.environ["ONESIGNAL_REST_API_KEY"].strip()
+          admin_segment = os.environ["ONESIGNAL_ADMIN_SEGMENT"].strip()
+          run_url = os.environ.get("RUN_URL", "").strip()
+          year = os.environ.get("YEAR", "").strip()
+
+          body = {
+              "app_id": app_id,
+              "target_channel": "push",
+              "included_segments": [admin_segment],
+              "headings": {"en": "ApexGrid Weekend Watcher Failed"},
+              "contents": {"en": f"Export or validation failed{f' ({year})' if year else ''}. Check workflow run: {run_url}"},
+          }
+          if run_url:
+              body["url"] = run_url
+
+          req = urllib.request.Request(
+              "https://api.onesignal.com/notifications",
+              data=json.dumps(body).encode("utf-8"),
+              headers={
+                  "Authorization": f"Key {api_key}",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  print("OneSignal failure alert status:", resp.status)
+          except urllib.error.HTTPError as err:
+              err_body = err.read().decode("utf-8", errors="replace")
+              print(f"OneSignal failure alert HTTP {err.code}: {err_body}", file=sys.stderr)
+              sys.exit(0)
           PYEOF

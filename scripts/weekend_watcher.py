@@ -22,8 +22,8 @@ _SRC_DIR = _REPO_ROOT / "src"
 if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from apexgrid.data.calendar_service import CalendarEvent, CalendarService
-from apexgrid.services import StageAvailabilityService
+from apexgrid.data.calendar_service import CalendarEvent, CalendarService, CalendarUnavailableError
+from apexgrid.services import StageAvailabilityService, make_filesystem_availability_checker
 from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.paths import get_cache_dir, get_fastf1_cache_dir, get_runtime_root
 from scripts.export_web_archive import export_archive
@@ -87,7 +87,7 @@ def _pick_latest_available_stage(
         dto = by_key.get(stage_key)
         if dto is None:
             continue
-        if dto.selectable and dto.status in ("YES", "READY", "RECENT_DELAY", "UNVERIFIED"):
+        if dto.selectable and dto.status in ("YES", "READY", "RECENT_DELAY"):
             quality = "delayed" if dto.status == "RECENT_DELAY" else "complete"
             return stage_key, quality
     return "pre_fp1", "complete"
@@ -117,7 +117,7 @@ def _cleanup_fastf1_cache(root_dir: Path) -> None:
     ff1_dir = get_fastf1_cache_dir(root_dir)
     if ff1_dir.exists():
         shutil.rmtree(ff1_dir, ignore_errors=True)
-        print(f"Cleaned FastF1 pickle cache: {ff1_dir}")
+        logger.info("Cleaned FastF1 pickle cache: %s", ff1_dir)
 
     raw_season_dir = root_dir / "data" / "raw" / "season"
     if raw_season_dir.is_dir():
@@ -268,22 +268,37 @@ def run_watcher(
     cal = CalendarService(root_dir=root, enable_cache=True)
     try:
         events = cal.get_season_schedule(year, force_refresh=True)
+    except CalendarUnavailableError as exc:
+        if not force and target_round is None:
+            logger.warning("Schedule for season %s is not available yet; skipping no-op run. (%s)", year, exc)
+            return 0
+        logger.error("Schedule for season %s is unavailable for forced/targeted run (round=%s): %s", year, target_round, exc)
+        return 1
     except (OSError, ValueError, RuntimeError) as exc:
         logger.warning("Live calendar refresh failed for %s (%s); falling back to cached schedule.", year, exc)
-        events = cal.get_season_schedule(year, force_refresh=False)
+        try:
+            events = cal.get_season_schedule(year, force_refresh=False)
+        except CalendarUnavailableError as fallback_exc:
+            if not force and target_round is None:
+                logger.warning("Schedule for season %s is not available yet; skipping no-op run. (%s)", year, fallback_exc)
+                return 0
+            logger.error("Schedule for season %s is unavailable for forced/targeted run (round=%s): %s", year, target_round, fallback_exc)
+            return 1
 
     ev = _select_active_event(events, target_round)
     if ev is None:
-        print(f"No matching event found for {year} (round={target_round}).")
+        logger.info("No matching event found for %s (round=%s).", year, target_round)
         return 0
 
-    stage_svc = StageAvailabilityService()
+    stage_svc = StageAvailabilityService(
+        availability_checker=make_filesystem_availability_checker(root),
+    )
     stage_key, status_quality = _pick_latest_available_stage(ev, year, stage_svc)
     candidate_key = f"{year}_r{int(ev.round_number):02d}_{stage_key}_{status_quality}"
 
     existing_key = _read_last_published_key(manifest_path or (output_dir / "manifest.json"))
     if not force and existing_key and existing_key == candidate_key:
-        print(f"No-op: {candidate_key} already matches last_published_key.")
+        logger.info("No-op: %s already matches last_published_key.", candidate_key)
         return 0
 
     t_key = ev.circuit_key or ev.location.lower().replace(" ", "_")
@@ -293,7 +308,7 @@ def run_watcher(
         _cleanup_fastf1_cache(root)
 
     if stage_key == "post_race":
-        print(
+        logger.info(
             "Skipping pre-race leakage validate for stage 'post_race' "
             "(post-race evaluation runs during export_archive)."
         )
@@ -303,9 +318,10 @@ def run_watcher(
             root,
         )
     else:
-        print(
-            f"Skipping walk-forward validate for Round {ev.round_number} "
-            "(requires Round >= 2)."
+        logger.info(
+            "Skipping walk-forward validate for Round %s "
+            "(requires Round >= 2).",
+            ev.round_number,
         )
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -335,7 +351,7 @@ def run_watcher(
             allow_shrink=allow_shrink,
         )
         if error_msg is not None:
-            print(f"ERROR: {error_msg}", file=sys.stderr)
+            logger.error("ERROR: %s", error_msg)
             _write_github_output(
                 changed=False,
                 published_key=existing_key,
@@ -343,7 +359,7 @@ def run_watcher(
                 round_num=int(ev.round_number),
                 stage=stage_key,
             )
-            return 0
+            return 1
 
         for staged_file in staging_dir.glob("*.json"):
             shutil.copy2(staged_file, output_dir / staged_file.name)
@@ -361,9 +377,12 @@ def run_watcher(
         selected_model=manifest.get("latest_model_name", "auto"),
     )
 
-    print(
-        f"Watcher published {manifest['last_published_key']} "
-        f"({ev.event_name} · {stage_key} · P1={manifest.get('latest_p1_favorite', '')})"
+    logger.info(
+        "Watcher published %s (%s · %s · P1=%s)",
+        manifest["last_published_key"],
+        ev.event_name,
+        stage_key,
+        manifest.get("latest_p1_favorite", ""),
     )
     return 0
 

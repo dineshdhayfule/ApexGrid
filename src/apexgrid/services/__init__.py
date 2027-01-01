@@ -2,7 +2,11 @@
 
 from apexgrid.services.evaluation_service import EvaluationService, PostRaceEvaluationDTO
 from apexgrid.services.readiness_audit import ReadinessAuditDTO, ReadinessAuditService, ReadinessCheckItem
-from apexgrid.services.stage_availability import StageAvailabilityService, StageStatusDTO
+from apexgrid.services.stage_availability import (
+    StageAvailabilityService,
+    StageStatusDTO,
+    make_filesystem_availability_checker,
+)
 
 __all__ = [
     "EvaluationService",
@@ -12,4 +16,5 @@ __all__ = [
     "ReadinessCheckItem",
     "StageAvailabilityService",
     "StageStatusDTO",
+    "make_filesystem_availability_checker",
 ]

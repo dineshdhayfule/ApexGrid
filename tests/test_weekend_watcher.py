@@ -143,7 +143,7 @@ def test_run_watcher_aborts_empty_export_without_overwriting(tmp_path: Path, mon
             force=True,
         )
 
-    assert rc == 0
+    assert rc == 1
     captured = capsys.readouterr()
     assert "ERROR:" in captured.err
     assert "changed=false" in gh_output.read_text(encoding="utf-8")
@@ -212,3 +212,125 @@ def test_run_watcher_force_publishes_when_valid(tmp_path: Path, monkeypatch) -> 
     assert "changed=true" in gh_output.read_text(encoding="utf-8")
     updated = json.loads((output_dir / "predictions_2026.json").read_text(encoding="utf-8"))
     assert updated["rounds"][0]["predictions"][0]["abbr"] == "NOR"
+
+
+def test_stage_availability_unverified_not_selectable_and_watcher_picks_pre_fp1() -> None:
+    from apexgrid.services import StageAvailabilityService
+
+    ev = SimpleNamespace(
+        round_number=1,
+        circuit_key="melbourne",
+        location="Melbourne",
+        event_name="Australian Grand Prix",
+        circuit_name="Albert Park",
+        event_date="2026-03-08",
+        sessions={"Practice 1": "2099-03-06T01:30:00Z", "Race": "2099-03-08T04:00:00Z"},
+        is_sprint=False,
+    )
+    svc = StageAvailabilityService()
+    dtos = svc.get_stages(ev, 2026, 1, "melbourne", is_sprint=False, is_online=True)
+    by_key = {d.key: d for d in dtos}
+    assert by_key["pre_fp1"].selectable is True
+    assert by_key["post_race"].status == "UNVERIFIED"
+    assert by_key["post_race"].selectable is False
+
+    stage_key, quality = weekend_watcher._pick_latest_available_stage(ev, 2026, svc)
+    assert stage_key == "pre_fp1"
+    assert quality == "complete"
+
+
+def test_filesystem_availability_checker_detects_cached_future_and_missing(tmp_path: Path) -> None:
+    from apexgrid.services import StageAvailabilityService, make_filesystem_availability_checker
+
+    season_dir = tmp_path / "data" / "raw" / "season" / "2026"
+    season_dir.mkdir(parents=True)
+    fp1_csv = season_dir / "2026_round_1_fp1.csv"
+    fp1_csv.write_text(
+        "Driver,LapTimeSeconds,TeamName,Compound\n"
+        "VER,78.123,Red Bull Racing,SOFT\n"
+        "NOR,78.234,McLaren,SOFT\n",
+        encoding="utf-8",
+    )
+
+    ev = SimpleNamespace(
+        round_number=1,
+        circuit_key="melbourne",
+        location="Melbourne",
+        event_name="Australian Grand Prix",
+        circuit_name="Albert Park",
+        event_date="2020-03-08",
+        sessions={
+            "Practice 1": "2020-03-06T01:30:00Z",
+            "Practice 2": "2020-03-06T05:00:00Z",
+            "Race": "2099-03-08T04:00:00Z",
+        },
+        is_sprint=False,
+    )
+    svc = StageAvailabilityService(availability_checker=make_filesystem_availability_checker(tmp_path))
+    dtos = svc.get_stages(ev, 2026, 1, "melbourne", is_sprint=False, is_online=False)
+    by_key = {d.key: d for d in dtos}
+    assert by_key["after_fp1"].status == "YES"
+    assert by_key["after_fp1"].selectable is True
+    assert by_key["after_fp2"].status == "NO"
+    assert by_key["after_fp2"].selectable is False
+    assert by_key["post_race"].status == "FUTURE"
+    assert by_key["post_race"].selectable is False
+
+    stage_key, _ = weekend_watcher._pick_latest_available_stage(ev, 2026, svc)
+    assert stage_key == "after_fp1"
+
+
+def test_discover_grand_prix_data_cli_kwargs_aligned() -> None:
+    import inspect
+
+    from apexgrid.data.data_manager import DataManager
+
+    sig = inspect.signature(DataManager.discover_grand_prix_data)
+    assert "track_key" in sig.parameters
+
+    repo_root = Path(__file__).resolve().parents[1]
+    dm_src = (repo_root / "src" / "apexgrid" / "cli" / "screens" / "data_management.py").read_text(encoding="utf-8")
+    typer_src = (repo_root / "src" / "apexgrid" / "cli" / "typer_app.py").read_text(encoding="utf-8")
+    assert "discover_grand_prix_data(\n            track_key=sel_k," in dm_src
+    assert "discover_grand_prix_data(track_key=" in typer_src
+
+
+def test_run_watcher_handles_calendar_unavailable_error(tmp_path: Path) -> None:
+    from apexgrid.data.calendar_service import CalendarUnavailableError
+
+    mock_cal = MagicMock()
+    mock_cal.get_season_schedule.side_effect = CalendarUnavailableError("no 2027 schedule")
+    output_dir = tmp_path / "data"
+    output_dir.mkdir()
+
+    with patch.object(weekend_watcher, "CalendarService", return_value=mock_cal):
+        assert (
+            weekend_watcher.run_watcher(
+                year=2027,
+                target_round=None,
+                output_dir=output_dir,
+                manifest_path=None,
+                force=False,
+            )
+            == 0
+        )
+        assert (
+            weekend_watcher.run_watcher(
+                year=2027,
+                target_round=None,
+                output_dir=output_dir,
+                manifest_path=None,
+                force=True,
+            )
+            == 1
+        )
+        assert (
+            weekend_watcher.run_watcher(
+                year=2027,
+                target_round=1,
+                output_dir=output_dir,
+                manifest_path=None,
+                force=False,
+            )
+            == 1
+        )
