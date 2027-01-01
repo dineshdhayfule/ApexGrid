@@ -11,7 +11,7 @@ Enforces:
 - Complete isolation from src/data/grid_retriever.py (zero filesystem persistence).
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from apexgrid.historical.api_client import HistoricalAPIClient
 from apexgrid.historical.models import StartingGridResultEntry, interpret_grid_position
@@ -96,13 +96,16 @@ class HistoricalGridService:
 
         season_grids: Dict[int, List[StartingGridResultEntry]] = {}
         seen_entries: Dict[int, set] = {}
+        skipped_races = 0
 
         for race in races_raw:
             if not isinstance(race, dict):
+                skipped_races += 1
                 continue
             try:
                 round_int = int(race.get("round", 0))
             except (ValueError, TypeError):
+                skipped_races += 1
                 continue
 
             results = race.get("Results")
@@ -120,6 +123,8 @@ class HistoricalGridService:
                     seen_entries[round_int].add(entry_key)
                     season_grids[round_int].append(entry)
 
+        if skipped_races > 0:
+            logger.warning("Skipped %d malformed race grid record(s) for season %s.", skipped_races, year)
         return season_grids
 
     def _parse_starting_grid_entries(
@@ -181,7 +186,7 @@ class HistoricalGridService:
             )
 
         # Sort: Valid positive grid positions ascending (1, 2, 3...), followed by unclassified/None
-        def sort_key(e: StartingGridResultEntry):
+        def sort_key(e: StartingGridResultEntry) -> Tuple[int, int]:
             if e.grid_position is not None and e.grid_position > 0:
                 return (0, e.grid_position)
             return (1, 999)

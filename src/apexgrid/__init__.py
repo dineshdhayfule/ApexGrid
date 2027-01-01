@@ -26,8 +26,10 @@ def load_runtime_dotenv() -> None:
         runtime_env = get_runtime_root() / ".env"
         if runtime_env not in candidates:
             candidates.append(runtime_env)
-    except Exception:
-        pass
+    except (OSError, RuntimeError, ValueError) as exc:
+        import logging
+
+        logging.getLogger("apexgrid").debug("Skipping runtime root .env discovery: %s", exc)
 
     for env_path in candidates:
         if env_path.is_file():

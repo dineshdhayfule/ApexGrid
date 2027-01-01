@@ -36,7 +36,7 @@ def _pearson(xs: Sequence[float], ys: Sequence[float]) -> Optional[float]:
         return None
     mx = sum(xs) / len(xs)
     my = sum(ys) / len(ys)
-    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True))
     sx = math.sqrt(sum((x - mx) ** 2 for x in xs))
     sy = math.sqrt(sum((y - my) ** 2 for y in ys))
     if sx <= 0.0 or sy <= 0.0:

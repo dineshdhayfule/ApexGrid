@@ -238,7 +238,7 @@ class QualifyingPredictor:
         train_rounds_num = pd.to_numeric(train_features["Round"], errors="coerce")
         train_features["TargetQualifyingPosition"] = [
             quali_target_map.get((int(r_val), drv), np.nan) if pd.notna(r_val) else np.nan
-            for r_val, drv in zip(train_rounds_num, train_features["Abbreviation"])
+            for r_val, drv in zip(train_rounds_num, train_features["Abbreviation"], strict=True)
         ]
         train_features = train_features.dropna(subset=["TargetQualifyingPosition"]).copy()
         if train_features.empty:
@@ -461,7 +461,7 @@ class QualifyingPredictor:
             mae = float(mean_absolute_error(actuals_arr, ens_arr))
             residuals = actuals_arr - ens_arr
             team_residuals_lists: dict[str, list[float]] = {}
-            for team_name, res_val in zip(oof_teams, residuals):
+            for team_name, res_val in zip(oof_teams, residuals, strict=True):
                 if team_name:
                     team_residuals_lists.setdefault(team_name, []).append(float(res_val))
             team_residuals = {t: np.asarray(vals, dtype=float) for t, vals in team_residuals_lists.items()}

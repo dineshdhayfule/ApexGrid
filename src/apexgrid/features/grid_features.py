@@ -17,7 +17,7 @@ Guarantees:
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import cmp_to_key
-from typing import Any, Dict, List, Mapping, Optional, Union
+from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -399,7 +399,7 @@ def resolve_fia_starting_grid(
         for _, row in out.iterrows()
     }
 
-    def get_sort_key(drv: str):
+    def get_sort_key(drv: str) -> Tuple[float, float]:
         row = row_by_drv.get(drv)
         if row is None:
             return (999.0, float("inf"))

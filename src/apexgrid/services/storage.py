@@ -13,6 +13,10 @@ from typing import Any, Dict, Optional, Protocol, Tuple
 import numpy as np
 import pandas as pd
 
+from apexgrid.utils.logging_utils import get_logger
+
+logger = get_logger("storage")
+
 
 class CacheBackend(Protocol):
     """Protocol for TTL-aware key-value caching (in-memory or Redis)."""
@@ -203,7 +207,8 @@ class DiskCacheBackend:
         for p in self.base_dir.glob("*.json"):
             try:
                 st = p.stat()
-            except OSError:
+            except OSError as exc:
+                logger.debug("Skipping unreadable cache entry %s: %s", p, exc)
                 continue
             if p != protected_path:
                 try:
@@ -237,8 +242,8 @@ class DiskCacheBackend:
                 p.unlink(missing_ok=True)
                 total_bytes -= size
                 remaining -= 1
-            except OSError:
-                pass
+            except OSError as exc:
+                logger.debug("Failed to evict cache entry %s: %s", p, exc)
 
     def get(self, key: str) -> Optional[Any]:
         path = self._key_path(key)
@@ -257,14 +262,14 @@ class DiskCacheBackend:
                 payload = _decode_cache_value(raw.get("payload"))
                 try:
                     os.utime(path, None)
-                except OSError:
-                    pass
+                except OSError as exc:
+                    logger.debug("Failed to update cache mtime for %s: %s", path, exc)
                 return payload
             except (OSError, ValueError, TypeError, KeyError):
                 try:
                     path.unlink(missing_ok=True)
-                except OSError:
-                    pass
+                except OSError as exc:
+                    logger.debug("Failed to remove invalid cache entry %s: %s", path, exc)
                 return None
 
     def set(self, key: str, value: Any, ttl_seconds: float) -> None:
@@ -310,6 +315,6 @@ class DiskCacheBackend:
                 try:
                     p.unlink(missing_ok=True)
                     removed += 1
-                except OSError:
-                    pass
+                except OSError as exc:
+                    logger.debug("Failed to clear cache entry %s: %s", p, exc)
         return removed

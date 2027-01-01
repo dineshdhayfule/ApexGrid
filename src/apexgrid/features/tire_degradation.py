@@ -247,7 +247,7 @@ class TireDegradationModel:
 
         # Build driver stint degradation measurements
         norm_drivers_list = normalize_driver_series(pd.Series(drivers)).tolist() if drivers else []
-        norm_driver_map = dict(zip(drivers, norm_drivers_list))
+        norm_driver_map = dict(zip(drivers, norm_drivers_list, strict=True))
         driver_comp_deg: Dict[str, Dict[str, List[Tuple[float, int]]]] = {
             nd: {"SOFT": [], "MEDIUM": [], "HARD": []} for nd in norm_drivers_list
         }

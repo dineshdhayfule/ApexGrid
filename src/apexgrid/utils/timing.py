@@ -3,6 +3,7 @@ Timing utilities for F1 lap time conversions and formatting.
 """
 
 import re
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -11,7 +12,11 @@ MIN_F1_LAP_SECONDS = 40.0
 MAX_F1_LAP_SECONDS = 300.0
 
 
-def timedelta_to_seconds(val, min_seconds: float = MIN_F1_LAP_SECONDS, max_seconds: float = MAX_F1_LAP_SECONDS):
+def timedelta_to_seconds(
+    val: object,
+    min_seconds: float = MIN_F1_LAP_SECONDS,
+    max_seconds: float = MAX_F1_LAP_SECONDS,
+) -> float:
     """
     Convert a lap time representation (timedelta, string, or number) to float seconds.
     Returns np.nan if invalid, empty, or negative.
@@ -27,16 +32,16 @@ def timedelta_to_seconds(val, min_seconds: float = MIN_F1_LAP_SECONDS, max_secon
     if not s or s.lower() in {"nan", "none", "nat", "dnf", "dns", "dq"}:
         return np.nan
 
-    # Try pd.to_timedelta first (handles '0 days 00:01:35.123')
+    # Parse timedelta strings (e.g. '0 days 00:01:35.123'); invalid or out-of-range inputs return np.nan.
     try:
         td = pd.to_timedelta(s)
         secs = td.total_seconds()
         if min_seconds <= secs <= max_seconds:
             return secs
-    except Exception:
+    except (ValueError, TypeError, OverflowError):
         pass
 
-    # Regex parse MM:SS.mmm or HH:MM:SS.mmm
+    # Fallback parser for MM:SS.mmm or HH:MM:SS.mmm strings rejected by pd.to_timedelta.
     match = re.search(r"(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)", s)
     if match:
         h, m, sec = match.groups()
@@ -46,11 +51,11 @@ def timedelta_to_seconds(val, min_seconds: float = MIN_F1_LAP_SECONDS, max_secon
     try:
         f = float(s)
         return f if min_seconds <= f <= max_seconds else np.nan
-    except Exception:
+    except (ValueError, TypeError, OverflowError):
         return np.nan
 
 
-def seconds_to_laptime(seconds, default="No Time"):
+def seconds_to_laptime(seconds: Any, default: str = "No Time") -> str:
     """
     Convert float seconds into F1 standard M:SS.mmm string format.
     """

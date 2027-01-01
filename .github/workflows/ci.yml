@@ -41,10 +41,11 @@ jobs:
       - name: Lint and type checks
         run: |
           ruff check src tests scripts
-          mypy --follow-imports=silent --explicit-package-bases src/apexgrid/utils src/apexgrid/data src/apexgrid/features src/apexgrid/pipeline src/apexgrid/services src/apexgrid/models src/apexgrid/simulation src/apexgrid/cli src/apexgrid/historical scripts --ignore-missing-imports
+          mypy src scripts --ignore-missing-imports
 
       - name: Run fast test suite with coverage
         run: |
+          # Measured baseline coverage is ~46%; keep floor at 45% to catch regressions without flaking.
           PYTHONPATH=src python -m pytest -m "not slow" --cov=apexgrid --cov-report=term-missing --cov-fail-under=45 -q --tb=short
 
   security:
@@ -140,3 +141,5 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+      # Note: web/tests/responsive-smoke.mjs (npm run test:responsive) requires Playwright Chromium binaries;
+      # run it locally or in a dedicated browser job to keep standard PR CI fast.

@@ -119,12 +119,15 @@ class HistoricalQualifyingService:
                     break
 
                 total_q_results_in_page = 0
+                skipped_races = 0
                 for race in races:
                     if not isinstance(race, dict):
+                        skipped_races += 1
                         continue
                     try:
                         round_int = int(race.get("round", 0))
                     except (ValueError, TypeError):
+                        skipped_races += 1
                         continue
 
                     q_results = race.get("QualifyingResults")
@@ -140,6 +143,8 @@ class HistoricalQualifyingService:
                                 seen_entries.add(dedup_key)
                                 season_results[round_int].append(entry)
 
+                if skipped_races > 0:
+                    logger.warning("Skipped %d malformed qualifying race record(s) for season %s.", skipped_races, year)
                 if total_q_results_in_page == 0:
                     break
                 offset += page_limit
@@ -194,8 +199,10 @@ class HistoricalQualifyingService:
         """
         entries: List[QualifyingResultEntry] = []
         pole_time_str: Optional[str] = None
+        skipped_pole_rows = 0
         for item in raw_results:
             if not isinstance(item, dict):
+                skipped_pole_rows += 1
                 continue
             try:
                 if int(item.get("position", 0)) == 1:
@@ -203,15 +210,21 @@ class HistoricalQualifyingService:
                     if pole_time_str:
                         break
             except (ValueError, TypeError):
+                skipped_pole_rows += 1
                 continue
+        if skipped_pole_rows > 0:
+            logger.warning("Skipped %d malformed qualifying row(s) while locating pole time for %s.", skipped_pole_rows, year)
 
+        skipped_entries = 0
         for item in raw_results:
             if not isinstance(item, dict):
+                skipped_entries += 1
                 continue
 
             try:
                 pos = int(item.get("position", 0))
             except (ValueError, TypeError):
+                skipped_entries += 1
                 continue
 
             driver_info = item.get("Driver")
@@ -293,6 +306,8 @@ class HistoricalQualifyingService:
                 )
             )
 
+        if skipped_entries > 0:
+            logger.warning("Skipped %d malformed qualifying entry row(s) for season %s.", skipped_entries, year)
         # Sort explicitly by official qualifying position
         entries.sort(key=lambda x: x.position)
         return entries

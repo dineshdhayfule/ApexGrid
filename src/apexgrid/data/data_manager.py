@@ -181,8 +181,8 @@ class DataManager:
                     yr = int(season_parts[1])
                     if yr < active_year:
                         return True, f"Protected historical training dataset ({yr})"
-                except ValueError:
-                    pass
+                except ValueError as exc:
+                    logger.debug("Non-numeric season folder %r while checking protection: %s", season_parts[1], exc)
 
             track_parts = raw_parts if raw_parts and raw_parts[0] == "tracks" else processed_parts
             if len(track_parts) >= 3 and track_parts[0] == "tracks":
@@ -192,8 +192,8 @@ class DataManager:
                     yr = int(track_parts[2])
                     if yr < active_year:
                         return True, f"Protected historical circuit dataset ({track_parts[1]} {yr})"
-                except ValueError:
-                    pass
+                except ValueError as exc:
+                    logger.debug("Non-numeric track year folder %r while checking protection: %s", track_parts[2], exc)
 
         return False, "Eligible"
 

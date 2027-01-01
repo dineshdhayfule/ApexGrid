@@ -279,10 +279,10 @@ class DataLoader:
 
         try:
             df = pd.read_csv(p)
-        except pd.errors.EmptyDataError:
+        except pd.errors.EmptyDataError as e:
             logger.warning(f"Skipping CSV file with no columns to parse: {p}")
             if strict:
-                raise ValueError(f"Required CSV dataset has no parseable columns: {p}")
+                raise ValueError(f"Required CSV dataset has no parseable columns: {p}") from e
             return None
         except pd.errors.ParserError as e:
             logger.error(f"Failed to parse malformed CSV file {p}: {e}")
@@ -679,8 +679,8 @@ class DataLoader:
             results = getattr(sess, "results", None)
             if results is not None and not results.empty:
                 return normalize_driver(results.copy())
-        except Exception as exc:
-            logger.debug(
+        except (OSError, RuntimeError, ValueError, KeyError, LookupError, ConnectionError) as exc:
+            logger.warning(
                 "FastF1 %s results fallback unavailable for %s R%s: %s",
                 session_code,
                 year,
@@ -716,8 +716,8 @@ class DataLoader:
                     for e in entries
                 ]
                 return normalize_driver(pd.DataFrame(rows))
-        except Exception as exc:
-            logger.debug("Jolpica race results fallback unavailable for %s R%s: %s", year, round_num, exc)
+        except (OSError, RuntimeError, ValueError, KeyError, LookupError, ConnectionError) as exc:
+            logger.warning("Jolpica race results fallback unavailable for %s R%s: %s", year, round_num, exc)
         return None
 
     def load_target_qualifying(self, track_id: Optional[str] = None, year: Optional[int] = None, track_key: Optional[str] = None, allow_online: bool = True, **kwargs) -> Optional[pd.DataFrame]:

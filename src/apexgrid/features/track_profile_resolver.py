@@ -119,8 +119,8 @@ class TrackProfileResolver:
                 cached = json.loads(cache_file.read_text(encoding="utf-8"))
                 if isinstance(cached, dict) and cached:
                     return cached
-            except (OSError, json.JSONDecodeError):
-                pass
+            except (OSError, json.JSONDecodeError) as exc:
+                logger.debug("Ignoring unreadable track metadata cache %s: %s", cache_file, exc)
 
         discovered: Dict[str, Any] = {}
         try:
@@ -133,8 +133,8 @@ class TrackProfileResolver:
                     discovered["circuit_name"] = circuit.name
                 if any(m in (circuit.name or "").lower() for m in ("street", "marina", "strip")):
                     discovered["circuit_type"] = "street"
-        except Exception as exc:
-            logger.debug("Online circuit lookup failed for %s: %s", track_key, exc)
+        except (OSError, RuntimeError, ValueError, KeyError, LookupError, ConnectionError) as exc:
+            logger.warning("Online circuit lookup failed for %s: %s", track_key, exc)
 
         if year is not None:
             try:
@@ -154,15 +154,15 @@ class TrackProfileResolver:
                     corners = getattr(cinfo, "corners", None) if cinfo is not None else None
                     if corners is not None and len(corners) > 0:
                         discovered["turns"] = int(len(corners))
-            except Exception as exc:
-                logger.debug("FastF1 circuit metadata enrichment unavailable for %s: %s", track_key, exc)
+            except (OSError, RuntimeError, ValueError, KeyError, LookupError, ConnectionError) as exc:
+                logger.warning("FastF1 circuit metadata enrichment unavailable for %s: %s", track_key, exc)
 
         if discovered:
             try:
                 cache_file.parent.mkdir(parents=True, exist_ok=True)
                 cache_file.write_text(json.dumps(discovered, indent=2), encoding="utf-8")
-            except OSError:
-                pass
+            except OSError as exc:
+                logger.debug("Unable to persist track metadata cache %s: %s", cache_file, exc)
             return discovered
         return None
 

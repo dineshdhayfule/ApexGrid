@@ -598,7 +598,7 @@ def collect_round_data(
                     continue
                 else:
                     logger.warning(f"Existing file {target_file.name} invalid ({'; '.join(errors)}). Re-collecting.")
-            except Exception as e:
+            except (OSError, ValueError, KeyError, pd.errors.EmptyDataError, pd.errors.ParserError) as e:
                 logger.warning(f"Existing file {target_file.name} corrupted ({e}). Re-collecting.")
 
         # Check future session schedules BEFORE FastF1 downloads
@@ -819,7 +819,7 @@ def collect_season_data(
         err_msg = f"Failed to retrieve season schedule for {year}: {e}"
         logger.error(err_msg)
         if verbose:
-            print(f"[ERROR] {err_msg}\n")
+            logger.error(err_msg)
         return {
             "year": year,
             "rounds_discovered": [],
@@ -844,7 +844,7 @@ def collect_season_data(
         warn_msg = f"Could not discover any positive championship rounds for {year}."
         logger.warning(warn_msg)
         if verbose:
-            print(f"[WARNING] {warn_msg}\n")
+            logger.warning(warn_msg)
         return {
             "year": year,
             "rounds_discovered": [],
@@ -858,7 +858,7 @@ def collect_season_data(
         }
 
     if verbose:
-        print(f"Discovered {len(rounds)} championship rounds for season {year}.\n")
+        logger.info("Discovered %d championship rounds for season %s.", len(rounds), year)
 
     total_successes = []
     total_skips = []
@@ -872,7 +872,7 @@ def collect_season_data(
         warn_msg = f"Season schedule for {year} is empty or missing RoundNumber column."
         logger.warning(warn_msg)
         if verbose:
-            print(f"[WARNING] {warn_msg}\n")
+            logger.warning(warn_msg)
         return {
             "year": year,
             "rounds_discovered": [],

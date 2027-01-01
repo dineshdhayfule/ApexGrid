@@ -189,8 +189,8 @@ class CalendarService:
         if not isinstance(year, int):
             try:
                 year = int(year)
-            except (ValueError, TypeError):
-                raise ValueError(f"Invalid championship year: {year}. Year must be an integer.")
+            except (ValueError, TypeError) as exc:
+                raise ValueError(f"Invalid championship year: {year}. Year must be an integer.") from exc
 
         if year < MIN_CHAMPIONSHIP_YEAR:
             raise ValueError(f"Year {year} is earlier than the first F1 championship ({MIN_CHAMPIONSHIP_YEAR}).")

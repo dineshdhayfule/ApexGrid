@@ -157,7 +157,7 @@ SURNAME_TO_CODE = {
 NAME_TO_CODE = {**SURNAME_TO_CODE, **EXACT_NAME_TO_CODE}
 
 
-def normalize_driver(df):
+def normalize_driver(df: pd.DataFrame) -> pd.DataFrame:
     """
     Ensures a DataFrame has a standard uppercase 'Abbreviation' column.
     Resolves from non-empty 'Abbreviation', 'Driver', 'FullName', 'BroadcastName', 'DriverId', 'driver', or 'code'.

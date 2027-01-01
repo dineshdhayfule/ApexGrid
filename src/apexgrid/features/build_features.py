@@ -1124,7 +1124,7 @@ class FeatureEngineer:
                     if not strat_rnd.empty:
                         for col in ("optimal_strategy_stops", "strategy_time_loss_sec"):
                             if col in strat_rnd.columns:
-                                cmap = dict(zip(strat_rnd["Abbreviation"], strat_rnd[col]))
+                                cmap = dict(zip(strat_rnd["Abbreviation"], strat_rnd[col], strict=True))
                                 df.loc[rnd_group.index, col] = df.loc[rnd_group.index, "Abbreviation"].map(cmap)
                 except (ValueError, KeyError, TypeError) as exc:
                     logger.debug(f"Training pit strategy fallback for round {rnd_val}: {exc}")
@@ -1438,6 +1438,7 @@ class FeatureEngineer:
                                 float(p) for p, st in zip(
                                     pd.to_numeric(c_grp["Position"], errors="coerce"),
                                     c_grp["Status"],
+                                    strict=True,
                                 )
                                 if pd.notna(p) and classify_race_status(st) == "FINISHED"
                             ]
@@ -1598,7 +1599,7 @@ class FeatureEngineer:
             if not strat_df.empty:
                 for col in ["optimal_strategy_stops", "strategy_time_loss_sec", "recommended_strategy", "alternative_strategy", "strategy_delta_seconds", "strategy_confidence"]:
                     if col in strat_df.columns:
-                        col_map = dict(zip(strat_df["Abbreviation"], strat_df[col]))
+                        col_map = dict(zip(strat_df["Abbreviation"], strat_df[col], strict=True))
                         target_df[col] = target_df["Abbreviation"].map(col_map)
             else:
                 defaulted_groups.append("pit_strategy")
@@ -1646,7 +1647,7 @@ class FeatureEngineer:
                 abbr_col = "Abbreviation" if "Abbreviation" in prov_src.columns else ("Driver" if "Driver" in prov_src.columns else None)
                 if pos_col in prov_src.columns and abbr_col is not None:
                     norm_abbr = normalize_driver_series(prov_src[abbr_col])
-                    q_map = dict(zip(norm_abbr, pd.to_numeric(prov_src[pos_col], errors="coerce")))
+                    q_map = dict(zip(norm_abbr, pd.to_numeric(prov_src[pos_col], errors="coerce"), strict=True))
                     target_df["provisional_grid_position"] = target_df["Abbreviation"].map(q_map)
 
         if weekend_only:

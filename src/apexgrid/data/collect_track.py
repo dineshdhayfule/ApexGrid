@@ -65,7 +65,7 @@ def get_event_by_track_id(
     track_id: str,
     tracks_config: Optional[dict] = None,
     root_dir: Optional[Path] = None,
-):
+) -> pd.Series:
     track_key = resolve_circuit_key(track_id, root_dir=root_dir)
     if not track_key and isinstance(tracks_config, dict):
         raw_id = str(track_id).lower().strip().replace("-", "_").replace(" ", "_")
@@ -95,7 +95,7 @@ def get_event_by_track_id(
     return pd.Series(event_row)
 
 
-def save_practice_laps(session, target_path: Path, force: bool = False):
+def save_practice_laps(session, target_path: Path, force: bool = False) -> Optional[pd.DataFrame]:
     if target_path.exists() and not force:
         logger.info(f"  [SKIP] {target_path.name} already exists.")
         return pd.read_csv(target_path)

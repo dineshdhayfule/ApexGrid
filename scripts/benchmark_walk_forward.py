@@ -16,7 +16,7 @@ from apexgrid.models.evaluate import ModelEvaluator
 from apexgrid.utils.paths import resolve_config_file
 
 
-def _load_2026_training_features(root_dir: Path, model_config: Dict[str, Any], stage: str):
+def _load_2026_training_features(root_dir: Path, model_config: Dict[str, Any], stage: str) -> Any:
     loader = DataLoader(root_dir=root_dir)
     season_dir = loader.raw_data_dir / "season" / "2026"
     rounds = sorted({

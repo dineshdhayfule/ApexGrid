@@ -11,20 +11,17 @@ import os
 import re
 import shutil
 import sys
-from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Literal, NoReturn, Optional, Sequence, Tuple
 
 from apexgrid.cli.resize_guard import ResizeMonitor
 
 try:
-    import rich
     from rich.align import Align
-    from rich.box import DOUBLE_EDGE, HORIZONTALS, ROUNDED, SIMPLE, SIMPLE_HEAVY
+    from rich.box import ROUNDED
     from rich.columns import Columns
     from rich.console import Console
     from rich.markup import escape as rich_escape
     from rich.panel import Panel
-    from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
-    from rich.rule import Rule
     from rich.table import Table
     from rich.text import Text
     from rich.theme import Theme
@@ -297,13 +294,29 @@ def print_warning(message: str) -> None:
         print(f" {Colors.YELLOW}[WARN]{Colors.RESET} {message}")
 
 
-def print_error(message: str) -> None:
-    """Prints an operation error status line."""
+def print_error(message: str, exc: Optional[Exception] = None, debug: bool = False) -> None:
+    """Prints an operation error status line, with optional traceback when debug=True."""
+    import traceback
+
     console = get_console()
     if HAS_RICH and console and _supports_color():
         console.print(f" [bold #E10600]✖ ERROR[/]  {rich_escape(str(message))}")
+        if debug and exc is not None:
+            console.print(f"\n[dim]{rich_escape(traceback.format_exc())}[/dim]")
     else:
         print(f" {Colors.RED}[ERROR]{Colors.RESET} {message}")
+        if debug and exc is not None:
+            print(traceback.format_exc())
+
+
+def exit_with_cli_error(message: str, exc: Optional[Exception] = None, debug: bool = False) -> NoReturn:
+    """Shared CLI error boundary: logs/prints error and exits with code 1 preserving exception chain."""
+    import typer
+
+    print_error(message, exc=exc, debug=debug)
+    if exc is not None:
+        raise typer.Exit(code=1) from exc
+    raise typer.Exit(code=1)
 
 
 def print_info(message: str) -> None:
@@ -690,69 +703,37 @@ TEAM_COLORS: Dict[str, Tuple[str, str]] = {
     "cadillac": ("#E5C100", "#9E8500"),
 }
 
-_TEAM_ALIASES: Dict[str, str] = {
+_CANONICAL_TEAM_TO_COLOR_KEY: Dict[str, str] = {
     "mercedes": "mercedes",
-    "mercedes amg": "mercedes",
-    "mercedes amg petronas": "mercedes",
     "ferrari": "ferrari",
-    "scuderia ferrari": "ferrari",
-    "red bull": "red_bull",
     "red bull racing": "red_bull",
-    "oracle red bull": "red_bull",
     "mclaren": "mclaren",
     "racing bulls": "racing_bulls",
-    "rb": "racing_bulls",
-    "vcarb": "racing_bulls",
-    "visa cash app rb": "racing_bulls",
-    "visa cash app racing bulls": "racing_bulls",
-    "alphatauri": "racing_bulls",
     "alpine": "alpine",
-    "bwt alpine": "alpine",
-    "haas": "haas",
-    "haas f1": "haas",
-    "moneygram haas": "haas",
+    "haas f1 team": "haas",
     "audi": "audi",
-    "sauber": "audi",
-    "kick sauber": "audi",
-    "stake f1": "audi",
     "williams": "williams",
-    "atlassian williams": "williams",
     "aston martin": "aston_martin",
-    "aston martin aramco": "aston_martin",
     "cadillac": "cadillac",
-    "andretti cadillac": "cadillac",
 }
 
 
 def _normalize_team_key(team_name: Any) -> str:
-    """Normalizes a constructor display name into a canonical 2026 grid key."""
+    """Normalizes a constructor display name via team_mapping into a canonical color key."""
     if team_name is None:
         return ""
-    raw = str(team_name).strip().lower()
-    if not raw or raw in {"nan", "none", "unknown"}:
+    raw = str(team_name).strip()
+    if not raw or raw.lower() in {"nan", "none", "unknown"}:
         return ""
-    cleaned = re.sub(r"[_-]+", " ", raw)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    from apexgrid.utils.team_mapping import normalize_team_name
 
-    if cleaned in _TEAM_ALIASES:
-        return _TEAM_ALIASES[cleaned]
-
-    # Strip common corporate/series suffixes iteratively while preserving 'racing bulls'
-    stripped = re.sub(r"\b(formula\s*1|formula\s*one|f1|scuderia|team)\b", "", cleaned)
-    stripped = re.sub(r"\s+", " ", stripped).strip()
-    if stripped in _TEAM_ALIASES:
-        return _TEAM_ALIASES[stripped]
-
-    if stripped != "racing bulls":
-        no_racing = re.sub(r"\bracing\b", "", stripped)
-        no_racing = re.sub(r"\s+", " ", no_racing).strip()
-        if no_racing in _TEAM_ALIASES:
-            return _TEAM_ALIASES[no_racing]
-
-    for alias, canon in _TEAM_ALIASES.items():
-        if re.search(rf"\b{re.escape(alias)}\b", cleaned):
-            return canon
-    return re.sub(r"[^a-z0-9]+", "_", stripped or cleaned).strip("_")
+    canonical = normalize_team_name(raw)
+    canon_low = canonical.strip().lower()
+    if not canon_low or canon_low == "unknown":
+        return ""
+    if canon_low in _CANONICAL_TEAM_TO_COLOR_KEY:
+        return _CANONICAL_TEAM_TO_COLOR_KEY[canon_low]
+    return re.sub(r"[^a-z0-9]+", "_", canon_low).strip("_")
 
 
 _FALLBACK_TEAM_PALETTE: Tuple[Tuple[str, str], ...] = (

@@ -95,14 +95,14 @@ class PitStrategySimulator:
         """Validate stint bounds and construct a dry strategy candidate dict."""
         if total_laps <= 0 or sum(stint_lengths) != total_laps:
             return None
-        for comp, length in zip(compounds, stint_lengths):
+        for comp, length in zip(compounds, stint_lengths, strict=True):
             max_laps = int(self.compounds.get(comp, {}).get("max_usable_laps", 60))
             if length <= 0 or length > max_laps:
                 return None
 
         total_time = (len(compounds) - 1) * pit_loss
         start_lap = 1
-        for comp, length in zip(compounds, stint_lengths):
+        for comp, length in zip(compounds, stint_lengths, strict=True):
             total_time += self.calculate_stint_time(
                 base_lap_pace, comp, length, start_lap, total_laps, deg_map[comp]
             )

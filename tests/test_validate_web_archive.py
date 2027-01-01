@@ -3,20 +3,14 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-_SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
-if str(_SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS_DIR))
-
-from export_web_archive import _compute_championship_projection  # noqa: E402
-from validate_web_archive import validate_archive  # noqa: E402
-
-from apexgrid.models.dnf_hazard import DNFHazardModel  # noqa: E402
+from apexgrid.models.dnf_hazard import DNFHazardModel
+from scripts.export_web_archive import _compute_championship_projection
+from scripts.validate_web_archive import validate_archive
 
 
 def _make_driver(i: int, team: str = "TeamA", dnf: float = 10.0) -> dict:

@@ -27,9 +27,6 @@ if TYPE_CHECKING:
             track_key: str,
             year: int,
             round_num: int,
-            quali_df: Optional[pd.DataFrame] = None,
-            expected_grid_size: int = 22,
-            timeout: float = 10.0,
         ) -> Optional[Dict[str, Any]]: ...
 
         def _match_openf1_meeting(
@@ -44,7 +41,7 @@ if TYPE_CHECKING:
             data: Dict[str, Any],
             quali_df: Optional[pd.DataFrame] = None,
             expected_grid_size: int = 22,
-        ) -> pd.DataFrame: ...
+        ) -> Optional[pd.DataFrame]: ...
 
 
 logger = get_logger("grid_retriever")
