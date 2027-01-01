@@ -653,11 +653,19 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
           </>
         )
       ) : loading ? (
-        <div className="panel">
-          <div className="panel-body" aria-live="polite" aria-busy="true">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="skeleton skeleton-row" />
+        <div className="view-skeleton" aria-live="polite" aria-busy="true">
+          <div className="skeleton skeleton-card" style={{ height: 56 }} />
+          <div className="grid-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="skeleton skeleton-card" style={{ height: 64 }} />
             ))}
+          </div>
+          <div className="panel">
+            <div className="panel-body">
+              {Array.from({ length: 20 }).map((_, i) => (
+                <div key={i} className="skeleton skeleton-row" />
+              ))}
+            </div>
           </div>
         </div>
       ) : (

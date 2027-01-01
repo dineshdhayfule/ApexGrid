@@ -13,9 +13,9 @@
 
 .about-eyebrow {
   align-self: flex-start;
-  color: var(--ice);
-  border-color: var(--ice-border);
-  background: var(--ice-dim);
+  color: var(--text-secondary);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
 }
 
 .about-h1 {

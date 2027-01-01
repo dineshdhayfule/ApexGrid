@@ -165,6 +165,7 @@ export function DashboardView({
         'after_fp2',
         'after_fp3',
         'after_qualifying',
+        'before_race',
         'post_race',
       ];
       return knownStages.find((s) => s === last) ?? 'pre_fp1';
@@ -513,13 +514,19 @@ export function DashboardView({
       )}
 
       {loading && !selectedRound && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-live="polite" aria-busy="true">
-          <div className="skeleton skeleton-card" style={{ height: 96 }} />
-          <div className="grid-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="skeleton skeleton-card" />
-            ))}
+        <div className="view-skeleton" aria-live="polite" aria-busy="true">
+          <div className="dash-circuit-grid">
+            <div className="skeleton skeleton-card" style={{ minHeight: 280 }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="grid-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="skeleton skeleton-card" style={{ height: 76 }} />
+                ))}
+              </div>
+              <div className="skeleton skeleton-card" style={{ height: 112 }} />
+            </div>
           </div>
+          <div className="skeleton skeleton-card" style={{ height: 96 }} />
         </div>
       )}
 

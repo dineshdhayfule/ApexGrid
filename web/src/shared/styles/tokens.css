@@ -1,9 +1,9 @@
 :root {
-  --bg: oklch(0.11 0.008 260);
-  --surface-0: oklch(0.13 0.008 260);
-  --surface-1: oklch(0.155 0.009 260);
-  --surface-2: oklch(0.195 0.01 260);
-  --surface-3: oklch(0.24 0.011 260);
+  --bg: #000000;
+  --surface-0: oklch(0.08 0 0);
+  --surface-1: oklch(0.125 0 0);
+  --surface-2: oklch(0.17 0 0);
+  --surface-3: oklch(0.22 0 0);
   --panel: var(--surface-1);
   --panel-elevated: var(--surface-2);
   --border-subtle: rgba(255, 255, 255, 0.05);

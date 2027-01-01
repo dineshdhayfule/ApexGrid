@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StandingsMode } from '../features/standings/StandingsView';
 import type { PredictionStage, RoundSummary } from '../shared/api/types';
 
@@ -236,99 +236,105 @@ export function useAppRouting(currentUtcYear: number) {
     canonicalLink.setAttribute('href', canonicalUrl);
   }, [screen]);
 
-  const syncHistory = (
-    selectedRound: RoundSummary | null,
-    roundsError: string | null,
-  ) => {
-    if (typeof window === 'undefined') return;
-    if (screen === 'notfound') return;
-    if (screen !== 'about' && !selectedRound && !roundsError) return;
-    const targetUrl = buildRouteUrl(
-      screen,
-      year,
-      selectedRound?.round_number ?? null,
-      standingsMode,
-      boardTab,
-      trackedDriver,
-      predStage,
-      predTeam,
-      predView,
-      predPins,
-    );
-    const navKey = `${screen}|${year}|${selectedRound?.round_number ?? ''}|${standingsMode}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}`;
-    if (isPopStateRef.current) {
-      isPopStateRef.current = false;
-      prevNavKeyRef.current = navKey;
-      if (forceReplaceRef.current && targetUrl !== currentUrl) {
+  const syncHistory = useCallback(
+    (
+      selectedRound: RoundSummary | null,
+      roundsError: string | null,
+    ) => {
+      if (typeof window === 'undefined') return;
+      if (screen === 'notfound') return;
+      if (screen !== 'about' && !selectedRound && !roundsError) return;
+      const targetUrl = buildRouteUrl(
+        screen,
+        year,
+        selectedRound?.round_number ?? null,
+        standingsMode,
+        boardTab,
+        trackedDriver,
+        predStage,
+        predTeam,
+        predView,
+        predPins,
+      );
+      const navKey = `${screen}|${year}|${selectedRound?.round_number ?? ''}|${standingsMode}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (isPopStateRef.current) {
+        isPopStateRef.current = false;
+        prevNavKeyRef.current = navKey;
+        if (forceReplaceRef.current && targetUrl !== currentUrl) {
+          forceReplaceRef.current = false;
+          window.history.replaceState(null, '', targetUrl);
+        }
+        return;
+      }
+      if (!hasSyncedInitialRef.current || forceReplaceRef.current) {
+        hasSyncedInitialRef.current = true;
         forceReplaceRef.current = false;
-        window.history.replaceState(null, '', targetUrl);
+        prevNavKeyRef.current = navKey;
+        if (targetUrl !== currentUrl) {
+          window.history.replaceState(null, '', targetUrl);
+        }
+        return;
       }
-      return;
-    }
-    if (!hasSyncedInitialRef.current || forceReplaceRef.current) {
-      hasSyncedInitialRef.current = true;
-      forceReplaceRef.current = false;
-      prevNavKeyRef.current = navKey;
       if (targetUrl !== currentUrl) {
-        window.history.replaceState(null, '', targetUrl);
-      }
-      return;
-    }
-    if (targetUrl !== currentUrl) {
-      if (prevNavKeyRef.current !== navKey) {
-        window.history.pushState(null, '', targetUrl);
-      } else {
-        window.history.replaceState(null, '', targetUrl);
-      }
-    }
-    prevNavKeyRef.current = navKey;
-  };
-
-  const bindPopState = (
-    rounds: RoundSummary[],
-    seasons: number[],
-    onRoundResolved: (round: RoundSummary) => void,
-  ) => {
-    const onPopState = () => {
-      const loc = parseLocation();
-      isPopStateRef.current = true;
-      setScreen(loc.screen);
-      setBoardTab(loc.boardTab);
-      setTrackedDriver(loc.trackedDriver);
-      setPredStage(loc.predStage);
-      setPredTeam(loc.predTeam);
-      setPredView(loc.predView);
-      setPredPins(loc.predPins);
-      const nextYear = loc.year;
-      if (nextYear !== null) {
-        if (seasons.length === 0) {
-          pendingYearRef.current = nextYear;
-          setYear(nextYear);
-        } else if (seasons.includes(nextYear)) {
-          setYear(nextYear);
-        }
-      }
-      if (loc.screen === 'standings') {
-        setStandingsMode(loc.roundParam ? 'through' : 'full');
-      }
-      if (loc.roundParam) {
-        const found = resolveRoundParam(rounds, loc.roundParam);
-        if (found) {
-          onRoundResolved(found);
-          setPendingRoundParam(null);
+        if (prevNavKeyRef.current !== navKey) {
+          window.history.pushState(null, '', targetUrl);
         } else {
-          pendingRoundKeyRef.current = loc.roundParam;
-          setPendingRoundParam(loc.roundParam);
+          window.history.replaceState(null, '', targetUrl);
         }
       }
-      if (loc.roundParam && window.location.search.includes('round=')) {
-        forceReplaceRef.current = true;
-      }
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  };
+      prevNavKeyRef.current = navKey;
+    },
+    [screen, year, standingsMode, boardTab, trackedDriver, predStage, predTeam, predView, predPins],
+  );
+
+  const bindPopState = useCallback(
+    (
+      rounds: RoundSummary[],
+      seasons: number[],
+      onRoundResolved: (round: RoundSummary) => void,
+    ) => {
+      const onPopState = () => {
+        const loc = parseLocation();
+        isPopStateRef.current = true;
+        setScreen(loc.screen);
+        setBoardTab(loc.boardTab);
+        setTrackedDriver(loc.trackedDriver);
+        setPredStage(loc.predStage);
+        setPredTeam(loc.predTeam);
+        setPredView(loc.predView);
+        setPredPins(loc.predPins);
+        const nextYear = loc.year;
+        if (nextYear !== null) {
+          if (seasons.length === 0) {
+            pendingYearRef.current = nextYear;
+            setYear(nextYear);
+          } else if (seasons.includes(nextYear)) {
+            setYear(nextYear);
+          }
+        }
+        if (loc.screen === 'standings') {
+          setStandingsMode(loc.roundParam ? 'through' : 'full');
+        }
+        if (loc.roundParam) {
+          const found = resolveRoundParam(rounds, loc.roundParam);
+          if (found) {
+            onRoundResolved(found);
+            setPendingRoundParam(null);
+          } else {
+            pendingRoundKeyRef.current = loc.roundParam;
+            setPendingRoundParam(loc.roundParam);
+          }
+        }
+        if (loc.roundParam && window.location.search.includes('round=')) {
+          forceReplaceRef.current = true;
+        }
+      };
+      window.addEventListener('popstate', onPopState);
+      return () => window.removeEventListener('popstate', onPopState);
+    },
+    [],
+  );
 
   return {
     screen,

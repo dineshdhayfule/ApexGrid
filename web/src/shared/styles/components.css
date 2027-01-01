@@ -126,13 +126,13 @@
 }
 
 .cselect-option.selected {
-  color: var(--ice);
-  background: var(--ice-dim);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
   font-weight: 600;
 }
 
 .cselect-option.selected.active {
-  background: rgba(56, 189, 248, 0.2);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .cselect-option.disabled {
@@ -218,9 +218,9 @@
 }
 
 .btn-markings.active {
-  border-color: rgba(56, 189, 248, 0.5);
-  background: var(--ice-dim);
-  color: var(--ice);
+  border-color: var(--border-hover);
+  background: var(--surface-3);
+  color: var(--text);
 }
 
 .badge {
@@ -526,9 +526,9 @@
 }
 
 .sub-tab.active {
-  border-color: var(--ice);
-  background: var(--ice-dim);
-  color: var(--ice);
+  border-color: var(--border-hover);
+  background: var(--surface-3);
+  color: var(--text);
 }
 
 .skeleton {
@@ -937,8 +937,8 @@ padding: 10px 12px;
 }
 
 .pred-export-preset.active {
-  border-color: var(--ice);
-  background: var(--ice-dim);
+  border-color: var(--border-hover);
+  background: var(--surface-3);
 }
 
 .pred-export-radio {

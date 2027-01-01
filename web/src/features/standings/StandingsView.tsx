@@ -536,10 +536,20 @@ export function StandingsView({
       )}
 
       {loading && (
-        <div className="grid-4" aria-live="polite" aria-busy="true">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="skeleton skeleton-card" />
-          ))}
+        <div className="view-skeleton" aria-live="polite" aria-busy="true">
+          <div className="grid-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="skeleton skeleton-card" />
+            ))}
+          </div>
+          <div className="skeleton skeleton-card" style={{ height: 220 }} />
+          <div className="panel">
+            <div className="panel-body">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="skeleton skeleton-row" />
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

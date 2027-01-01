@@ -795,11 +795,20 @@ export function PredictionView({
 
       {/* Loading Skeleton */}
       {(loading || roundsLoading) ? (
-        <div className="panel" aria-live="polite" aria-busy="true">
-          <div className="panel-body">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="skeleton skeleton-row" />
-            ))}
+        <div className="view-skeleton" aria-live="polite" aria-busy="true">
+          <div className="skeleton skeleton-card" style={{ height: 52 }} />
+          <div className="pred-podium-stage" style={{ padding: 0 }}>
+            <div className="skeleton skeleton-card" style={{ height: 96 }} />
+            <div className="skeleton skeleton-card" style={{ height: 118 }} />
+            <div className="skeleton skeleton-card" style={{ height: 88 }} />
+          </div>
+          <div className="skeleton skeleton-card" style={{ height: 36 }} />
+          <div className="panel">
+            <div className="panel-body">
+              {Array.from({ length: 20 }).map((_, i) => (
+                <div key={i} className="skeleton skeleton-row" />
+              ))}
+            </div>
           </div>
         </div>
       ) : !result ? (

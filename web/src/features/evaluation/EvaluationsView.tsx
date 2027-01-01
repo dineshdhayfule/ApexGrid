@@ -446,7 +446,7 @@ export function EvaluationsView({
       )}
 
       {loading && !detail && overviewRounds.length === 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-live="polite" aria-busy="true">
+        <div className="view-skeleton" aria-live="polite" aria-busy="true">
           <div className="eval-kpi-strip">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="skeleton skeleton-card" />
@@ -455,6 +455,14 @@ export function EvaluationsView({
           <div className="grid-2">
             <div className="skeleton skeleton-card" style={{ height: 180 }} />
             <div className="skeleton skeleton-card" style={{ height: 180 }} />
+          </div>
+          <div className="skeleton skeleton-card" style={{ height: 54 }} />
+          <div className="panel">
+            <div className="panel-body">
+              {Array.from({ length: 20 }).map((_, i) => (
+                <div key={i} className="skeleton skeleton-row" />
+              ))}
+            </div>
           </div>
         </div>
       )}

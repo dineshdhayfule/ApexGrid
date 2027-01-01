@@ -92,6 +92,7 @@ export default function App() {
     });
   }, [screen]);
   const [seasons, setSeasons] = useState<number[]>([currentUtcYear]);
+  const [manifestReady, setManifestReady] = useState<boolean>(false);
   const [manifestGeneratedAt, setManifestGeneratedAt] = useState<string | null>(null);
   const [rounds, setRounds] = useState<RoundSummary[]>([]);
   const [selectedRound, setSelectedRound] = useState<RoundSummary | null>(null);
@@ -151,6 +152,9 @@ export default function App() {
       .catch((err) => {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
         console.warn('[ApexGrid] Failed to load manifest, falling back to default season:', err);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setManifestReady(true);
       });
     return () => {
       controller.abort();
@@ -158,6 +162,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!manifestReady) return;
     const controller = new AbortController();
     const bypassCache = bypassCacheRef.current;
     bypassCacheRef.current = false;
@@ -197,7 +202,7 @@ export default function App() {
     return () => {
       controller.abort();
     };
-  }, [year, refreshKey]);
+  }, [year, refreshKey, manifestReady]);
 
   const handleRefreshArchive = () => {
     clearArchiveCache(year);
@@ -327,7 +332,7 @@ export default function App() {
 
   useEffect(() => {
     syncHistory(selectedRound, roundsError);
-  });
+  }, [syncHistory, selectedRound, roundsError]);
 
   return (
     <div className="app-shell">
@@ -508,13 +513,20 @@ export default function App() {
               <Suspense
                 fallback={
                   <div className="view-skeleton" aria-live="polite" aria-busy="true">
-                    <div className="skeleton skeleton-card" style={{ height: 72 }} />
-                    <div className="grid-3">
-                      <div className="skeleton skeleton-card" style={{ height: 112 }} />
-                      <div className="skeleton skeleton-card" style={{ height: 112 }} />
-                      <div className="skeleton skeleton-card" style={{ height: 112 }} />
+                    <div className="skeleton skeleton-card" style={{ height: 52 }} />
+                    <div className="pred-podium-stage" style={{ padding: 0 }}>
+                      <div className="skeleton skeleton-card" style={{ height: 96 }} />
+                      <div className="skeleton skeleton-card" style={{ height: 118 }} />
+                      <div className="skeleton skeleton-card" style={{ height: 88 }} />
                     </div>
-                    <div className="skeleton skeleton-card" style={{ minHeight: 420 }} />
+                    <div className="skeleton skeleton-card" style={{ height: 36 }} />
+                    <div className="panel">
+                      <div className="panel-body">
+                        {Array.from({ length: 20 }).map((_, i) => (
+                          <div key={i} className="skeleton skeleton-row" />
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 }
               >
@@ -559,7 +571,7 @@ export default function App() {
                   <div className="view-skeleton" aria-live="polite" aria-busy="true">
                     <div className="skeleton skeleton-card" style={{ height: 72 }} />
                     <div className="eval-kpi-strip">
-                      {Array.from({ length: 4 }).map((_, i) => (
+                      {Array.from({ length: 8 }).map((_, i) => (
                         <div key={i} className="skeleton skeleton-card" style={{ height: 88 }} />
                       ))}
                     </div>
@@ -632,11 +644,12 @@ export default function App() {
             <ErrorBoundary scope="about">
               <Suspense
                 fallback={
-                  <div className="panel" aria-live="polite" aria-busy="true">
-                    <div className="panel-body">
-                      {Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="skeleton skeleton-row" />
-                      ))}
+                  <div className="about-page view-skeleton" aria-live="polite" aria-busy="true">
+                    <div className="skeleton skeleton-card" style={{ height: 190 }} />
+                    <div className="about-grid">
+                      <div className="skeleton skeleton-card" style={{ height: 240 }} />
+                      <div className="skeleton skeleton-card" style={{ height: 240 }} />
+                      <div className="skeleton skeleton-card about-card-wide" style={{ height: 180 }} />
                     </div>
                   </div>
                 }
