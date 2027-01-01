@@ -27,7 +27,7 @@
 }
 
 .cselect-trigger:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: var(--border-hover);
   background: var(--surface-2);
 }
 
@@ -39,7 +39,7 @@
   border-color: var(--ice);
   outline: 2px solid var(--ice);
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
 }
 
 .cselect-trigger:disabled {
@@ -243,29 +243,29 @@
 .badge-ice {
   color: var(--ice);
   border-color: rgba(56, 189, 248, 0.18);
-  background: rgba(56, 189, 248, 0.10);
+  background: var(--ice-dim);
 }
 
 .badge-red {
   color: var(--danger);
   border-color: rgba(248, 113, 113, 0.18);
-  background: rgba(248, 113, 113, 0.10);
+  background: var(--danger-dim);
 }
 
 .badge-green {
   color: var(--green);
   border-color: rgba(34, 197, 94, 0.18);
-  background: rgba(34, 197, 94, 0.10);
+  background: var(--green-dim);
 }
 
 .badge-amber {
   color: var(--amber);
   border-color: rgba(245, 183, 0, 0.18);
-  background: rgba(245, 183, 0, 0.10);
+  background: var(--amber-dim);
 }
 
 .kpi {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--surface-tint);
   border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: var(--radius-sm);
   padding: 13px 15px;
@@ -388,13 +388,33 @@
   width: 92px;
 }
 
+.season-field.has-offseason-badge {
+  width: auto;
+  max-width: 100%;
+}
+
 .season-control {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
+}
+
+.season-select-wrap {
+  flex: 0 0 92px;
+  width: 92px;
+  min-width: 92px;
+}
+
+.season-offseason-badge {
+  color: var(--text-secondary);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .pill-btn {

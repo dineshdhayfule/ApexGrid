@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,10 +15,7 @@ const BASE_URL = (
   'https://raw.githubusercontent.com/dineshdhayfule/ApexGrid/data'
 ).replace(/\/+$/, '');
 
-const FALLBACK_FILES = [
-  { name: 'predictions_2026.json', required: true },
-  { name: 'circuits_2026.json', required: false },
-];
+const SEASON_FILE_RE = /^(predictions_\d{4}\.json|circuits_\d{4}\.json|season_\d{4}_index\.json)$/;
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1_500;
@@ -134,42 +131,90 @@ async function downloadJsonFile(name, required, expectedHash = null) {
   }
 }
 
-manifestObj = await downloadJsonFile('manifest.json', true);
-
-const dynamicFiles = [];
-if (manifestObj && typeof manifestObj.files === 'object' && manifestObj.files !== null) {
+function extractManifestFiles(manifest) {
+  const files = [];
+  if (!manifest || typeof manifest !== 'object') return files;
   const seen = new Set();
-  for (const entry of Object.values(manifestObj.files)) {
-    if (!entry || typeof entry !== 'object') continue;
-    const hashes = entry.hashes && typeof entry.hashes === 'object' ? entry.hashes : {};
-    if (typeof entry.predictions === 'string' && entry.predictions && !seen.has(entry.predictions)) {
-      seen.add(entry.predictions);
-      dynamicFiles.push({
-        name: entry.predictions,
-        required: true,
-        hash: typeof hashes.predictions === 'string' ? hashes.predictions : null,
-      });
+  const pushFile = (name, required, hash = null) => {
+    if (typeof name === 'string' && name && !seen.has(name)) {
+      seen.add(name);
+      files.push({ name, required, hash: typeof hash === 'string' ? hash : null });
     }
-    if (typeof entry.circuits === 'string' && entry.circuits && !seen.has(entry.circuits)) {
-      seen.add(entry.circuits);
-      dynamicFiles.push({
-        name: entry.circuits,
-        required: false,
-        hash: typeof hashes.circuits === 'string' ? hashes.circuits : null,
-      });
+  };
+
+  if (manifest.files && typeof manifest.files === 'object') {
+    for (const entry of Object.values(manifest.files)) {
+      if (!entry || typeof entry !== 'object') continue;
+      const hashes = entry.hashes && typeof entry.hashes === 'object' ? entry.hashes : {};
+      pushFile(entry.predictions, true, hashes.predictions ?? null);
+      pushFile(entry.circuits, false, hashes.circuits ?? null);
+      pushFile(entry.index, false, hashes.index ?? null);
     }
-    if (typeof entry.index === 'string' && entry.index && !seen.has(entry.index)) {
-      seen.add(entry.index);
-      dynamicFiles.push({
-        name: entry.index,
-        required: false,
-        hash: typeof hashes.index === 'string' ? hashes.index : null,
-      });
+  }
+
+  if (files.length === 0) {
+    const seasonSet = new Set();
+    if (typeof manifest.default_season === 'number' && Number.isInteger(manifest.default_season)) {
+      seasonSet.add(manifest.default_season);
     }
+    if (Array.isArray(manifest.seasons)) {
+      for (const y of manifest.seasons) {
+        if (typeof y === 'number' && Number.isInteger(y)) {
+          seasonSet.add(y);
+        }
+      }
+    }
+    for (const y of [...seasonSet].sort((a, b) => a - b)) {
+      pushFile(`predictions_${y}.json`, true, null);
+      pushFile(`circuits_${y}.json`, false, null);
+      pushFile(`season_${y}_index.json`, false, null);
+    }
+  }
+
+  return files;
+}
+
+function discoverLocalFallbackFiles() {
+  const localManifestPath = resolve(OUT_DIR, 'manifest.json');
+  if (existsSync(localManifestPath)) {
+    try {
+      const localManifest = JSON.parse(readFileSync(localManifestPath, 'utf8'));
+      const manifestFiles = extractManifestFiles(localManifest);
+      if (manifestFiles.length > 0) {
+        console.log(`[fetch-data] Using ${manifestFiles.length} fallback entries from local manifest.json.`);
+        return manifestFiles;
+      }
+    } catch (err) {
+      console.warn(`[fetch-data] WARN: Failed to read local manifest.json (${err instanceof Error ? err.message : String(err)}).`);
+    }
+  }
+
+  try {
+    const discovered = readdirSync(OUT_DIR)
+      .filter((name) => SEASON_FILE_RE.test(name))
+      .sort()
+      .map((name) => ({
+        name,
+        required: name.startsWith('predictions_'),
+        hash: null,
+      }));
+    if (discovered.length > 0) {
+      console.log(`[fetch-data] Discovered ${discovered.length} local archive fallback file(s).`);
+    }
+    return discovered;
+  } catch {
+    return [];
   }
 }
 
-const filesToFetch = dynamicFiles.length > 0 ? dynamicFiles : FALLBACK_FILES;
+manifestObj = await downloadJsonFile('manifest.json', true);
+
+const dynamicFiles = extractManifestFiles(manifestObj);
+const filesToFetch = dynamicFiles.length > 0 ? dynamicFiles : discoverLocalFallbackFiles();
+if (filesToFetch.length === 0) {
+  console.error('[fetch-data] ERROR: No season archive files found from manifest or local disk.');
+  process.exit(1);
+}
 let nextIdx = 0;
 async function runWorker() {
   while (nextIdx < filesToFetch.length) {

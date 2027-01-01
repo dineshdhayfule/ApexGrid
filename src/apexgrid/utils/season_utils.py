@@ -3,16 +3,130 @@ Dynamic Season Resolution & Off-Season Telemetry Guards
 =======================================================
 """
 
+import json
+import re
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Collection, Dict, List, Optional, Tuple
 
 if TYPE_CHECKING:
     import pandas as pd
+
+_SCHEDULE_FILE_RE = re.compile(r"^schedule_(\d{4})\.json$")
+_YEAR_DIR_RE = re.compile(r"^(\d{4})$")
 
 
 def get_active_season(ref_dt: Optional[datetime] = None) -> int:
     """Returns the current UTC calendar year as the active championship season."""
     return (ref_dt or datetime.now(timezone.utc)).year
+
+
+def discover_available_seasons(root_dir: Optional[Path] = None) -> List[int]:
+    """Discover populated championship seasons from cached schedules, raw data, and manifest.json."""
+    from apexgrid.utils.paths import get_cache_dir, get_runtime_root
+
+    root = Path(root_dir) if root_dir is not None else get_runtime_root()
+    years: set[int] = set()
+
+    # 1. Cached normalized schedules: data/cache/calendar/schedule_<YYYY>.json
+    calendar_dir = get_cache_dir(root) / "calendar"
+    if calendar_dir.is_dir():
+        for entry in calendar_dir.iterdir():
+            if not entry.is_file():
+                continue
+            match = _SCHEDULE_FILE_RE.match(entry.name)
+            if match:
+                yr = int(match.group(1))
+                if yr >= 1950:
+                    years.add(yr)
+
+    # 2. Raw season directories: data/raw/season/<YYYY>
+    raw_season_dir = root / "data" / "raw" / "season"
+    if raw_season_dir.is_dir():
+        for entry in raw_season_dir.iterdir():
+            if not entry.is_dir():
+                continue
+            match = _YEAR_DIR_RE.match(entry.name)
+            if not match:
+                continue
+            yr = int(match.group(1))
+            if yr >= 1950 and any(child.is_file() for child in entry.iterdir()):
+                years.add(yr)
+
+    # 3. Published web manifest: web/public/data/manifest.json
+    manifest_path = root / "web" / "public" / "data" / "manifest.json"
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(manifest, dict):
+                default_season = manifest.get("default_season")
+                if isinstance(default_season, int) and default_season >= 1950:
+                    years.add(default_season)
+                raw_seasons = manifest.get("seasons")
+                if isinstance(raw_seasons, list):
+                    for item in raw_seasons:
+                        if isinstance(item, int) and item >= 1950:
+                            years.add(item)
+        except (OSError, ValueError, json.JSONDecodeError):
+            pass
+
+    return sorted(years)
+
+
+def resolve_available_season(
+    requested_year: Optional[int] = None,
+    root_dir: Optional[Path] = None,
+    calendar_service: Optional[Any] = None,
+    ref_dt: Optional[datetime] = None,
+    exclude_years: Optional[Collection[int]] = None,
+) -> Tuple[int, bool]:
+    """
+    Resolve which championship season to use.
+
+    - If ``requested_year`` is provided explicitly, returns ``(requested_year, False)``
+      without substituting another season.
+    - If omitted, prefers ``get_active_season(ref_dt)`` when available (via
+      ``calendar_service`` if supplied, else local caches/raw data/manifest).
+      Otherwise falls back dynamically to the latest populated season ``<= active_year``.
+
+    Returns:
+        ``(resolved_year, used_fallback)``
+    """
+    if requested_year is not None:
+        return int(requested_year), False
+
+    active_year = get_active_season(ref_dt)
+    excluded = {int(y) for y in exclude_years} if exclude_years else set()
+
+    if active_year not in excluded:
+        if calendar_service is not None:
+            from apexgrid.data.calendar_service import CalendarUnavailableError
+
+            try:
+                events = calendar_service.get_season_schedule(active_year)
+                if events:
+                    return active_year, False
+            except CalendarUnavailableError:
+                pass
+        else:
+            available_now = discover_available_seasons(root_dir=root_dir)
+            if active_year in available_now:
+                return active_year, False
+            candidates = [y for y in available_now if y <= active_year and y not in excluded]
+            if candidates:
+                return max(candidates), True
+            fallback_any = [y for y in available_now if y not in excluded]
+            if fallback_any:
+                return max(fallback_any), True
+            return active_year, False
+
+    available = [y for y in discover_available_seasons(root_dir=root_dir) if y not in excluded]
+    candidates = [y for y in available if y <= active_year]
+    if candidates:
+        return max(candidates), True
+    if available:
+        return max(available), True
+    return active_year, False
 
 
 class MissingSessionTelemetryError(RuntimeError):
