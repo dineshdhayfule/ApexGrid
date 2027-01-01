@@ -30,6 +30,10 @@ export const STAGE_LABELS: Record<string, string> = {
   post_race: 'Post-Race',
 };
 
+export function isPredictionStage(value: string): value is import('../api/types').PredictionStage {
+  return STAGE_ORDER.includes(value);
+}
+
 export function formatCompactModel(name: string | null | undefined): string {
   if (!name) return 'AUTO';
   const weights = name.match(/(\d+)%\s*RF\s*\/\s*(\d+)%\s*XGB\s*\/\s*(\d+)%\s*Ridge/i);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../../shared/api/api';
+import { api } from '../../shared/api/mappers';
 import { isClassifiedStatus } from '../../shared/utils/format';
 import type {
   EvaluationDetailResponse,

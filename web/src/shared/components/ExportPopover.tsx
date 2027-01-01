@@ -163,12 +163,12 @@ export function ExportPopover({
     };
 
     const handlePointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
       if (
+        e.target instanceof Node &&
         dialogRef.current &&
-        !dialogRef.current.contains(target) &&
+        !dialogRef.current.contains(e.target) &&
         triggerRef.current &&
-        !triggerRef.current.contains(target)
+        !triggerRef.current.contains(e.target)
       ) {
         onClose();
       }

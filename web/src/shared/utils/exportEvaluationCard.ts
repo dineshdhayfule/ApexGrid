@@ -6,6 +6,7 @@ import {
   drawRoundedRect,
   drawStandardCardFooter,
   drawStandardCardHeader,
+  CANVAS_PALETTE,
 } from './canvasPrimitives';
 
 export type EvalExportPreset = 'season' | 'round';
@@ -72,37 +73,37 @@ export function renderEvalSeasonCardCanvas(opts: EvalSeasonExportOptions): HTMLC
       label: 'WINNER HITS',
       value: `${opts.winnerHits}/${opts.evaluatedRounds}`,
       sub: opts.evaluatedRounds > 0 ? `${Math.round((opts.winnerHits / opts.evaluatedRounds) * 100)}% exact P1` : '—',
-      color: '#f5b700',
+      color: CANVAS_PALETTE.accentAmber,
     },
     {
       label: 'WINNER ON PODIUM',
       value: `${opts.winnerInPodiumHits}/${opts.evaluatedRounds}`,
       sub: opts.evaluatedRounds > 0 ? `${Math.round((opts.winnerInPodiumHits / opts.evaluatedRounds) * 100)}% in pred top-3` : '—',
-      color: '#22c55e',
+      color: CANVAS_PALETTE.accentGreen,
     },
     {
       label: 'AVG MAE (EXP)',
       value: opts.avgMae != null ? opts.avgMae.toFixed(2) : '—',
       sub: 'positions (lower is better)',
-      color: '#38bdf8',
+      color: CANVAS_PALETTE.accentCyan,
     },
     {
       label: 'AVG SPEARMAN',
       value: opts.avgSpearman != null ? opts.avgSpearman.toFixed(3) : '—',
       sub: 'rank correlation',
-      color: '#38bdf8',
+      color: CANVAS_PALETTE.accentCyan,
     },
     {
       label: 'TOP-10 OVERLAP',
       value: opts.avgTop10Overlap != null ? `${opts.avgTop10Overlap.toFixed(1)}/10` : '—',
       sub: 'avg points finishers hit',
-      color: '#f5f5f5',
+      color: CANVAS_PALETTE.textPrimary,
     },
     {
       label: 'DNF ACCURACY',
       value: opts.avgDnfAccuracy != null ? `${opts.avgDnfAccuracy.toFixed(1)}%` : '—',
       sub: 'retirement classification',
-      color: '#22c55e',
+      color: CANVAS_PALETTE.accentGreen,
     },
   ];
 
@@ -116,7 +117,7 @@ export function renderEvalSeasonCardCanvas(opts: EvalSeasonExportOptions): HTMLC
     const ky = 178 + row * (kpiH + 16);
 
     drawRoundedRect(ctx, kx, ky, kpiW, kpiH, 10);
-    ctx.fillStyle = '#0a0a0c';
+    ctx.fillStyle = CANVAS_PALETTE.surface;
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
     ctx.lineWidth = 1;
@@ -129,7 +130,7 @@ export function renderEvalSeasonCardCanvas(opts: EvalSeasonExportOptions): HTMLC
     ctx.fillRect(kx, ky, kpiW, 3);
     ctx.restore();
 
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.font = '700 11px ui-monospace, Consolas, monospace';
     ctx.fillText(k.label, kx + 20, ky + 30);
 
@@ -137,20 +138,20 @@ export function renderEvalSeasonCardCanvas(opts: EvalSeasonExportOptions): HTMLC
     ctx.font = '800 36px ui-monospace, Consolas, monospace';
     ctx.fillText(k.value, kx + 20, ky + 76);
 
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.font = '500 12px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.fillText(k.sub, kx + 20, ky + 100);
   });
 
   const stripY = 456;
-  ctx.fillStyle = '#8a8a93';
+  ctx.fillStyle = CANVAS_PALETTE.textMuted;
   ctx.font = '700 11px ui-monospace, Consolas, monospace';
   ctx.fillText('ROUND-BY-ROUND OUTCOME', marginX, stripY - 12);
 
   const legendItems: Array<{ label: string; color: string }> = [
-    { label: 'WINNER HIT', color: '#f5b700' },
-    { label: 'PODIUM HIT', color: '#22c55e' },
-    { label: 'MISS', color: '#7c7c8a' },
+    { label: 'WINNER HIT', color: CANVAS_PALETTE.accentAmber },
+    { label: 'PODIUM HIT', color: CANVAS_PALETTE.accentGreen },
+    { label: 'MISS', color: CANVAS_PALETTE.textSubtle },
   ];
   let lx = W - marginX;
   for (let i = legendItems.length - 1; i >= 0; i -= 1) {
@@ -158,7 +159,7 @@ export function renderEvalSeasonCardCanvas(opts: EvalSeasonExportOptions): HTMLC
     ctx.font = '600 10px ui-monospace, Consolas, monospace';
     const tw = ctx.measureText(it.label).width;
     lx -= tw;
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.fillText(it.label, lx, stripY - 12);
     lx -= 12;
     ctx.fillStyle = it.color;
@@ -180,9 +181,9 @@ export function renderEvalSeasonCardCanvas(opts: EvalSeasonExportOptions): HTMLC
           : 'rgba(255, 255, 255, 0.04)';
     const border =
       r.outcome === 'winner'
-        ? '#f5b700'
+        ? CANVAS_PALETTE.accentAmber
         : r.outcome === 'podium'
-          ? '#22c55e'
+          ? CANVAS_PALETTE.accentGreen
           : 'rgba(255, 255, 255, 0.12)';
     drawRoundedRect(ctx, cx, stripY, chipW, chipH, 5);
     ctx.fillStyle = bg;
@@ -191,12 +192,12 @@ export function renderEvalSeasonCardCanvas(opts: EvalSeasonExportOptions): HTMLC
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = r.outcome === 'winner' ? '#f5b700' : r.outcome === 'podium' ? '#22c55e' : '#b3b3bc';
+    ctx.fillStyle = r.outcome === 'winner' ? CANVAS_PALETTE.accentAmber : r.outcome === 'podium' ? CANVAS_PALETTE.accentGreen : CANVAS_PALETTE.textSecondary;
     ctx.font = '700 10px ui-monospace, Consolas, monospace';
     const cw = ctx.measureText(r.code).width;
     ctx.fillText(r.code, cx + (chipW - cw) / 2, stripY + 24);
 
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.font = '600 9px ui-monospace, Consolas, monospace';
     const rn = `R${idx + 1}`;
     const rnw = ctx.measureText(rn).width;
@@ -239,7 +240,7 @@ export function renderEvalRoundCardCanvas(opts: EvalRoundExportOptions): HTMLCan
   const cardH = 334;
   const drawPodCol = (title: string, entries: EvalPodiumEntry[], x: number, accentBar: string) => {
     drawRoundedRect(ctx, x, startY, colW, cardH, 10);
-    ctx.fillStyle = '#0a0a0c';
+    ctx.fillStyle = CANVAS_PALETTE.surface;
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
     ctx.lineWidth = 1;
@@ -252,14 +253,14 @@ export function renderEvalRoundCardCanvas(opts: EvalRoundExportOptions): HTMLCan
     ctx.fillRect(x, startY, colW, 4);
     ctx.restore();
 
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.font = '700 12px ui-monospace, Consolas, monospace';
     ctx.fillText(title, x + 22, startY + 34);
 
     entries.slice(0, 3).forEach((entry, idx) => {
       const ry = startY + 58 + idx * 86;
       drawRoundedRect(ctx, x + 18, ry, colW - 36, 72, 8);
-      ctx.fillStyle = '#050506';
+      ctx.fillStyle = CANVAS_PALETTE.surfaceDeep;
       ctx.fill();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.lineWidth = 1;
@@ -269,17 +270,17 @@ export function renderEvalRoundCardCanvas(opts: EvalRoundExportOptions): HTMLCan
       ctx.font = '800 20px ui-monospace, Consolas, monospace';
       ctx.fillText(`P${entry.pos}`, x + 34, ry + 43);
 
-      ctx.fillStyle = entry.teamColor || '#38bdf8';
+      ctx.fillStyle = entry.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fillRect(x + 76, ry + 18, 4, 36);
 
-      ctx.fillStyle = '#f5f5f5';
+      ctx.fillStyle = CANVAS_PALETTE.textPrimary;
       ctx.font = '800 28px ui-monospace, Consolas, monospace';
       ctx.fillText(entry.abbr, x + 92, ry + 46);
 
       if (entry.badge) {
         const isExact = entry.badge === 'EXACT';
         const isPod = entry.badge === 'PODIUM';
-        const bCol = isExact ? '#f5b700' : isPod ? '#22c55e' : '#b3b3bc';
+        const bCol = isExact ? CANVAS_PALETTE.accentAmber : isPod ? CANVAS_PALETTE.accentGreen : CANVAS_PALETTE.textSecondary;
         const bBg = isExact
           ? 'rgba(245, 183, 0, 0.14)'
           : isPod
@@ -300,28 +301,28 @@ export function renderEvalRoundCardCanvas(opts: EvalRoundExportOptions): HTMLCan
     });
   };
 
-  drawPodCol('PREDICTED PODIUM', opts.predictedTop3, marginX, '#38bdf8');
-  drawPodCol('ACTUAL PODIUM', opts.actualTop3, marginX + colW + colGap, '#22c55e');
+  drawPodCol('PREDICTED PODIUM', opts.predictedTop3, marginX, CANVAS_PALETTE.accentCyan);
+  drawPodCol('ACTUAL PODIUM', opts.actualTop3, marginX + colW + colGap, CANVAS_PALETTE.accentGreen);
 
   const kx = marginX + (colW + colGap) * 2;
   const kw = W - marginX - kx;
   const rightKpis: Array<{ label: string; value: string; color: string }> = [
-    { label: 'MAE (EXPECTED)', value: opts.mae != null ? opts.mae.toFixed(2) : '—', color: '#38bdf8' },
-    { label: 'SPEARMAN R', value: opts.spearman != null ? opts.spearman.toFixed(3) : '—', color: '#38bdf8' },
-    { label: 'TOP-10 OVERLAP', value: opts.top10Hits != null ? `${opts.top10Hits}/10` : '—', color: '#f5b700' },
-    { label: 'DNF ACCURACY', value: opts.dnfAccuracy != null ? `${opts.dnfAccuracy.toFixed(1)}%` : '—', color: '#22c55e' },
+    { label: 'MAE (EXPECTED)', value: opts.mae != null ? opts.mae.toFixed(2) : '—', color: CANVAS_PALETTE.accentCyan },
+    { label: 'SPEARMAN R', value: opts.spearman != null ? opts.spearman.toFixed(3) : '—', color: CANVAS_PALETTE.accentCyan },
+    { label: 'TOP-10 OVERLAP', value: opts.top10Hits != null ? `${opts.top10Hits}/10` : '—', color: CANVAS_PALETTE.accentAmber },
+    { label: 'DNF ACCURACY', value: opts.dnfAccuracy != null ? `${opts.dnfAccuracy.toFixed(1)}%` : '—', color: CANVAS_PALETTE.accentGreen },
   ];
   const kh = (cardH - 12 * 3) / 4;
   rightKpis.forEach((k, i) => {
     const ky = startY + i * (kh + 12);
     drawRoundedRect(ctx, kx, ky, kw, kh, 8);
-    ctx.fillStyle = '#0a0a0c';
+    ctx.fillStyle = CANVAS_PALETTE.surface;
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.font = '700 11px ui-monospace, Consolas, monospace';
     ctx.fillText(k.label, kx + 18, ky + 27);
 

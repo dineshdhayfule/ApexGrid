@@ -18,11 +18,12 @@ export function useInView<T extends Element = Element>(
 ): { ref: (node: T | null) => void; inView: boolean } {
   const { threshold = 0.15, rootMargin = '0px 0px -24px 0px', triggerOnce = true } = options;
   const thresholdKey = Array.isArray(threshold) ? threshold.join(',') : String(threshold);
-  const stableThreshold = useMemo(
-    () => (Array.isArray(threshold) ? threshold.slice() : threshold),
-    // eslint-disable-line -- keyed by serialized thresholdKey
-    [thresholdKey], // eslint-disable-line
-  );
+  const stableThreshold = useMemo<number | number[]>(() => {
+    if (!thresholdKey.includes(',')) {
+      return Number(thresholdKey);
+    }
+    return thresholdKey.split(',').map((part) => Number(part));
+  }, [thresholdKey]);
   const { isTabActive, isPageVisible } = useTabVisibility();
   const reduced = useReducedMotion();
   const [node, setNode] = useState<T | null>(null);

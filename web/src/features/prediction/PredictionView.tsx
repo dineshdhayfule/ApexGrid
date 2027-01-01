@@ -3,6 +3,7 @@ import { Gauge, Pin, SlidersHorizontal, X } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
+import { useExportFeedback } from '../../shared/hooks/useExportFeedback';
 import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import { prefersReducedMotionNow } from '../../shared/hooks/useReducedMotion';
 import {
@@ -44,6 +45,7 @@ import {
   STAGE_LABELS,
   ariaSortFor,
   formatCompactModel,
+  isPredictionStage,
   resolveStartingGrid,
 } from '../../shared/utils/format';
 import type {
@@ -112,14 +114,16 @@ export function PredictionView({
   const [showAllConstructors, setShowAllConstructors] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState<string | null>(null);
   const [hoveredDriver, setHoveredDriver] = useState<string | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
   const pendingScrollDriverRef = useRef<string | null>(null);
   const appliedInitialPinsRef = useRef(false);
-  const [csvFeedback, setCsvFeedback] = useState<'idle' | 'copied' | 'downloaded' | 'error'>('idle');
+  const {
+    csvFeedback,
+    flashCsvFeedback,
+    pngFeedback,
+    flashPngFeedback,
+  } = useExportFeedback(2200);
   const [exportPreset, setExportPreset] = useState<PredictionExportPreset>('podium');
   const [includeActuals, setIncludeActuals] = useState(true);
-  const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
-  const pngTimerRef = useRef<number | null>(null);
   const { pinnedDrivers, isDriverPinned, isPinnedRow, togglePinDriver, evictionNotice } = usePinnedFavorites();
 
   const {
@@ -175,13 +179,6 @@ export function PredictionView({
   useEffect(() => {
     onViewModeChange?.(viewMode);
   }, [viewMode, onViewModeChange]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const abbr = pendingScrollDriverRef.current;
@@ -525,20 +522,11 @@ export function PredictionView({
     );
   };
 
-  const setTimedFeedback = (state: 'copied' | 'downloaded' | 'error') => {
-    setCsvFeedback(state);
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => {
-      setCsvFeedback('idle');
-      copyTimerRef.current = null;
-    }, 2200);
-  };
-
   const handleCopyCsv = async () => {
     const csv = buildCsvString();
     if (!csv) return;
     const ok = await copyTextToClipboard(csv);
-    setTimedFeedback(ok ? 'copied' : 'error');
+    flashCsvFeedback(ok ? 'copied' : 'error');
   };
 
   const handleDownloadCsv = () => {
@@ -547,7 +535,7 @@ export function PredictionView({
     const slug = result.track_key.replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
     const suffix = hasWhatIfOverrides ? '_whatif' : '';
     downloadCsvFile(`apexgrid-${result.year}-${slug}-${result.stage}${suffix}.csv`, csv);
-    setTimedFeedback('downloaded');
+    flashCsvFeedback('downloaded');
   };
 
   const hasActualResults = useMemo(
@@ -589,7 +577,7 @@ export function PredictionView({
       year: result.year,
       displayName: hasWhatIfOverrides ? `${result.display_name} (What-If)` : result.display_name,
       trackKey: hasWhatIfOverrides ? `${result.track_key}_whatif` : result.track_key,
-      stageLabel: STAGE_LABELS[result.stage as PredictionStage] || result.stage,
+      stageLabel: isPredictionStage(result.stage) ? (STAGE_LABELS[result.stage] || result.stage) : result.stage,
       modelLabel: result.model_name ? formatCompactModel(result.model_name) : undefined,
       weights: result.weights,
       nSimulations: result.n_simulations,
@@ -608,12 +596,7 @@ export function PredictionView({
     const opts = buildExportOptions();
     if (!opts) return false;
     const ok = await copyPredictionCardPng(opts);
-    setPngFeedback(ok ? 'copied' : 'error');
-    if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
-    pngTimerRef.current = window.setTimeout(() => {
-      setPngFeedback('idle');
-      pngTimerRef.current = null;
-    }, 2200);
+    flashPngFeedback(ok ? 'copied' : 'error');
     return ok;
   };
   const tableColCount = hasActualResults ? 12 : 11;

@@ -88,7 +88,7 @@ export function CustomSelect({
   useEffect(() => {
     if (!open) return;
     const handleOutside = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      if (rootRef.current && (!(e.target instanceof Node) || !rootRef.current.contains(e.target))) {
         requestClose();
       }
     };

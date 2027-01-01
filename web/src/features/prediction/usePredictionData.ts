@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../../shared/api/api';
-import { STAGE_LABELS, resolveStartingGrid } from '../../shared/utils/format';
+import { api } from '../../shared/api/mappers';
+import { STAGE_LABELS, isPredictionStage, resolveStartingGrid } from '../../shared/utils/format';
 import { DEFAULT_STANDARD_STAGES } from './predictionHelpers';
 import type {
   PredictionResultPayload,
@@ -63,9 +63,9 @@ export function usePredictionData({
           ? selectedRound.stages.map((s) => s.key).filter((k) => cached.includes(k))
           : cached
         : [];
-    return keys.map((k) => ({
-      key: k as PredictionStage,
-      label: STAGE_LABELS[k as PredictionStage] || k,
+    return keys.filter(isPredictionStage).map((k) => ({
+      key: k,
+      label: STAGE_LABELS[k] || k,
     }));
   }, [selectedRound]);
 

@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { BarChart3, Bell, Cpu, Download, LayoutDashboard, Trophy } from 'lucide-react';
-import { api, clearArchiveCache } from '../shared/api/api';
+import { api } from '../shared/api/mappers';
+import { clearArchiveCache } from '../shared/api/client';
 import { DashboardView } from '../features/dashboard/DashboardView';
 import { ErrorBoundary } from '../shared/components/ErrorBoundary';
 import { useOneSignalAlerts } from '../shared/hooks/useOneSignalAlerts';
@@ -151,7 +152,9 @@ export default function App() {
       })
       .catch((err) => {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
+        const msg = err instanceof Error ? err.message : 'Unable to load season manifest.';
         console.warn('[ApexGrid] Failed to load manifest, falling back to default season:', err);
+        setRoundsError(msg);
       })
       .finally(() => {
         if (!controller.signal.aborted) setManifestReady(true);

@@ -1,5 +1,35 @@
 import { isClassifiedStatus } from './format';
 
+/**
+ * Pure AMOLED dark-mode palette shared across PNG export card renderers.
+ * Synced with `web/src/shared/styles/tokens.css` (black, cyan, crimson-red; no purple).
+ */
+export const CANVAS_PALETTE = {
+  bg: '#000000',
+  surface: '#0a0a0c',
+  surfaceElevated: '#111114',
+  surfaceDeep: '#050506',
+  surfaceGold: '#12110c',
+  textPrimary: '#f5f5f5',
+  textSecondary: '#b3b3bc',
+  textMuted: '#8a8a93',
+  textSubtle: '#7c7c8a',
+  textLight: '#d4d4d8',
+  accentRed: '#e10600',
+  accentRedBright: '#ff4d48',
+  accentCyan: '#38bdf8',
+  accentCyanTint: 'rgba(56, 189, 248, 0.10)',
+  accentCyanBorder: 'rgba(56, 189, 248, 0.50)',
+  accentGreen: '#22c55e',
+  accentGreenTint: 'rgba(34, 197, 94, 0.16)',
+  accentAmber: '#f5b700',
+  accentAmberTint: 'rgba(245, 183, 0, 0.16)',
+  borderSubtle: 'rgba(255, 255, 255, 0.08)',
+  borderMuted: 'rgba(255, 255, 255, 0.10)',
+  borderStrong: 'rgba(255, 255, 255, 0.12)',
+  gridLine: 'rgba(255, 255, 255, 0.032)',
+} as const;
+
 export const DRIVER_FULL_NAMES: Record<string, string> = {
   ALB: 'Alexander Albon',
   ALO: 'Fernando Alonso',

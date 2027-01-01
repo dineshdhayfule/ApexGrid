@@ -6,6 +6,7 @@ import {
   drawRoundedRect,
   drawStandardCardFooter,
   drawStandardCardHeader,
+  CANVAS_PALETTE,
 } from './canvasPrimitives';
 
 export type StandingsExportPreset = 'wdc' | 'wcc' | 'h2h';
@@ -78,7 +79,7 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     const rowH = Math.min(68, Math.floor((H - startY - 84) / Math.max(1, h2h.length)));
     const innerW = W - marginX * 2;
 
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.font = '700 11px ui-monospace, Consolas, monospace';
     ctx.fillText('TEAM / BATTLE', marginX + 18, startY - 10);
     ctx.fillText('POINTS SPLIT', marginX + 410, startY - 10);
@@ -91,21 +92,21 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
       const ry = startY + idx * rowH;
       const cardH = rowH - 8;
       drawRoundedRect(ctx, marginX, ry, innerW, cardH, 8);
-      ctx.fillStyle = '#0a0a0c';
+      ctx.fillStyle = CANVAS_PALETTE.surface;
       ctx.fill();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      ctx.fillStyle = item.teamColor || '#38bdf8';
+      ctx.fillStyle = item.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fillRect(marginX, ry + 8, 4, cardH - 16);
 
       const midY = ry + Math.round(cardH / 2);
-      ctx.fillStyle = '#f5f5f5';
+      ctx.fillStyle = CANVAS_PALETTE.textPrimary;
       ctx.font = '700 15px system-ui, -apple-system, Segoe UI, sans-serif';
       ctx.fillText(item.team.slice(0, 22), marginX + 18, midY - 4);
 
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '700 13px ui-monospace, Consolas, monospace';
       ctx.fillText(`${item.driverA}  vs  ${item.driverB}`, marginX + 18, midY + 15);
 
@@ -119,22 +120,22 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
       ctx.fill();
       if (fracA > 0) {
         drawRoundedRect(ctx, barX, barY, Math.max(6, barW * fracA), 8, 4);
-        ctx.fillStyle = item.teamColor || '#38bdf8';
+        ctx.fillStyle = item.teamColor || CANVAS_PALETTE.accentCyan;
         ctx.fill();
       }
       ctx.font = '700 12px ui-monospace, Consolas, monospace';
-      ctx.fillStyle = '#f5f5f5';
+      ctx.fillStyle = CANVAS_PALETTE.textPrimary;
       ctx.fillText(`${item.driverA} ${item.ptsA}`, barX, barY - 7);
       const bStr = `${item.ptsB} ${item.driverB}`;
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.fillText(bStr, barX + barW - ctx.measureText(bStr).width, barY - 7);
 
       ctx.font = '800 17px ui-monospace, Consolas, monospace';
-      ctx.fillStyle = item.qualiA >= item.qualiB ? '#38bdf8' : '#f5f5f5';
+      ctx.fillStyle = item.qualiA >= item.qualiB ? CANVAS_PALETTE.accentCyan : CANVAS_PALETTE.textPrimary;
       const qStr = `${item.qualiA}–${item.qualiB}`;
       ctx.fillText(qStr, marginX + innerW - 190 - ctx.measureText(qStr).width, midY + 6);
 
-      ctx.fillStyle = item.raceA >= item.raceB ? '#22c55e' : '#f5f5f5';
+      ctx.fillStyle = item.raceA >= item.raceB ? CANVAS_PALETTE.accentGreen : CANVAS_PALETTE.textPrimary;
       const rStr = `${item.raceA}–${item.raceB}`;
       ctx.fillText(rStr, marginX + innerW - 18 - ctx.measureText(rStr).width, midY + 6);
     });
@@ -159,13 +160,13 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
   const pCardY = 172;
   const pCardH = 368;
   drawRoundedRect(ctx, marginX, pCardY, leftW, pCardH, 10);
-  ctx.fillStyle = '#0a0a0c';
+  ctx.fillStyle = CANVAS_PALETTE.surface;
   ctx.fill();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.fillStyle = '#8a8a93';
+  ctx.fillStyle = CANVAS_PALETTE.textMuted;
   ctx.font = '700 11px ui-monospace, Consolas, monospace';
   ctx.fillText('CHAMPIONSHIP TOP 3', marginX + 20, pCardY + 30);
 
@@ -174,7 +175,7 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     const isP1 = idx === 0;
     const ry = pCardY + 50 + idx * 102;
     drawRoundedRect(ctx, marginX + 16, ry, leftW - 32, 88, 8);
-    ctx.fillStyle = isP1 ? '#12110c' : '#050506';
+    ctx.fillStyle = isP1 ? CANVAS_PALETTE.surfaceGold : CANVAS_PALETTE.surfaceDeep;
     ctx.fill();
     ctx.strokeStyle = isP1 ? 'rgba(245, 183, 0, 0.65)' : 'rgba(255, 255, 255, 0.08)';
     ctx.lineWidth = isP1 ? 1.5 : 1;
@@ -184,30 +185,30 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     ctx.font = '800 18px ui-monospace, Consolas, monospace';
     ctx.fillText(`P${r.rank}`, marginX + 30, ry + 34);
 
-    ctx.fillStyle = r.teamColor || '#38bdf8';
+    ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
     ctx.fillRect(marginX + 68, ry + 16, 4, 34);
 
-    ctx.fillStyle = '#f5f5f5';
+    ctx.fillStyle = CANVAS_PALETTE.textPrimary;
     ctx.font = '800 22px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.fillText(r.label.slice(0, 14), marginX + 82, ry + 36);
 
     if (r.subLabel) {
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '500 12px system-ui, -apple-system, Segoe UI, sans-serif';
       ctx.fillText(r.subLabel.slice(0, 20), marginX + 82, ry + 54);
     }
 
     const ptsStr = `${r.points}`;
-    ctx.fillStyle = isP1 ? '#f5b700' : '#38bdf8';
+    ctx.fillStyle = isP1 ? CANVAS_PALETTE.accentAmber : CANVAS_PALETTE.accentCyan;
     ctx.font = '800 24px ui-monospace, Consolas, monospace';
     ctx.fillText(ptsStr, marginX + leftW - 30 - ctx.measureText(ptsStr).width, ry + 38);
 
-    ctx.fillStyle = '#8a8a93';
+    ctx.fillStyle = CANVAS_PALETTE.textMuted;
     ctx.font = '600 10px ui-monospace, Consolas, monospace';
     const gapLabel = idx === 0 ? 'LEADER' : `−${(leaderPts - r.points).toFixed(0)} PTS`;
     ctx.fillText(gapLabel, marginX + leftW - 30 - ctx.measureText(gapLabel).width, ry + 54);
 
-    ctx.fillStyle = '#b3b3bc';
+    ctx.fillStyle = CANVAS_PALETTE.textSecondary;
     ctx.font = '600 11px ui-monospace, Consolas, monospace';
     ctx.fillText(`${r.wins} W  ·  ${r.podiums} POD`, marginX + 30, ry + 75);
   });
@@ -218,7 +219,7 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
   const rowH = (pCardH - headH) / Math.max(1, rows.length);
 
   drawRoundedRect(ctx, tx, pCardY, tw, pCardH, 10);
-  ctx.fillStyle = '#0a0a0c';
+  ctx.fillStyle = CANVAS_PALETTE.surface;
   ctx.fill();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.lineWidth = 1;
@@ -228,9 +229,9 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
   drawRoundedRect(ctx, tx, pCardY, tw, pCardH, 10);
   ctx.clip();
 
-  ctx.fillStyle = '#111114';
+  ctx.fillStyle = CANVAS_PALETTE.surfaceElevated;
   ctx.fillRect(tx, pCardY, tw, headH);
-  ctx.fillStyle = '#8a8a93';
+  ctx.fillStyle = CANVAS_PALETTE.textMuted;
   ctx.font = '700 10px ui-monospace, Consolas, monospace';
   const drawRight = (txt: string, rx: number, y: number) => {
     ctx.fillText(txt, rx - ctx.measureText(txt).width, y);
@@ -249,14 +250,14 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
       ctx.fillRect(tx, ry, tw, rowH);
     }
 
-    ctx.fillStyle = r.rank <= 3 ? getPodiumColor(r.rank) : '#b3b3bc';
+    ctx.fillStyle = r.rank <= 3 ? getPodiumColor(r.rank) : CANVAS_PALETTE.textSecondary;
     ctx.font = '700 13px ui-monospace, Consolas, monospace';
     ctx.fillText(`P${r.rank}`, tx + 14, midY);
 
-    ctx.fillStyle = r.teamColor || '#38bdf8';
+    ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
     ctx.fillRect(tx + 56, ry + rowH / 2 - 7, 3, 14);
 
-    ctx.fillStyle = '#f5f5f5';
+    ctx.fillStyle = CANVAS_PALETTE.textPrimary;
     ctx.font = '700 13px ui-monospace, Consolas, monospace';
     ctx.fillText(r.label.slice(0, 18), tx + 66, midY);
 
@@ -267,19 +268,19 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
       ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
       ctx.fill();
       drawRoundedRect(ctx, barX, ry + rowH / 2 - 3, Math.max(4, (r.points / maxPts) * barW), 5, 2.5);
-      ctx.fillStyle = r.teamColor || '#38bdf8';
+      ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fill();
     }
 
-    ctx.fillStyle = '#f5f5f5';
+    ctx.fillStyle = CANVAS_PALETTE.textPrimary;
     ctx.font = '700 13px ui-monospace, Consolas, monospace';
     drawRight(`${r.points}`, tx + tw - 170, midY);
 
-    ctx.fillStyle = idx === 0 ? '#f5b700' : '#b3b3bc';
+    ctx.fillStyle = idx === 0 ? CANVAS_PALETTE.accentAmber : CANVAS_PALETTE.textSecondary;
     ctx.font = '600 12px ui-monospace, Consolas, monospace';
     drawRight(idx === 0 ? '—' : `−${(leaderPts - r.points).toFixed(0)}`, tx + tw - 104, midY);
 
-    ctx.fillStyle = '#22c55e';
+    ctx.fillStyle = CANVAS_PALETTE.accentGreen;
     ctx.font = '600 12px ui-monospace, Consolas, monospace';
     drawRight(`${r.wins}/${r.podiums}`, tx + tw - 16, midY);
   });

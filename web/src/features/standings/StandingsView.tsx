@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, TrendingUp, Trophy } from 'lucide-react';
-import { api } from '../../shared/api/api';
+import { api } from '../../shared/api/mappers';
 import { getTeamColor } from '../../shared/utils/teams';
 import {
   copyStandingsCardPng,
@@ -25,6 +25,7 @@ import {
 } from './standingsAnalytics';
 import { ariaSortFor, getPodiumColorVar } from '../../shared/utils/format';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
+import { useExportFeedback } from '../../shared/hooks/useExportFeedback';
 import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import { prefersReducedMotionNow } from '../../shared/hooks/useReducedMotion';
 import { ErrorBanner } from '../../shared/components/ErrorBanner';
@@ -80,15 +81,17 @@ export function StandingsView({
       setIsolatedKeys(new Set());
     }
   };
-  const [copiedCsv, setCopiedCsv] = useState(false);
-  const [downloadedCsv, setDownloadedCsv] = useState(false);
+  const {
+    csvFeedback,
+    flashCsvFeedback,
+    pngFeedback,
+    flashPngFeedback,
+  } = useExportFeedback(1800);
+  const copiedCsv = csvFeedback === 'copied';
+  const downloadedCsv = csvFeedback === 'downloaded';
   const [exportPreset, setExportPreset] = useState<StandingsExportPreset>(
     boardTab === 'wcc' ? 'wcc' : 'wdc',
   );
-  const [pngFeedback, setPngFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
-  const pngTimerRef = useRef<number | null>(null);
-  const downloadTimerRef = useRef<number | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
   const boardTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const titleChartPanelRef = useRef<HTMLDivElement>(null);
   const [chartScope, setChartScope] = useState<ChartScope>('top6');
@@ -97,14 +100,6 @@ export function StandingsView({
   const [wccSort, setWccSort] = useState<{ key: WccSortKey; dir: 'asc' | 'desc' }>({ key: 'points', dir: 'desc' });
   const [sprintDrvSort, setSprintDrvSort] = useState<{ key: SprintSortKey; dir: 'asc' | 'desc' }>({ key: 'points', dir: 'desc' });
   const [sprintTmSort, setSprintTmSort] = useState<{ key: SprintSortKey; dir: 'asc' | 'desc' }>({ key: 'points', dir: 'desc' });
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      if (downloadTimerRef.current !== null) window.clearTimeout(downloadTimerRef.current);
-      if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
-    };
-  }, []);
 
   const handleBoardTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     const tabs: Array<'wdc' | 'wcc' | 'sprint'> = ['wdc', 'wcc', 'sprint'];
@@ -306,12 +301,7 @@ export function StandingsView({
     if (!csv) return;
     const suffix = boardTab === 'sprint' ? `sprint-${sprintTarget}` : boardTab;
     downloadCsvFile(`apexgrid-${year}-standings-${suffix}.csv`, csv);
-    setDownloadedCsv(true);
-    if (downloadTimerRef.current !== null) window.clearTimeout(downloadTimerRef.current);
-    downloadTimerRef.current = window.setTimeout(() => {
-      setDownloadedCsv(false);
-      downloadTimerRef.current = null;
-    }, 1800);
+    flashCsvFeedback('downloaded');
   };
 
   const handleDownloadCsv = () => downloadCsvTarget('wdc');
@@ -322,12 +312,7 @@ export function StandingsView({
     if (!csv) return;
     const ok = await copyTextToClipboard(csv);
     if (ok) {
-      setCopiedCsv(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedCsv(false);
-        copyTimerRef.current = null;
-      }, 1800);
+      flashCsvFeedback('copied');
     }
   };
 
@@ -400,12 +385,7 @@ export function StandingsView({
     const opts = buildStandingsExportOpts();
     if (!opts) return false;
     const ok = await copyStandingsCardPng(opts);
-    setPngFeedback(ok ? 'copied' : 'error');
-    if (pngTimerRef.current !== null) window.clearTimeout(pngTimerRef.current);
-    pngTimerRef.current = window.setTimeout(() => {
-      setPngFeedback('idle');
-      pngTimerRef.current = null;
-    }, 2200);
+    flashPngFeedback(ok ? 'copied' : 'error');
     return ok;
   };
 

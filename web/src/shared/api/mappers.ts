@@ -131,7 +131,16 @@ export const api = {
     options?: { bypassCache?: boolean },
   ): Promise<RoundsResponse> => {
     const bypassCache = Boolean(options?.bypassCache);
-    const manifest = await loadManifest(signal, bypassCache).catch(() => null);
+    const manifest = await loadManifest(signal, bypassCache).catch((err) => {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw err;
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/\b404\b|not found/i.test(msg)) {
+        console.warn('[ApexGrid] Manifest unavailable while loading rounds:', err);
+      }
+      return null;
+    });
     const hasSeasonIndex = Boolean(manifest?.files?.[String(year)]?.index);
     const [circuitsFile, seasonMeta] = await Promise.all([
       loadCircuits(year, signal, bypassCache),

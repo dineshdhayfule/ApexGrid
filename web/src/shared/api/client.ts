@@ -213,6 +213,16 @@ async function fetchJsonWithFallback<T>(
   throw new Error(`Season data '${relPath}' unavailable locally or on data branch${detail}.`);
 }
 
+export class ManifestLoadError extends Error {
+  constructor(message: string, cause?: unknown) {
+    super(message);
+    this.name = 'ManifestLoadError';
+    if (cause !== undefined) {
+      (this as Error & { cause?: unknown }).cause = cause;
+    }
+  }
+}
+
 export function loadManifest(signal?: AbortSignal, bypassCache = false): Promise<ModelManifest> {
   if (bypassCache) {
     manifestCachePromise = null;
@@ -225,18 +235,16 @@ export function loadManifest(signal?: AbortSignal, bypassCache = false): Promise
       if (err instanceof DOMException && err.name === 'AbortError') {
         throw err;
       }
-      const year = new Date().getUTCFullYear();
-      return {
-        schema_version: 2,
-        generated_at: '',
-        default_season: year,
-        model_mode: 'auto',
-        seasons: [year],
-        files: {},
-      };
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new ManifestLoadError(`Unable to load season manifest: ${msg}`, err);
     });
   }
   return withCallerAbort(manifestCachePromise, signal);
+}
+
+function isNotFoundError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\b404\b|not found/i.test(msg);
 }
 
 async function resolveHistoricalVersionTag(
@@ -250,9 +258,40 @@ async function resolveHistoricalVersionTag(
     if (manifest.default_season === year) return null;
     const digest = manifest.files?.[String(year)]?.hashes?.[kind];
     return typeof digest === 'string' && digest.length >= 8 ? digest.slice(0, 8) : null;
-  } catch {
+  } catch (err) {
+    if (!isNotFoundError(err)) {
+      console.warn('[ApexGrid] Unexpected error resolving historical version tag:', err);
+    }
     return null;
   }
+}
+
+function loadCachedSeasonResource<T>(
+  cache: {
+    get(key: number): Promise<T> | undefined;
+    set(key: number, value: Promise<T>): void;
+    delete(key: number): void;
+  },
+  year: number,
+  kind: 'predictions' | 'circuits' | 'index',
+  filename: string,
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<T> {
+  const existing = !bypassCache ? cache.get(year) : undefined;
+  if (existing) return withCallerAbort(existing, signal);
+  const promise = (async () => {
+    const versionTag = !bypassCache ? await resolveHistoricalVersionTag(year, kind) : null;
+    return fetchJsonWithFallback<T>(filename, undefined, {
+      bypassCache,
+      versionTag,
+    });
+  })().catch((err) => {
+    cache.delete(year);
+    throw err;
+  });
+  cache.set(year, promise);
+  return withCallerAbort(promise, signal);
 }
 
 export function loadCircuits(
@@ -260,22 +299,7 @@ export function loadCircuits(
   signal?: AbortSignal,
   bypassCache = false,
 ): Promise<StaticCircuitsFile> {
-  const existing = !bypassCache ? circuitsCache.get(year) : undefined;
-  if (existing) return withCallerAbort(existing, signal);
-  const promise = (async () => {
-    const versionTag = !bypassCache
-      ? await resolveHistoricalVersionTag(year, 'circuits')
-      : null;
-    return fetchJsonWithFallback<StaticCircuitsFile>(`circuits_${year}.json`, undefined, {
-      bypassCache,
-      versionTag,
-    });
-  })().catch((err) => {
-    circuitsCache.delete(year);
-    throw err;
-  });
-  circuitsCache.set(year, promise);
-  return withCallerAbort(promise, signal);
+  return loadCachedSeasonResource(circuitsCache, year, 'circuits', `circuits_${year}.json`, signal, bypassCache);
 }
 
 export function loadSeasonIndex(
@@ -283,22 +307,7 @@ export function loadSeasonIndex(
   signal?: AbortSignal,
   bypassCache = false,
 ): Promise<StaticSeasonIndexFile> {
-  const existing = !bypassCache ? seasonIndexCache.get(year) : undefined;
-  if (existing) return withCallerAbort(existing, signal);
-  const promise = (async () => {
-    const versionTag = !bypassCache
-      ? await resolveHistoricalVersionTag(year, 'index')
-      : null;
-    return fetchJsonWithFallback<StaticSeasonIndexFile>(`season_${year}_index.json`, undefined, {
-      bypassCache,
-      versionTag,
-    });
-  })().catch((err) => {
-    seasonIndexCache.delete(year);
-    throw err;
-  });
-  seasonIndexCache.set(year, promise);
-  return withCallerAbort(promise, signal);
+  return loadCachedSeasonResource(seasonIndexCache, year, 'index', `season_${year}_index.json`, signal, bypassCache);
 }
 
 export function loadSeasonPredictions(
@@ -306,22 +315,7 @@ export function loadSeasonPredictions(
   signal?: AbortSignal,
   bypassCache = false,
 ): Promise<StaticSeasonFile> {
-  const existing = !bypassCache ? seasonCache.get(year) : undefined;
-  if (existing) return withCallerAbort(existing, signal);
-  const promise = (async () => {
-    const versionTag = !bypassCache
-      ? await resolveHistoricalVersionTag(year, 'predictions')
-      : null;
-    return fetchJsonWithFallback<StaticSeasonFile>(`predictions_${year}.json`, undefined, {
-      bypassCache,
-      versionTag,
-    });
-  })().catch((err) => {
-    seasonCache.delete(year);
-    throw err;
-  });
-  seasonCache.set(year, promise);
-  return withCallerAbort(promise, signal);
+  return loadCachedSeasonResource(seasonCache, year, 'predictions', `predictions_${year}.json`, signal, bypassCache);
 }
 
 export function clearArchiveCache(year?: number): void {

@@ -8,7 +8,7 @@ import {
   Play,
   ShieldAlert,
 } from 'lucide-react';
-import { api } from '../../shared/api/api';
+import { api } from '../../shared/api/mappers';
 import { DEFAULT_PIT_LOSS_SEC, getCircuitMeta } from './circuitMeta';
 import { CircuitBlueprint } from './CircuitBlueprint';
 import { CustomSelect } from '../../shared/components/CustomSelect';

@@ -12,6 +12,7 @@ import {
   isDriverClassified,
   safeExpFinish,
   safeFixed,
+  CANVAS_PALETTE,
 } from './canvasPrimitives';
 
 export interface PodiumCardDriver {
@@ -92,14 +93,14 @@ function drawSteppedPodium(
       ctx.shadowOffsetY = 0;
 
       const grad = ctx.createLinearGradient(cx, cy, cx, cy + ch);
-      grad.addColorStop(0, '#12110c');
-      grad.addColorStop(0.28, '#0a0a0c');
-      grad.addColorStop(1, '#050506');
+      grad.addColorStop(0, CANVAS_PALETTE.surfaceGold);
+      grad.addColorStop(0.28, CANVAS_PALETTE.surface);
+      grad.addColorStop(1, CANVAS_PALETTE.surfaceDeep);
       ctx.fillStyle = grad;
     } else {
       const grad = ctx.createLinearGradient(cx, cy, cx, cy + ch);
-      grad.addColorStop(0, '#111114');
-      grad.addColorStop(1, '#050506');
+      grad.addColorStop(0, CANVAS_PALETTE.surfaceElevated);
+      grad.addColorStop(1, CANVAS_PALETTE.surfaceDeep);
       ctx.fillStyle = grad;
     }
     ctx.fill();
@@ -133,22 +134,22 @@ function drawSteppedPodium(
       ctx.font = '700 16px ui-monospace, Consolas, monospace';
       ctx.fillText(`P${d.pos}`, cx + padX, isP1 ? cy + 28 : cy + 24);
 
-      ctx.fillStyle = d.teamColor || '#38bdf8';
+      ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fillRect(cx + padX, codeY, 4, 34);
-      ctx.fillStyle = '#f5f5f5';
+      ctx.fillStyle = CANVAS_PALETTE.textPrimary;
       ctx.font = '800 38px system-ui, -apple-system, Segoe UI, sans-serif';
       ctx.fillText(d.abbr, cx + padX + 13, codeY + 30);
 
       const fullName = getDriverFullName(d.abbr, d.fullName);
       if (fullName) {
-        ctx.fillStyle = '#f5f5f5';
+        ctx.fillStyle = CANVAS_PALETTE.textPrimary;
         ctx.font = '500 15px system-ui, -apple-system, Segoe UI, sans-serif';
         ctx.fillText(fullName.slice(0, 26), cx + padX, nameY);
       }
 
-      ctx.fillStyle = d.teamColor || '#38bdf8';
+      ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fillRect(cx + padX, teamY - 10, 3, 12);
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '500 13px system-ui, -apple-system, Segoe UI, sans-serif';
       ctx.fillText((d.team ?? '').slice(0, 26), cx + padX + 9, teamY);
 
@@ -159,20 +160,20 @@ function drawSteppedPodium(
       ctx.lineTo(cx + cardW - padX, divY);
       ctx.stroke();
 
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '600 11px ui-monospace, Consolas, monospace';
       ctx.fillText('WIN %', cx + padX, winY);
       const winStr = `${safeFixed(d.winPct, 1)}%`;
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = CANVAS_PALETTE.accentCyan;
       ctx.font = '700 17px ui-monospace, Consolas, monospace';
       ctx.fillText(winStr, cx + cardW - padX - ctx.measureText(winStr).width, winY);
-      drawStatBar(ctx, cx + padX, winY + 7, innerW, Number.isFinite(d.winPct) ? d.winPct : 0, '#38bdf8');
+      drawStatBar(ctx, cx + padX, winY + 7, innerW, Number.isFinite(d.winPct) ? d.winPct : 0, CANVAS_PALETTE.accentCyan);
 
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '600 11px ui-monospace, Consolas, monospace';
       ctx.fillText('PODIUM %  /  EXP', cx + padX, expY);
       const expStr = `${safeFixed(d.podPct, 1)}% · ${safeExpFinish(d.expFinish)}`;
-      ctx.fillStyle = '#22c55e';
+      ctx.fillStyle = CANVAS_PALETTE.accentGreen;
       ctx.font = '700 15px ui-monospace, Consolas, monospace';
       ctx.fillText(expStr, cx + cardW - padX - ctx.measureText(expStr).width, expY);
     } else {
@@ -188,23 +189,23 @@ function drawSteppedPodium(
       ctx.font = '700 18px ui-monospace, Consolas, monospace';
       ctx.fillText(`P${d.pos}`, cx + padX, isP1 ? cy + 32 : cy + 28);
 
-      ctx.fillStyle = d.teamColor || '#38bdf8';
+      ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fillRect(cx + padX, codeY, 5, 42);
 
-      ctx.fillStyle = '#f5f5f5';
+      ctx.fillStyle = CANVAS_PALETTE.textPrimary;
       ctx.font = '800 46px system-ui, -apple-system, Segoe UI, sans-serif';
       ctx.fillText(d.abbr, cx + padX + 15, codeY + 37);
 
       const fullName = getDriverFullName(d.abbr, d.fullName);
       if (fullName) {
-        ctx.fillStyle = '#f5f5f5';
+        ctx.fillStyle = CANVAS_PALETTE.textPrimary;
         ctx.font = '500 17px system-ui, -apple-system, Segoe UI, sans-serif';
         ctx.fillText(fullName.slice(0, 26), cx + padX, nameY);
       }
 
-      ctx.fillStyle = d.teamColor || '#38bdf8';
+      ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fillRect(cx + padX, teamY - 11, 3, 13);
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '500 14px system-ui, -apple-system, Segoe UI, sans-serif';
       ctx.fillText((d.team ?? '').slice(0, 26), cx + padX + 10, teamY);
 
@@ -215,29 +216,29 @@ function drawSteppedPodium(
       ctx.lineTo(cx + cardW - padX, divY);
       ctx.stroke();
 
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '600 12px ui-monospace, Consolas, monospace';
       ctx.fillText('WIN %', cx + padX, winY);
       const winStr = `${safeFixed(d.winPct, 1)}%`;
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = CANVAS_PALETTE.accentCyan;
       ctx.font = '700 20px ui-monospace, Consolas, monospace';
       ctx.fillText(winStr, cx + cardW - padX - ctx.measureText(winStr).width, winY);
-      drawStatBar(ctx, cx + padX, winY + 8, innerW, Number.isFinite(d.winPct) ? d.winPct : 0, '#38bdf8');
+      drawStatBar(ctx, cx + padX, winY + 8, innerW, Number.isFinite(d.winPct) ? d.winPct : 0, CANVAS_PALETTE.accentCyan);
 
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '600 12px ui-monospace, Consolas, monospace';
       ctx.fillText('PODIUM %', cx + padX, podY);
       const podStr = `${safeFixed(d.podPct, 1)}%`;
-      ctx.fillStyle = '#22c55e';
+      ctx.fillStyle = CANVAS_PALETTE.accentGreen;
       ctx.font = '700 20px ui-monospace, Consolas, monospace';
       ctx.fillText(podStr, cx + cardW - padX - ctx.measureText(podStr).width, podY);
-      drawStatBar(ctx, cx + padX, podY + 8, innerW, Number.isFinite(d.podPct) ? d.podPct : 0, '#22c55e');
+      drawStatBar(ctx, cx + padX, podY + 8, innerW, Number.isFinite(d.podPct) ? d.podPct : 0, CANVAS_PALETTE.accentGreen);
 
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.font = '600 12px ui-monospace, Consolas, monospace';
       ctx.fillText('EXP FINISH', cx + padX, expY);
       const expStr = safeExpFinish(d.expFinish);
-      ctx.fillStyle = '#f5f5f5';
+      ctx.fillStyle = CANVAS_PALETTE.textPrimary;
       ctx.font = '700 20px ui-monospace, Consolas, monospace';
       ctx.fillText(expStr, cx + cardW - padX - ctx.measureText(expStr).width, expY);
     }
@@ -271,7 +272,7 @@ function drawClassificationTable(
 
   const headH = 34;
   drawRoundedRect(ctx, marginX, topY, tableW, headH + rows.length * rowH, 10);
-  ctx.fillStyle = '#0a0a0c';
+  ctx.fillStyle = CANVAS_PALETTE.surface;
   ctx.fill();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.lineWidth = 1;
@@ -281,7 +282,7 @@ function drawClassificationTable(
   drawRoundedRect(ctx, marginX, topY, tableW, headH + rows.length * rowH, 10);
   ctx.clip();
 
-  ctx.fillStyle = '#111114';
+  ctx.fillStyle = CANVAS_PALETTE.surfaceElevated;
   ctx.fillRect(marginX, topY, tableW, headH);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.beginPath();
@@ -293,7 +294,7 @@ function drawClassificationTable(
     ctx.fillText(txt, rightX - ctx.measureText(txt).width, y);
   };
 
-  ctx.fillStyle = '#8a8a93';
+  ctx.fillStyle = CANVAS_PALETTE.textMuted;
   ctx.font = '700 11px ui-monospace, Consolas, monospace';
   const hy = topY + 21;
   ctx.fillText('PRED', xPred + 14, hy);
@@ -323,17 +324,17 @@ function drawClassificationTable(
       ctx.stroke();
     }
 
-    ctx.fillStyle = r.pos <= 3 ? getPodiumColor(r.pos) : '#f5f5f5';
+    ctx.fillStyle = r.pos <= 3 ? getPodiumColor(r.pos) : CANVAS_PALETTE.textPrimary;
     ctx.font = '700 14px ui-monospace, Consolas, monospace';
     ctx.fillText(`P${r.pos}`, xPred + 14, textY);
 
-    ctx.fillStyle = r.teamColor || '#38bdf8';
+    ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
     ctx.fillRect(xDriver + 8, ry + Math.round((rowH - 18) / 2), 4, 18);
-    ctx.fillStyle = '#f5f5f5';
+    ctx.fillStyle = CANVAS_PALETTE.textPrimary;
     ctx.font = '700 14px ui-monospace, Consolas, monospace';
     ctx.fillText(r.abbr, xDriver + 20, textY);
 
-    ctx.fillStyle = '#b3b3bc';
+    ctx.fillStyle = CANVAS_PALETTE.textSecondary;
     ctx.font = '500 13px system-ui, -apple-system, Segoe UI, sans-serif';
     const maxTeamChars = includeActuals ? 19 : 30;
     ctx.fillText((r.team ?? '').slice(0, maxTeamChars), xDriver + 62, textY);
@@ -344,17 +345,17 @@ function drawClassificationTable(
     ctx.font = '600 13px ui-monospace, Consolas, monospace';
     const rightGridX = xGrid + cols.grid - 10;
     if (deltaVal !== null && deltaStr) {
-      ctx.fillStyle = deltaVal > 0 ? '#22c55e' : deltaVal < 0 ? '#ff4d48' : '#8a8a93';
+      ctx.fillStyle = deltaVal > 0 ? CANVAS_PALETTE.accentGreen : deltaVal < 0 ? CANVAS_PALETTE.accentRedBright : CANVAS_PALETTE.textMuted;
       const dw = ctx.measureText(deltaStr).width;
       ctx.fillText(deltaStr, rightGridX - dw, textY);
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       drawRight(`${gridLabel} `, rightGridX - dw - 3, textY);
     } else {
-      ctx.fillStyle = '#b3b3bc';
+      ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       drawRight(gridLabel, rightGridX, textY);
     }
 
-    ctx.fillStyle = '#f5f5f5';
+    ctx.fillStyle = CANVAS_PALETTE.textPrimary;
     ctx.font = '600 13px ui-monospace, Consolas, monospace';
     drawRight(r.expFinish != null && Number.isFinite(r.expFinish) ? r.expFinish.toFixed(1) : '—', xExp + cols.exp - 10, textY);
 
@@ -371,23 +372,23 @@ function drawClassificationTable(
     if (winPct > 0.2) {
       const fillW = Math.max(4, (winPct / maxWin) * barAreaW);
       drawRoundedRect(ctx, barAreaX, barY, Math.min(barAreaW, fillW), barH, 3);
-      ctx.fillStyle = r.teamColor || '#38bdf8';
+      ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
       ctx.fill();
     }
-    ctx.fillStyle = winPct >= 10 ? '#38bdf8' : winPct < 0.5 ? '#8a8a93' : '#d4d4d8';
+    ctx.fillStyle = winPct >= 10 ? CANVAS_PALETTE.accentCyan : winPct < 0.5 ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.textLight;
     drawRight(winLabel, xWin + cols.win - 12, textY);
 
     const podPct = r.podPct != null && Number.isFinite(r.podPct) ? r.podPct : 0;
-    ctx.fillStyle = podPct < 0.5 ? '#8a8a93' : '#22c55e';
+    ctx.fillStyle = podPct < 0.5 ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.accentGreen;
     ctx.font = '600 13px ui-monospace, Consolas, monospace';
     drawRight(`${safeFixed(podPct, 1)}%`, xPod + cols.pod - 10, textY);
 
     const ptsPct = r.ptsPct != null && Number.isFinite(r.ptsPct) ? r.ptsPct : 0;
-    ctx.fillStyle = ptsPct >= 50 ? '#f5b700' : ptsPct < 0.5 ? '#8a8a93' : '#d4d4d8';
+    ctx.fillStyle = ptsPct >= 50 ? CANVAS_PALETTE.accentAmber : ptsPct < 0.5 ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.textLight;
     drawRight(`${safeFixed(ptsPct, 1)}%`, xPts + cols.pts - 10, textY);
 
     const dnfPct = r.dnfPct != null && Number.isFinite(r.dnfPct) ? r.dnfPct : 0;
-    ctx.fillStyle = dnfPct >= 20 ? '#ff4d48' : dnfPct < 0.5 ? '#8a8a93' : '#b3b3bc';
+    ctx.fillStyle = dnfPct >= 20 ? CANVAS_PALETTE.accentRedBright : dnfPct < 0.5 ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.textSecondary;
     drawRight(`${safeFixed(dnfPct, 1)}%`, xDnf + cols.dnf - 10, textY);
 
     if (includeActuals) {
@@ -406,15 +407,15 @@ function drawClassificationTable(
       if (classified && r.actualPos != null) {
         const err = r.pos - r.actualPos;
         const errStr = err === 0 ? '±0' : err > 0 ? `+${err}` : `${err}`;
-        ctx.fillStyle = Math.abs(err) <= 1 ? '#22c55e' : Math.abs(err) === 2 ? '#b3b3bc' : '#f5b700';
+        ctx.fillStyle = Math.abs(err) <= 1 ? CANVAS_PALETTE.accentGreen : Math.abs(err) === 2 ? CANVAS_PALETTE.textSecondary : CANVAS_PALETTE.accentAmber;
         const ew = ctx.measureText(errStr).width;
         ctx.font = '700 12px ui-monospace, Consolas, monospace';
         ctx.fillText(errStr, rightActX - ew, textY);
-        ctx.fillStyle = r.actualPos <= 3 ? getPodiumColor(r.actualPos) : '#f5f5f5';
+        ctx.fillStyle = r.actualPos <= 3 ? getPodiumColor(r.actualPos) : CANVAS_PALETTE.textPrimary;
         ctx.font = '700 13px ui-monospace, Consolas, monospace';
         drawRight(`${actLabel} `, rightActX - ew - 4, textY);
       } else {
-        ctx.fillStyle = actLabel === '—' ? '#8a8a93' : '#ff4d48';
+        ctx.fillStyle = actLabel === '—' ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.accentRedBright;
         ctx.font = '700 13px ui-monospace, Consolas, monospace';
         drawRight(actLabel, rightActX, textY);
       }
