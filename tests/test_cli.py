@@ -311,16 +311,18 @@ def test_terminal_resize_watcher_debounce_and_cancel():
 
 def test_menu_reexports_prompt_int_for_prediction_wizard(isolated_root, monkeypatch):
     import apexgrid.cli.menu as menu_mod
+    import apexgrid.cli.terminal_ui as ui_mod
 
-    for attr in ("prompt_int", "prompt_choice", "prompt_confirm", "prompt_str", "print_success"):
+    for attr in ("prompt_choice", "prompt_confirm", "prompt_str", "print_success"):
         assert hasattr(menu_mod, attr)
+    assert hasattr(ui_mod, "prompt_int")
 
     menu = InteractiveMenu(root_dir=isolated_root)
     called = []
     monkeypatch.setattr("apexgrid.cli.menu.clear_screen", lambda: None)
     monkeypatch.setattr("apexgrid.cli.menu.print_banner", lambda *a, **kw: None)
     monkeypatch.setattr(
-        "apexgrid.cli.menu.prompt_int",
+        "apexgrid.cli.screens.race_prediction.prompt_int",
         lambda *a, **kw: called.append(True) or 0,
     )
     assert menu.menu_predict_race() is None

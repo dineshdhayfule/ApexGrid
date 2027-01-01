@@ -21,6 +21,7 @@ from apexgrid.cli.terminal_ui import (
     print_info,
     print_table,
     print_warning,
+    prompt_int,
 )
 from apexgrid.utils.paths import get_cache_dir, resolve_config_file
 from apexgrid.utils.season_utils import get_active_season
@@ -206,7 +207,7 @@ class EvaluationOutputsMixin:
             default_yr = valid_years[0] if valid_years else sorted_years[0]
             if action == "v":
                 yr_opt = (
-                    menu_mod.prompt_int(
+                    prompt_int(
                         "Enter season year to view",
                         min_val=1950,
                         max_val=max(valid_years),
@@ -619,13 +620,32 @@ class EvaluationOutputsMixin:
         print(f"  • Weather-Aware Predictions    : {Colors.GREEN}Available{Colors.RESET}{desc_wet}")
 
         active_year = get_active_season()
+        display_year = active_year
         try:
             calendar_events = self.calendar_service.get_season_schedule(active_year)
         except CalendarUnavailableError as exc:
-            print_warning(f"Calendar unavailable for {active_year}; no cached schedule is available: {exc}")
-            calendar_events = []
+            from apexgrid.utils.season_utils import resolve_available_season
 
-        print(f"\n{Colors.BOLD}{active_year} Championship Calendar:{Colors.RESET}")
+            fallback_year, used_fallback = resolve_available_season(
+                root_dir=self.root_dir,
+                exclude_years={active_year},
+            )
+            if used_fallback:
+                print_warning(
+                    f"Schedule for {active_year} is not published yet; "
+                    f"showing latest available season {fallback_year}."
+                )
+                display_year = fallback_year
+                try:
+                    calendar_events = self.calendar_service.get_season_schedule(fallback_year)
+                except CalendarUnavailableError as fallback_exc:
+                    print_warning(f"Calendar unavailable for {fallback_year}; no cached schedule is available: {fallback_exc}")
+                    calendar_events = []
+            else:
+                print_warning(f"Calendar unavailable for {active_year}; no cached schedule is available: {exc}")
+                calendar_events = []
+
+        print(f"\n{Colors.BOLD}{display_year} Championship Calendar:{Colors.RESET}")
         rows = []
         for event in calendar_events:
             k = event.circuit_key or "-"

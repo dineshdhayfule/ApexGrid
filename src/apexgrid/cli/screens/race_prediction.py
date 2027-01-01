@@ -9,6 +9,10 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 if TYPE_CHECKING:
     import pandas as pd
 
+    from apexgrid.data.calendar_service import CalendarService
+    from apexgrid.data.data_loader import DataLoader
+    from apexgrid.pipeline.race_prediction_pipeline import RacePredictionPipeline
+
 from apexgrid.cli.menu_helpers import (
     format_grid_display,
     prompt_custom_weights_only,
@@ -28,6 +32,7 @@ from apexgrid.cli.terminal_ui import (
     print_success,
     print_table,
     print_warning,
+    prompt_int,
     render_probability_bar,
 )
 from apexgrid.utils.logging_utils import get_logger
@@ -41,18 +46,18 @@ class RacePredictionMixin:
     """Mixin providing the guided race prediction wizard and result screens."""
 
     if TYPE_CHECKING:
-        calendar_service: Any
-        loader: Any
+        calendar_service: CalendarService
+        loader: DataLoader
         tracks_cfg: Dict[str, Any]
         model_cfg: Dict[str, Any]
 
-        def _get_stage_availability_metadata(self, *args: Any, **kwargs: Any) -> Any: ...
-        def _audit_prediction_readiness(self, *args: Any, **kwargs: Any) -> Any: ...
+        def _get_stage_availability_metadata(self, *args: Any, **kwargs: Any) -> List[Dict[str, Any]]: ...
+        def _audit_prediction_readiness(self, *args: Any, **kwargs: Any) -> Tuple[bool, List[Tuple[Any, ...]]]: ...
         def _run_data_collection_wizard(self, *args: Any, **kwargs: Any) -> Any: ...
-        def _get_pipeline(self) -> Any: ...
+        def _get_pipeline(self) -> RacePredictionPipeline: ...
         def _view_markdown_file(self, path: Path) -> None: ...
         root_dir: Path
-        _loader: Any
+        _loader: Optional[DataLoader]
 
     def _get_default_circuit_for_season(
         self, year: int, calendar: Optional[List[Any]] = None
@@ -212,9 +217,12 @@ class RacePredictionMixin:
 
     def menu_predict_race(self) -> None:
         import apexgrid.cli.menu as menu_mod
+        from apexgrid.data.calendar_service import CalendarUnavailableError
         from apexgrid.utils.circuit_mapping import resolve_circuit_key
+        from apexgrid.utils.season_utils import resolve_available_season
 
-        default = get_active_season()
+        active_year = get_active_season()
+        default, used_fallback = resolve_available_season(root_dir=getattr(self, "root_dir", None))
         step = 1
         year = default
         calendar_events = []
@@ -235,10 +243,15 @@ class RacePredictionMixin:
         while step <= 7:
             if step == 1:
                 clear_screen()
-                print_banner(season=default, status_text="Prediction Wizard")
+                print_banner(season=active_year, status_text="Prediction Wizard")
                 print_header("Step 1: Select Season & Championship Year")
+                if used_fallback:
+                    print_warning(
+                        f"Schedule for {active_year} is not published yet; "
+                        f"defaulting to latest available season {default}."
+                    )
                 print("  0. Back\n")
-                year_opt = menu_mod.prompt_int("Enter Season Year", min_val=1950, max_val=default, default=default, allow_zero_back=True)
+                year_opt = prompt_int("Enter Season Year", min_val=1950, max_val=active_year, default=default, allow_zero_back=True)
                 if year_opt is None or year_opt == 0:
                     return
                 year = year_opt
@@ -250,6 +263,11 @@ class RacePredictionMixin:
                 print(f"\n{Colors.CYAN}Discovering {year} F1 calendar...{Colors.RESET}")
                 try:
                     calendar_events = self.calendar_service.get_calendar(year)
+                except CalendarUnavailableError as e:
+                    logger.warning(f"Calendar unavailable for season {year}: {e}")
+                    print_error(f"Schedule for {year} is not published yet or unavailable: {e}")
+                    menu_mod.prompt_str("Press [Enter] to return", allow_empty=True)
+                    continue
                 except (OSError, ValueError, RuntimeError, KeyError, TypeError) as e:
                     logger.error(f"Calendar retrieval failure for season {year}: {e}")
                     print_error(f"Failed to retrieve F1 calendar for season {year}: {e}")

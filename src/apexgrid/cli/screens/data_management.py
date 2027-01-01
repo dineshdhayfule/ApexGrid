@@ -18,6 +18,7 @@ from apexgrid.cli.terminal_ui import (
     print_success,
     print_table,
     print_warning,
+    prompt_int,
 )
 from apexgrid.utils.season_utils import get_active_season
 
@@ -181,7 +182,7 @@ class DataManagementMixin:
             scope_label = "FastF1 Lap/Telemetry Only"
         elif scope == "2":
             default = get_active_season()
-            year_filter = menu_mod.prompt_int("Enter season year to clean cache for", min_val=2015, max_val=default, default=default)
+            year_filter = prompt_int("Enter season year to clean cache for", min_val=2015, max_val=default, default=default)
             if year_filter is None:
                 return
             print_info("Year-scoped cleanup targets calendar/grid caches; the shared FastF1 cache is all-or-nothing.")
@@ -357,7 +358,7 @@ class DataManagementMixin:
         print(f"{Colors.DIM}Isolates and removes cache, raw sessions, and outputs for a single Grand Prix.{Colors.RESET}\n")
 
         default = get_active_season()
-        year = menu_mod.prompt_int("Enter championship season year", min_val=2015, max_val=default, default=default)
+        year = prompt_int("Enter championship season year", min_val=2015, max_val=default, default=default)
         if year is None:
             return
 

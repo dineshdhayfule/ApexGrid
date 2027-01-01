@@ -18,6 +18,7 @@ from apexgrid.cli.terminal_ui import (
     print_success,
     print_table,
     print_warning,
+    prompt_int,
 )
 from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.season_utils import get_active_season
@@ -227,7 +228,7 @@ class DataCollectionMixin:
             if action in {"", "0", "b", "back"}:
                 return
             if action == "v":
-                yr = menu_mod.prompt_int(
+                yr = prompt_int(
                     "Enter season year to inspect",
                     min_val=1950,
                     max_val=max(summaries),
@@ -239,7 +240,7 @@ class DataCollectionMixin:
                     print_warning(f"No collected data found for season {yr}.")
                     menu_mod.prompt_str("Press [Enter] to continue", allow_empty=True)
             elif action == "d":
-                yr = menu_mod.prompt_int(
+                yr = prompt_int(
                     "Enter season year to delete",
                     min_val=1950,
                     max_val=max(summaries),
@@ -270,7 +271,7 @@ class DataCollectionMixin:
 
         print_header("Collect Entire Season (FastF1)")
         default = get_active_season()
-        year = menu_mod.prompt_int("Enter Season Year", min_val=1950, max_val=default, default=default)
+        year = prompt_int("Enter Season Year", min_val=1950, max_val=default, default=default)
         if year is None:
             return
         session_mode = self._prompt_session_collection_mode()
@@ -299,7 +300,7 @@ class DataCollectionMixin:
             return
 
         default = get_active_season()
-        year = menu_mod.prompt_int("Enter Year", min_val=1950, max_val=default, default=default)
+        year = prompt_int("Enter Year", min_val=1950, max_val=default, default=default)
         if year is None:
             return
         session_mode = self._prompt_session_collection_mode()
@@ -323,7 +324,7 @@ class DataCollectionMixin:
 
         print_header("Collect Season Rounds (FastF1)")
         default = get_active_season()
-        year = menu_mod.prompt_int("Enter Year", min_val=1950, max_val=default, default=default)
+        year = prompt_int("Enter Year", min_val=1950, max_val=default, default=default)
         if year is None:
             return
         rounds_str = menu_mod.prompt_str("Enter round numbers separated by space (or 'all' for entire season)", default="all")

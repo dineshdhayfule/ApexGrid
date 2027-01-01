@@ -13,7 +13,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from apexgrid.cli.terminal_ui import get_console
+from apexgrid.cli.terminal_ui import exit_with_cli_error, get_console
 from apexgrid.utils.logging_utils import get_logger
 from apexgrid.utils.season_utils import get_active_season
 
@@ -66,8 +66,7 @@ def history_driver(
         try:
             stats = svc.get_driver_stats(driver_id=driver_id, season=season)
         except Exception as e:
-            _print_error(f"Failed to query driver records: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Failed to query driver records: {e}", exc=e)
 
     if not stats:
         console.print(f"[yellow]No historical records found for '{driver_id}'.[/yellow]")
@@ -134,8 +133,7 @@ def history_h2h(
         try:
             stats = svc.compare_teammates(driver1_id=driver1, driver2_id=driver2, season=season)
         except Exception as e:
-            _print_error(f"Teammate comparison failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Teammate comparison failed: {e}", exc=e)
 
     if not stats:
         console.print(f"[yellow]No shared constructor cohabitation found for {driver1} and {driver2} in {season}.[/yellow]")
@@ -176,8 +174,7 @@ def history_qualifying(
         try:
             summary = svc.get_driver_qualifying_summary(driver_id=driver_id, season=season)
         except Exception as e:
-            _print_error(f"Qualifying query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Qualifying query failed: {e}", exc=e)
 
     if not summary or summary.total_sessions == 0:
         console.print(f"[yellow]No qualifying records found for '{driver_id}'.[/yellow]")
@@ -214,8 +211,7 @@ def history_race(
         try:
             summary = svc.get_driver_race_performance(driver_id=driver_id, season=season)
         except Exception as e:
-            _print_error(f"Race performance query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Race performance query failed: {e}", exc=e)
 
     if not summary or summary.total_races == 0:
         console.print(f"[yellow]No race entries found for '{driver_id}'.[/yellow]")
@@ -261,8 +257,7 @@ def history_circuit(
         try:
             summary = svc.get_circuit_history(circuit_id=circuit_id)
         except Exception as e:
-            _print_error(f"Circuit query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Circuit query failed: {e}", exc=e)
 
     if track_info:
         c_type = str(track_info.get("circuit_type", "N/A")).title()
@@ -331,8 +326,7 @@ def history_standings(
         try:
             summary = svc.get_season_summary(year=season)
         except Exception as e:
-            _print_error(f"Standings query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Standings query failed: {e}", exc=e)
 
     if not summary or not getattr(summary, "top_drivers_standings", None):
         console.print(f"[yellow]No driver standings available for season {season}.[/yellow]")
@@ -560,8 +554,7 @@ def history_session(
         except typer.Exit:
             raise
         except Exception as e:
-            _print_error(f"Session query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Session query failed: {e}", exc=e)
 
 
 @history_app.command("dominance", help="Query constructor and engine historical dominance rankings")
@@ -651,8 +644,7 @@ def history_dominance(
         except typer.Exit:
             raise
         except Exception as e:
-            _print_error(f"Dominance query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Dominance query failed: {e}", exc=e)
 
 
 @history_app.command("records", help="Query all-time F1 records, streaks, and milestones")
@@ -772,8 +764,7 @@ def history_records(
         except typer.Exit:
             raise
         except Exception as e:
-            _print_error(f"Records query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Records query failed: {e}", exc=e)
 
 
 @history_app.command("reliability", help="Query historical mechanical attrition and constructor reliability")
@@ -843,8 +834,7 @@ def history_reliability(
         except typer.Exit:
             raise
         except Exception as e:
-            _print_error(f"Reliability query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Reliability query failed: {e}", exc=e)
 
 
 @history_app.command("eras", help="Query regulatory eras and macro-metrics comparison (1950–Present)")
@@ -857,8 +847,7 @@ def history_eras() -> None:
         try:
             eras = svc.get_era_overview()
         except Exception as e:
-            _print_error(f"Era query failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Era query failed: {e}", exc=e)
 
     table = Table(title=f"The 8 Canonical Technical Eras of Formula 1 (1950–{get_active_season()})", border_style="dim", header_style=f"bold {TITANIUM_WHITE}")
     table.add_column("Era", style="bold")

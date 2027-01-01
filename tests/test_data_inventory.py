@@ -44,10 +44,11 @@ def test_inspect_data_inventory_deletes_selected_season(
     screen = _DummyCollectionScreen(raw_dir)
 
     import apexgrid.cli.menu as menu_mod
+    import apexgrid.cli.screens.data_collection as dc_mod
 
     prompts = iter(["d", "", ""])
     monkeypatch.setattr(menu_mod, "prompt_str", lambda *a, **k: next(prompts, ""))
-    monkeypatch.setattr(menu_mod, "prompt_int", lambda *a, **k: 1997)
+    monkeypatch.setattr(dc_mod, "prompt_int", lambda *a, **k: 1997)
     monkeypatch.setattr(menu_mod, "prompt_confirm", lambda *a, **k: True)
 
     screen._inspect_data_inventory()

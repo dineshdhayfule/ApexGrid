@@ -5,17 +5,19 @@ Fast, modern, app-like terminal interface powered by Typer and Rich.
 Tagline: Predicting the Race Beyond the Grid.
 """
 
-import math
-import traceback
 from typing import List, Optional
 
 import typer
 from rich.console import Console
-from rich.markup import escape as rich_escape
 from rich.panel import Panel
 from rich.table import Table
 
-from apexgrid.cli.terminal_ui import get_console
+from apexgrid.cli.terminal_ui import (
+    exit_with_cli_error,
+    get_console,
+    print_error,
+    render_probability_bar,
+)
 from apexgrid.utils.paths import get_runtime_root
 from apexgrid.utils.season_utils import MissingSessionTelemetryError, get_active_season
 
@@ -48,31 +50,8 @@ app.add_typer(history_app, name="history")
 # Helper Functions
 # ==============================================================================
 
-def print_error(message: str, exc: Optional[Exception] = None, debug: bool = False) -> None:
-    """Displays formatted motorsport error alert."""
-    console.print(f"[bold {APEX_RED}]Error:[/] [white]{rich_escape(str(message))}[/]")
-    if debug and exc is not None:
-        console.print(f"\n[dim]{rich_escape(traceback.format_exc())}[/dim]")
-
-
-def render_probability_bar(
-    prob_pct: float,
-    width: int = 10,
-    scale_max: float = 100.0,
-    team_name: Optional[str] = None,
-    podium_pct: Optional[float] = None,
-) -> str:
-    """Renders visual horizontal probability bar with sub-block precision."""
-    if prob_pct is None or (isinstance(prob_pct, float) and math.isnan(prob_pct)):
-        return "N/A"
-    from apexgrid.cli.terminal_ui import render_probability_bar as _render_ui_bar
-    return _render_ui_bar(
-        float(prob_pct or 0.0),
-        width=width,
-        scale_max=scale_max,
-        team_name=team_name,
-        podium_pct=podium_pct,
-    )
+# Helper functions `print_error`, `render_probability_bar`, and `exit_with_cli_error`
+# are imported from `apexgrid.cli.terminal_ui`.
 
 
 # ==============================================================================
@@ -128,11 +107,9 @@ def cmd_predict_quali(
                 round_num=round_num,
             )
         except MissingSessionTelemetryError as e:
-            print_error(str(e), debug=False)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(str(e), exc=e, debug=False)
         except Exception as e:
-            print_error(f"Qualifying prediction failed: {e}", exc=e, debug=debug)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Qualifying prediction failed: {e}", exc=e, debug=debug)
 
     df = quali_res["predictions"].iloc[:top]
     mae_val = quali_res.get("selected_mae")
@@ -270,11 +247,9 @@ def cmd_predict(
                 weekend_only=weekend_only,
             )
         except MissingSessionTelemetryError as e:
-            print_error(str(e), debug=False)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(str(e), exc=e, debug=False)
         except Exception as e:
-            print_error(f"Prediction pipeline halted: {e}", exc=e, debug=debug)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Prediction pipeline halted: {e}", exc=e, debug=debug)
 
     from apexgrid.cli.typer_views import render_predict_results
 
@@ -316,8 +291,7 @@ def cmd_evaluate(
             else calendar.get_event_by_circuit(year, track_key)
         )
     except CalendarUnavailableError as exc:
-        print_error(f"Calendar unavailable for {year}: {exc}")
-        raise typer.Exit(code=1)
+        exit_with_cli_error(f"Calendar unavailable for {year}: {exc}", exc=exc)
     if event is None:
         print_error(f"Circuit '{track_key}' is not present in the {year} season schedule.")
         raise typer.Exit(code=1)
@@ -346,8 +320,7 @@ def cmd_evaluate(
             )
             eval_results = pipeline.model_evaluator.evaluate_walk_forward(training_features)
         except Exception as e:
-            print_error(f"Evaluation failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Evaluation failed: {e}", exc=e)
 
     table = Table(
         title=f"Chronological Walk-Forward Model Evaluation (Rounds {train_rounds[0]}–{train_rounds[-1]})",
@@ -436,8 +409,7 @@ def cmd_validate(
     try:
         event = CalendarService(root_dir=PROJECT_ROOT).get_event_by_circuit(year, track_key)
     except CalendarUnavailableError as exc:
-        print_error(f"Calendar unavailable for {year}: {exc}")
-        raise typer.Exit(code=1)
+        exit_with_cli_error(f"Calendar unavailable for {year}: {exc}", exc=exc)
     if event is None or int(event.round_number) <= 1:
         target_round = event.round_number if event is not None else None
         print_error(f"Cannot run walk-forward validation for {track_key} {year} (round={target_round}): requires Round >= 2.")
@@ -483,8 +455,7 @@ def cmd_validate(
                 stage=stage_clean,
             )
         except Exception as e:
-            print_error(f"Validation failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Validation failed: {e}", exc=e)
 
     status_str = f"[bold {GREEN_FLAG}]PASSED (Zero Leakage)[/]" if report["is_clean"] else f"[bold {APEX_RED}]FAILED[/]"
     content = (
@@ -528,8 +499,7 @@ def cmd_collect(
                 collect_season_data(year=year, rounds=rounds, force=force, verbose=True, session_mode=mode)
             console.print(f"[bold {GREEN_FLAG}]Telemetry collection completed successfully.[/]\n")
         except Exception as e:
-            print_error(f"Collection failed: {e}", exc=e)
-            raise typer.Exit(code=1)
+            exit_with_cli_error(f"Collection failed: {e}", exc=e)
 
 
 # ==============================================================================
@@ -662,21 +632,60 @@ def cmd_clean(
 # ==============================================================================
 
 @app.command("circuits", help="List championship circuits in the FIA Formula 1 Calendar")
-def cmd_circuits() -> None:
+def cmd_circuits(
+    year: Optional[int] = typer.Option(
+        None,
+        "--year",
+        "-y",
+        help="Championship season year (defaults to current season, falling back to latest available if unpublished)",
+    ),
+) -> None:
     """Displays the authoritative championship calendar."""
     from apexgrid.cli.typer_views import render_circuits_table
     from apexgrid.data.calendar_service import CalendarService, CalendarUnavailableError
     from apexgrid.data.data_loader import DataLoader
+    from apexgrid.utils.season_utils import resolve_available_season
+
+    cal_service = CalendarService(root_dir=PROJECT_ROOT)
+    loader = DataLoader(root_dir=PROJECT_ROOT)
+
+    if year is not None:
+        try:
+            events = cal_service.get_season_schedule(year)
+        except CalendarUnavailableError as exc:
+            print_error(f"Schedule for {year} is unavailable: {exc}")
+            raise typer.Exit(code=1) from exc
+        if not events:
+            print_error(f"No championship Grand Prix events found for season {year}.")
+            raise typer.Exit(code=1)
+        render_circuits_table(console, year, events, loader.tracks_config)
+        return
 
     active_year = get_active_season()
-    loader = DataLoader(root_dir=PROJECT_ROOT)
+    display_year = active_year
     try:
-        events = CalendarService(root_dir=PROJECT_ROOT).get_season_schedule(active_year)
+        events = cal_service.get_season_schedule(active_year)
     except CalendarUnavailableError as exc:
-        console.print(f"[yellow]Calendar unavailable for {active_year}: {exc}[/yellow]")
-        events = []
+        fallback_year, used_fallback = resolve_available_season(
+            root_dir=PROJECT_ROOT,
+            exclude_years={active_year},
+        )
+        if used_fallback:
+            console.print(
+                f"[yellow]Schedule for {active_year} is not published yet; "
+                f"showing latest available season {fallback_year}.[/yellow]"
+            )
+            display_year = fallback_year
+            try:
+                events = cal_service.get_season_schedule(fallback_year)
+            except CalendarUnavailableError as fallback_exc:
+                console.print(f"[yellow]Calendar unavailable for {fallback_year}: {fallback_exc}[/yellow]")
+                events = []
+        else:
+            console.print(f"[yellow]Calendar unavailable for {active_year}: {exc}[/yellow]")
+            events = []
 
-    render_circuits_table(console, active_year, events, loader.tracks_config)
+    render_circuits_table(console, display_year, events, loader.tracks_config)
 
 
 # ==============================================================================
