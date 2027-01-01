@@ -53,7 +53,6 @@ from apexgrid.cli.terminal_ui import (
     print_warning,
     prompt_choice,
     prompt_confirm,
-    prompt_int,  # noqa: F401 (re-exported for screen mixins & monkeypatching)
     prompt_str,
 )
 from apexgrid.utils.logging_utils import get_logger
@@ -107,7 +106,7 @@ class InteractiveMenu(
 
         threading.Thread(target=_prewarm, name="apexgrid-prewarm", daemon=True).start()
 
-    def _get_update_notice(self):
+    def _get_update_notice(self) -> Optional[Any]:
         if not self._update_checked:
             if os.environ.get("PYTEST_CURRENT_TEST"):
                 from apexgrid.utils.update_check import check_for_update
@@ -327,18 +326,9 @@ class InteractiveMenu(
         valid, _ = validate_session_dataframe(df, slug)
         return valid
 
-    _STAGE_TO_SESSION_SLUG: Dict[str, Optional[str]] = {
-        "pre_fp1": None,
-        "after_fp1": "fp1",
-        "after_fp2": "fp2",
-        "after_fp3": "fp3",
-        "after_sprint_qualifying": "sprint_qualifying",
-        "after_sprint": "sprint",
-        "after_sprint_race": "sprint",
-        "after_qualifying": "qualifying",
-        "before_race": "qualifying",
-        "post_race": "race",
-    }
+    from apexgrid.services.stage_availability import _STAGE_TO_SESSION_SLUG as _SHARED_STAGE_TO_SESSION_SLUG
+
+    _STAGE_TO_SESSION_SLUG: Dict[str, Optional[str]] = dict(_SHARED_STAGE_TO_SESSION_SLUG)
 
     @staticmethod
     def _lookup_session_timestamp(selected_event: Any, session_slug: Optional[str]) -> Any:

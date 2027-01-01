@@ -139,7 +139,21 @@ class RacePredictionPipeline:
             "race_control_model": spec.capabilities.race_control_model,
             "weather_aware_prediction": spec.capabilities.weather_aware_prediction,
         }
-        return self.run(
+        target_pipeline = self
+        if spec.root_dir.resolve() != self.root_dir.resolve():
+            target_pipeline = RacePredictionPipeline(
+                root_dir=spec.root_dir,
+                artifact_store=LocalArtifactStore(spec.output_dir),
+            )
+        elif spec.output_dir.resolve() != self.output_dir.resolve():
+            target_pipeline = RacePredictionPipeline(
+                root_dir=self.root_dir,
+                artifact_store=LocalArtifactStore(spec.output_dir),
+                cache_backend=self.cache_backend,
+                data_loader=self.data_loader,
+                feature_cache_backend=self.feature_cache_backend,
+            )
+        return target_pipeline.run(
             track_key=spec.track_key,
             year=spec.year,
             stage=spec.stage,
@@ -151,6 +165,10 @@ class RacePredictionPipeline:
             round_num=round_num,
             weekend_only=spec.weekend_only,
             weekend_weight=weekend_weight,
+            expected_grid_size=spec.expected_grid_size,
+            effective_features=spec.effective_features if spec.effective_features else None,
+            random_seed=spec.random_seed,
+            output_dir=spec.output_dir,
         )
 
     def run(
@@ -167,6 +185,10 @@ class RacePredictionPipeline:
         track_id: Optional[str] = None,
         weekend_only: bool = False,
         weekend_weight: Optional[float] = None,
+        expected_grid_size: Optional[int] = None,
+        effective_features: Optional[tuple[str, ...]] = None,
+        random_seed: Optional[int] = None,
+        output_dir: Optional[Path] = None,
     ) -> Dict[str, Any]:
         """
         Executes end-to-end race prediction for the specified track.
@@ -202,6 +224,14 @@ class RacePredictionPipeline:
             track_id=track_id,
             weekend_only=weekend_only,
         )
+        if expected_grid_size is not None and int(expected_grid_size) > 0:
+            ctx["expected_grid_size_override"] = int(expected_grid_size)
+        if effective_features:
+            ctx["effective_features_override"] = tuple(effective_features)
+        if random_seed is not None:
+            ctx["random_seed_override"] = int(random_seed)
+        if output_dir is not None:
+            ctx["output_dir_override"] = Path(output_dir)
         data_ctx = self._load_and_build_features(ctx)
         model_ctx = self._fit_and_evaluate_models(ctx, data_ctx, weekend_weight=weekend_weight)
         return self._run_simulation_and_exports(ctx, data_ctx, model_ctx, n_simulations=n_simulations)
@@ -242,8 +272,10 @@ class RacePredictionPipeline:
             try:
                 rf_w = float(rf_weight)
                 xgb_w = float(xgb_weight)
-            except (ValueError, TypeError):
-                raise ValueError(f"Invalid weight values: rf_weight={rf_weight}, xgb_weight={xgb_weight}. Both must be numeric.")
+            except (ValueError, TypeError) as exc:
+                raise ValueError(
+                    f"Invalid weight values: rf_weight={rf_weight}, xgb_weight={xgb_weight}. Both must be numeric."
+                ) from exc
             if rf_w > 1.0 or xgb_w > 1.0:
                 rf_w = rf_w / 100.0
                 xgb_w = xgb_w / 100.0
@@ -404,7 +436,10 @@ class RacePredictionPipeline:
             latest_r = pd.to_numeric(races_df["Round"], errors="coerce").max()
             if pd.notna(latest_r):
                 obs_dfs.append(races_df[races_df["Round"] == latest_r])
-        expected_grid_size = RosterResolver.get_expected_grid_size(year, target_round, observed_dfs=obs_dfs)
+        expected_grid_size = int(
+            ctx.get("expected_grid_size_override")
+            or RosterResolver.get_expected_grid_size(year, target_round, observed_dfs=obs_dfs)
+        )
 
         starting_grid_df, grid_meta = self.data_loader.load_starting_grid(
             track_id=track_key,
@@ -620,6 +655,12 @@ class RacePredictionPipeline:
             configured_features = [f for f in configured_features if f in WEEKEND_ONLY_FEATURES]
 
         effective_features = get_effective_feature_columns(configured_features, stage)
+        override_features = ctx.get("effective_features_override")
+        if override_features:
+            missing = [f for f in override_features if f not in target_features.columns]
+            if missing:
+                raise ValueError(f"RunExecutionSpec effective_features missing in target dataset: {missing}")
+            effective_features = list(override_features)
         if not weekend_only and training_features is not None:
             validate_stage_feature_contract(training_features, stage, effective_features)
         validate_stage_feature_contract(
@@ -670,17 +711,39 @@ class RacePredictionPipeline:
         }
 
     @staticmethod
+    def _feature_code_fingerprint() -> str:
+        """Return a deterministic SHA-256 fingerprint of the feature builder source and schema."""
+        h = hashlib.sha256()
+        h.update(b"feature_cache_schema_v2")
+        try:
+            bf_path = Path(__file__).resolve().parents[1] / "features" / "build_features.py"
+            if bf_path.is_file():
+                h.update(bf_path.read_bytes())
+        except OSError:
+            pass
+        h.update(json.dumps(sorted(WEEKEND_ONLY_FEATURES)).encode("utf-8"))
+        return h.hexdigest()[:16]
+
+    @staticmethod
     def _dataframe_signature(df: Optional[pd.DataFrame]) -> str:
-        """Return a deterministic shape, column, and content signature for a DataFrame."""
+        """Return a deterministic, order-sensitive SHA-256 signature for a DataFrame."""
         if df is None:
             return "none"
         if df.empty:
-            return f"empty:{list(df.columns)}"
+            return f"empty:{list(df.columns)}:{[str(t) for t in df.dtypes]}"
+        h = hashlib.sha256()
+        h.update(repr(df.shape).encode("utf-8"))
+        h.update(json.dumps([str(c) for c in df.columns]).encode("utf-8"))
+        h.update(json.dumps([str(t) for t in df.dtypes]).encode("utf-8"))
         try:
-            row_hash = int(pd.util.hash_pandas_object(df, index=True).sum())
+            row_hashes = pd.util.hash_pandas_object(df, index=True)
+            h.update(row_hashes.to_numpy(dtype=np.uint64).tobytes())
         except TypeError:
-            row_hash = int(len(df))
-        return f"{df.shape}:{list(df.columns)}:{row_hash}"
+            safe_df = df.astype(str)
+            row_hashes = pd.util.hash_pandas_object(safe_df, index=True)
+            h.update(b"str_fallback:")
+            h.update(row_hashes.to_numpy(dtype=np.uint64).tobytes())
+        return h.hexdigest()
 
     def _capabilities_signature(self, capabilities: Optional[CapabilitiesSpec]) -> Dict[str, Any]:
         """Normalize capability flags for cache keys."""
@@ -716,7 +779,8 @@ class RacePredictionPipeline:
         }
         payload = json.dumps(
             {
-                "schema_version": 1,
+                "schema_version": 2,
+                "feature_code_fp": self._feature_code_fingerprint(),
                 "year": year,
                 "train_rounds": [int(r) for r in (train_rounds or [])],
                 "used_cross_season": bool(used_cross_season),
@@ -749,7 +813,8 @@ class RacePredictionPipeline:
         caps_sig = self._capabilities_signature(capabilities)
         payload = json.dumps(
             {
-                "schema_version": 1,
+                "schema_version": 2,
+                "feature_code_fp": self._feature_code_fingerprint(),
                 "year": year,
                 "round_num": round_num,
                 "stage": stage,
@@ -789,9 +854,21 @@ class RacePredictionPipeline:
         training_features = data_ctx["training_features"]
         target_features = data_ctx["target_features"]
 
+        eff_ot_ease: Optional[float] = None
+        if "circuit_overtaking_ease" in target_features.columns and not target_features.empty:
+            ot_val = pd.to_numeric(target_features["circuit_overtaking_ease"].iloc[0], errors="coerce")
+            if pd.notna(ot_val) and np.isfinite(float(ot_val)):
+                eff_ot_ease = float(ot_val)
+        completed_season_rounds = (
+            max(0, int(ctx["target_round"]) - 1)
+            if ctx.get("target_round") is not None
+            else None
+        )
         w_ml, w_grid = self.predictor.resolve_blending_weights(
             circuit_type=circuit_type,
             stage=stage,
+            overtaking_ease=eff_ot_ease,
+            completed_season_rounds=completed_season_rounds,
         )
 
         if weekend_only:
@@ -1117,6 +1194,8 @@ class RacePredictionPipeline:
             simulation_kwargs["enable_pit_strategy"] = caps_spec.pit_strategy_simulator
         if n_simulations is not None:
             simulation_kwargs["n_simulations"] = n_simulations
+        if ctx.get("random_seed_override") is not None:
+            simulation_kwargs["seed"] = int(ctx["random_seed_override"])
 
         sim_results, sim_meta = self.simulator.simulate(
             **simulation_kwargs,
@@ -1150,7 +1229,8 @@ class RacePredictionPipeline:
             stage=stage
         )
 
-        track_output_dir = self.output_dir / track_key
+        effective_output_dir = ctx.get("output_dir_override") or self.output_dir
+        track_output_dir = effective_output_dir / track_key
         track_output_dir.mkdir(parents=True, exist_ok=True)
 
         def _atomic_write_csv(df: pd.DataFrame, dest: Path) -> None:

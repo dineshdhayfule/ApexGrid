@@ -15,7 +15,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, median_abso
 
 from apexgrid.features.build_features import PRE_QUALI_STAGES, apply_stage_feature_mask
 from apexgrid.features.track_profile_resolver import TrackProfileResolver
-from apexgrid.models.predict import resolve_stage_ensemble_weights, resolve_stage_grid_discount
+from apexgrid.models.predict import Predictor, resolve_stage_ensemble_weights, resolve_stage_grid_discount
 from apexgrid.models.train import (
     build_random_forest,
     build_ridge_pipeline,
@@ -28,6 +28,8 @@ from apexgrid.models.train import (
 from apexgrid.utils.logging_utils import get_logger
 
 logger = get_logger("model_evaluate")
+
+DEFAULT_EMPIRICAL_DNF_RATE = 0.158
 
 
 def compute_pairwise_ordering_accuracy(actuals: np.ndarray, preds: np.ndarray) -> float:
@@ -202,7 +204,7 @@ class ModelEvaluator:
         Sunday starting-grid features are masked out in evaluation to prevent leakage.
         """
         active_feature_cols = list(feature_cols) if feature_cols is not None else list(self.feature_cols)
-        empirical_dnf_rate = 0.158
+        empirical_dnf_rate = float(self.model_cfg.get("default_empirical_dnf_rate", DEFAULT_EMPIRICAL_DNF_RATE))
         if training_df is not None and "driver_dnf_rate" in training_df.columns:
             mean_val = pd.to_numeric(training_df["driver_dnf_rate"], errors="coerce").mean()
             if pd.notna(mean_val):
@@ -484,18 +486,33 @@ class ModelEvaluator:
                 if pd.notna(ot_val) and np.isfinite(float(ot_val)):
                     eff_ot_ease = float(ot_val)
 
-            if stage_str in {"after_qualifying", "before_race"}:
-                eff_grid_w = 0.0
-                eff_ml_w = 1.0
-            elif apply_grid_blending and (not is_pre_quali) and has_grid_data:
-                c_weights = self.circuit_weights.get(c_type, self.circuit_weights.get("default", {"grid_weight": 0.35, "ml_weight": 0.65}))
-                eff_grid_w = float(c_weights.get("grid_weight", self.grid_weight))
-                if eff_ot_ease is not None:
-                    ot_delta = (0.50 - eff_ot_ease) * 0.15
-                    eff_grid_w = float(np.clip(eff_grid_w + ot_delta, 0.20, 0.55))
-                    eff_ml_w = 1.0 - eff_grid_w
+            predictor_helper = Predictor(self.config)
+            if "Year" in test.columns and test["Year"].notna().any():
+                fold_year = pd.to_numeric(test["Year"].iloc[0], errors="coerce")
+                train_years = pd.to_numeric(train["Year"], errors="coerce") if "Year" in train.columns else None
+                if pd.notna(fold_year) and train_years is not None:
+                    prior_rounds_mask = (train_years == fold_year) & (train["Round"] < r)
+                    completed_season_rounds = int(train.loc[prior_rounds_mask, "Round"].dropna().nunique())
                 else:
-                    eff_ml_w = float(c_weights.get("ml_weight", self.ml_weight))
+                    completed_season_rounds = None
+            else:
+                completed_season_rounds = int(train.loc[train["Round"] < r, "Round"].dropna().nunique())
+
+            if stage_str in {"after_qualifying", "before_race"}:
+                eff_ml_w, eff_grid_w = predictor_helper.resolve_blending_weights(
+                    circuit_type=c_type,
+                    stage=stage_str,
+                    overtaking_ease=eff_ot_ease,
+                    completed_season_rounds=completed_season_rounds,
+                )
+            elif apply_grid_blending and (not is_pre_quali) and has_grid_data:
+                eff_ml_w, eff_grid_w = predictor_helper.resolve_blending_weights(
+                    circuit_type=c_type,
+                    stage=stage_str,
+                    overtaking_ease=eff_ot_ease,
+                    is_provisional=False,
+                    completed_season_rounds=completed_season_rounds,
+                )
             elif apply_grid_blending and is_pre_quali:
                 # Build strictly leakage-free OOF provisional grid proxy from unmasked pre-quali signals
                 prov_proxy = None
@@ -737,7 +754,7 @@ class ModelEvaluator:
         xgb_match = next((x for x in ensemble_results if x["model_name"] == "100% XGB"), ensemble_results[6])
 
         team_residuals_map: Dict[str, List[float]] = {}
-        for team_name, res_val in zip(round_teams, selected_residuals):
+        for team_name, res_val in zip(round_teams, selected_residuals, strict=True):
             if team_name:
                 team_residuals_map.setdefault(team_name, []).append(float(res_val))
         team_residuals: Dict[str, np.ndarray] = {
@@ -1075,12 +1092,24 @@ class ModelEvaluator:
                 seed=self.random_state + int(r),
                 return_finish_matrix=True,
             )
+            if "StartingGridStatus" in target_sim_df.columns:
+                active_mask = ~target_sim_df["StartingGridStatus"].astype(str).str.upper().isin({"DNS", "DSQ"})
+            else:
+                active_mask = pd.Series(True, index=target_sim_df.index)
+            expected_active_count = int(active_mask.sum())
+
             merged = pd.merge(
                 sim_df,
                 target_sim_df[["Abbreviation", "__actual_finish"]],
                 on="Abbreviation",
                 how="inner",
+                validate="one_to_one",
             )
+            if len(merged) != expected_active_count:
+                raise ValueError(
+                    f"Calibration merge row mismatch for round {r}: "
+                    f"expected {expected_active_count} active driver(s), got {len(merged)}."
+                )
             y_act = merged["__actual_finish"].to_numpy(dtype=float)
             finite_act = np.isfinite(y_act)
             if finite_act.any():
@@ -1093,10 +1122,6 @@ class ModelEvaluator:
 
             # Align simulated rank columns to active target_sim_df rows for exact RPS
             sim_finishes = sim_meta.pop("sim_finishes", None)
-            if "StartingGridStatus" in target_sim_df.columns:
-                active_mask = ~target_sim_df["StartingGridStatus"].astype(str).str.upper().isin({"DNS", "DSQ"})
-            else:
-                active_mask = pd.Series(True, index=target_sim_df.index)
             y_test_active = y_test[active_mask.to_numpy()]
             rps = (
                 self.compute_ranked_probability_score(sim_finishes, y_test_active, n_positions=len(y_test_active))

@@ -897,8 +897,10 @@ def compact_prior_year_to_post_race(
                         }
                     )
                     continue
-            except Exception as exc:
+            except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError, FileNotFoundError) as exc:
                 print(f"[warn] compact R{r_num:02d} {t_key} skipped: {exc}", file=sys.stderr)
+            except Exception as exc:
+                raise RuntimeError(f"Unexpected error compacting R{r_num:02d} {t_key}: {exc}") from exc
         if existing:
             compacted.append({k: v for k, v in existing.items() if k != "stages"})
 
@@ -917,6 +919,7 @@ def export_archive(
     root_dir: Optional[Path] = None,
     is_delayed: bool = False,
     target_round: Optional[int] = None,
+    strict: bool = False,
 ) -> Dict[str, Any]:
     """Run in-memory `auto` predictions and write manifest, circuits, and predictions JSON."""
     os.environ.setdefault("APEXGRID_RF_N_JOBS", "1")
@@ -1041,9 +1044,13 @@ def export_archive(
                             )
                             if prev_stages:
                                 round_record["stages"] = prev_stages
-                except Exception as exc:
+                except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError, FileNotFoundError) as exc:
+                    if strict:
+                        raise RuntimeError(f"Strict export failed for R{r_num:02d} {t_key} ({stage}): {exc}") from exc
                     print(f"[warn] auto R{r_num:02d} {t_key} ({stage}) skipped: {exc}", file=sys.stderr)
                     round_record = existing_rec
+                except Exception as exc:
+                    raise RuntimeError(f"Unexpected error exporting R{r_num:02d} {t_key} ({stage}): {exc}") from exc
             else:
                 round_record = existing_rec
 
@@ -1159,12 +1166,14 @@ def main() -> int:
     parser.add_argument("--year", type=int, default=datetime.now(timezone.utc).year)
     parser.add_argument("--stage", type=str, default="post_race")
     parser.add_argument("--output-dir", type=Path, default=Path(tempfile.gettempdir()) / "apexgrid-data")
+    parser.add_argument("--strict", action="store_true", help="Fail immediately if any round fails to export.")
     args = parser.parse_args()
 
     manifest = export_archive(
         year=args.year,
         stage=args.stage,
         output_dir=args.output_dir,
+        strict=args.strict,
     )
     print(
         f"Exported auto predictions for {args.year} "

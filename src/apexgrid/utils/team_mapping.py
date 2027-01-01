@@ -6,30 +6,42 @@ Handles name variations, title sponsors, and rebrands across seasons.
 TEAM_ALIASES = {
     "RED BULL RACING": "Red Bull Racing",
     "RED BULL": "Red Bull Racing",
+    "ORACLE RED BULL": "Red Bull Racing",
     "RBR": "Red Bull Racing",
     "FERRARI": "Ferrari",
     "SCUDERIA FERRARI": "Ferrari",
     "MCLAREN": "McLaren",
     "MERCEDES": "Mercedes",
     "MERCEDES-AMG": "Mercedes",
+    "MERCEDES AMG": "Mercedes",
+    "MERCEDES AMG PETRONAS": "Mercedes",
     "ASTON MARTIN": "Aston Martin",
     "ASTON MARTIN ARAMCO": "Aston Martin",
     "ALPINE": "Alpine",
     "ALPINE F1 TEAM": "Alpine",
+    "BWT ALPINE": "Alpine",
     "HAAS": "Haas F1 Team",
+    "HAAS F1": "Haas F1 Team",
     "HAAS F1 TEAM": "Haas F1 Team",
+    "MONEYGRAM HAAS": "Haas F1 Team",
     "WILLIAMS": "Williams",
     "WILLIAMS RACING": "Williams",
+    "ATLASSIAN WILLIAMS": "Williams",
     "RACING BULLS": "Racing Bulls",
     "RB": "Racing Bulls",
+    "VCARB": "Racing Bulls",
+    "VISA CASH APP RB": "Racing Bulls",
+    "VISA CASH APP RACING BULLS": "Racing Bulls",
     "ALPHATAURI": "Racing Bulls",
     "SCUDERIA ALPHATAURI": "Racing Bulls",
     "TORO ROSSO": "Racing Bulls",
     "AUDI": "Audi",
     "SAUBER": "Audi",
     "KICK SAUBER": "Audi",
+    "STAKE F1": "Audi",
     "ALFA ROMEO": "Audi",
     "CADILLAC": "Cadillac",
+    "ANDRETTI CADILLAC": "Cadillac",
 }
 
 
@@ -42,7 +54,7 @@ import pandas as pd
 _TEAM_LOCK = threading.RLock()
 
 
-def normalize_team_name(name, registry: Optional["TeamRegistry"] = None):
+def normalize_team_name(name: object, registry: Optional["TeamRegistry"] = None) -> str:
     """
     Map various team string representations to canonical team name.
     Supports dynamic unseen constructors without requiring manual TEAM_ALIASES edits.

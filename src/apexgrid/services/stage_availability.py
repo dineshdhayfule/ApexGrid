@@ -27,6 +27,7 @@ _STAGE_TO_SESSION_SLUG = {
     "after_fp2": "fp2",
     "after_fp3": "fp3",
     "after_sprint_qualifying": "sprint_qualifying",
+    "after_sprint": "sprint_race",
     "after_sprint_race": "sprint_race",
     "after_qualifying": "qualifying",
     "before_race": "qualifying",
