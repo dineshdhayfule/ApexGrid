@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { DriverName } from '../../shared/components/DriverName';
 import type { ArchetypeSplit, ResidualLeaderEntry } from './useEvaluationData';
 
 interface ResidualLeadersProps {
@@ -32,7 +33,7 @@ export function ResidualLeaders({
           aria-controls="eval-season-breakdown"
           onClick={() => setShowSeasonBreakdown((v) => !v)}
         >
-          {showSeasonBreakdown ? 'HIDE BREAKDOWN' : 'SHOW BREAKDOWN'}
+          {showSeasonBreakdown ? 'Hide breakdown' : 'Show breakdown'}
         </button>
       </div>
       {showSeasonBreakdown && (
@@ -54,9 +55,9 @@ export function ResidualLeaders({
                     </div>
                     <div style={{ textAlign: 'right' }}>
                       <span className="kpi-value ice mono" style={{ fontSize: 20 }}>
-                        {sp.avgMae !== null ? sp.avgMae.toFixed(2) : '—'}
+                        {sp.avgMae !== null ? sp.avgMae.toFixed(2) : '-'}
                       </span>
-                      <div className="kpi-sub">AVG MAE</div>
+                      <div className="kpi-sub">Avg MAE</div>
                     </div>
                   </div>
                 ))}
@@ -65,10 +66,10 @@ export function ResidualLeaders({
 
             {(overperformers.length > 0 || underperformers.length > 0) && (
               <div className="grid-2" aria-label="Cumulative expected vs actual residual leaders">
-                <div className="panel-elevated" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="panel-elevated ledger-subcard">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span className="kpi-label">Top Overperformers (vs. Expected)</span>
-                    <span className="badge badge-green">GAINED POS</span>
+                    <span className="badge badge-green">Gained pos</span>
                   </div>
                   {overperformers.map((d) => (
                     <button
@@ -86,7 +87,7 @@ export function ResidualLeaders({
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                         <span className="team-stripe" style={{ background: getTeamColor(d.team), height: 14 }} />
-                        <span className="driver-abbr">{d.abbr}</span>
+                        <span className="driver-abbr"><DriverName code={d.abbr} /></span>
                         <span className="driver-team" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {d.team}
                         </span>
@@ -98,10 +99,10 @@ export function ResidualLeaders({
                   ))}
                 </div>
 
-                <div className="panel-elevated" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="panel-elevated ledger-subcard">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span className="kpi-label">Top Underperformers (vs. Expected)</span>
-                    <span className="badge badge-red">LOST POS</span>
+                    <span className="badge badge-red">Lost pos</span>
                   </div>
                   {underperformers.map((d) => (
                     <button
@@ -119,7 +120,7 @@ export function ResidualLeaders({
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                         <span className="team-stripe" style={{ background: getTeamColor(d.team), height: 14 }} />
-                        <span className="driver-abbr">{d.abbr}</span>
+                        <span className="driver-abbr"><DriverName code={d.abbr} /></span>
                         <span className="driver-team" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {d.team}
                         </span>

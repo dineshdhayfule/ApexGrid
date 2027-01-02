@@ -10,14 +10,14 @@ export interface ErrorBannerProps {
 export function ErrorBanner({
   message,
   onRetry,
-  retryLabel = 'RETRY',
+  retryLabel = 'Retry',
   className = '',
 }: ErrorBannerProps) {
   return (
     <div className={`error-box error-box-inline${className ? ` ${className}` : ''}`} role="alert">
       <span>{message}</span>
       {onRetry && (
-        <button type="button" className="export-btn error-retry-btn" onClick={onRetry}>
+        <button type="button" className="export-btn" onClick={onRetry}>
           <RotateCcw size={12} aria-hidden="true" />
           <span>{retryLabel}</span>
         </button>

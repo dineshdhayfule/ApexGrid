@@ -1,6 +1,8 @@
 import { memo, useMemo, useRef, useState } from 'react';
 import { BarChart3, Layers } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
+import { DriverName } from '../../shared/components/DriverName';
 import {
   ariaSortFor,
   formatStatusFallback,
@@ -237,28 +239,28 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                 <div className="grid-6">
                   <div className="kpi">
                     <span className="kpi-label">MAE (Exp)</span>
-                    <span className="kpi-value ice mono">{animMaeExp?.toFixed(2) ?? '—'}</span>
+                    <span className="kpi-value ice mono">{animMaeExp?.toFixed(2) ?? '-'}</span>
                     <span
                       className="kpi-sub"
                       title={
                         m.cv_mae_is_selection
-                          ? 'Lower is better (0 = ideal). Derived from walk-forward tournament selection MAE (archive lacks separate CV MAE).'
+                          ? 'Lower is better (0 = ideal). Derived from walk-forward model selection MAE (archive lacks separate CV MAE).'
                           : 'Lower is better (0 = ideal). Cross-validation MAE.'
                       }
                     >
-                      {m.cv_mae_is_selection ? 'WF Sel' : 'CV'}: {m.cv_mae?.toFixed(2) ?? '—'} · ↓ 0 = ideal
+                      {m.cv_mae_is_selection ? 'WF Sel' : 'CV'}: {m.cv_mae?.toFixed(2) ?? '-'} · ↓ 0 = ideal
                     </span>
                   </div>
                   <div className="kpi">
                     <span className="kpi-label">MAE (Ord)</span>
-                    <span className="kpi-value mono">{animMaeOrd?.toFixed(2) ?? '—'}</span>
+                    <span className="kpi-value mono">{animMaeOrd?.toFixed(2) ?? '-'}</span>
                     <span className="kpi-sub" title="Ordinal position MAE over classified finishers (lower is better, 0 = ideal)">
-                      Cls: {m.classified_count ?? '—'} · ↓ lower
+                      Cls: {m.classified_count ?? '-'} · ↓ lower
                     </span>
                   </div>
                   <div className="kpi">
                     <span className="kpi-label">Spearman ρ</span>
-                    <span className="kpi-value green mono">{animSpearman?.toFixed(4) ?? '—'}</span>
+                    <span className="kpi-value green mono">{animSpearman?.toFixed(4) ?? '-'}</span>
                     <span className="kpi-sub" title="Rank correlation between predicted and actual finish (-1 to +1, 1 = ideal)">
                       ↑ 1 = ideal
                     </span>
@@ -267,7 +269,7 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                     <span className="kpi-label">
                       Podium Brier{m.podium_brier_estimated ? '*' : ''}
                     </span>
-                    <span className="kpi-value mono">{animPodBrier?.toFixed(4) ?? '—'}</span>
+                    <span className="kpi-value mono">{animPodBrier?.toFixed(4) ?? '-'}</span>
                     <span
                       className="kpi-sub"
                       title={
@@ -276,14 +278,14 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                           : 'Brier score: lower is better (0 = ideal, 1 = worst)'
                       }
                     >
-                      Win{m.win_brier_estimated ? '*' : ''}: {m.win_brier?.toFixed(4) ?? '—'} · Top-3: {m.top3_overlap ?? '—'}/3 · ↓ 0 = ideal
+                      Win{m.win_brier_estimated ? '*' : ''}: {m.win_brier?.toFixed(4) ?? '-'} · Top-3: {m.top3_overlap ?? '-'}/3 · ↓ 0 = ideal
                     </span>
                   </div>
                   <div className="kpi">
                     <span className="kpi-label">
                       DNF Brier{m.dnf_brier_estimated ? '*' : ''}
                     </span>
-                    <span className="kpi-value mono">{animDnfBrier?.toFixed(4) ?? '—'}</span>
+                    <span className="kpi-value mono">{animDnfBrier?.toFixed(4) ?? '-'}</span>
                     <span
                       className="kpi-sub"
                       title={
@@ -292,12 +294,12 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                           : 'Brier score: lower is better (0 = ideal, 1 = worst)'
                       }
                     >
-                      Pts{m.points_brier_estimated ? '*' : ''}: {m.points_brier?.toFixed(4) ?? '—'} · Acc: {m.dnf_accuracy != null ? `${m.dnf_accuracy.toFixed(1)}%` : '—'} · ↓ 0 = ideal
+                      Pts{m.points_brier_estimated ? '*' : ''}: {m.points_brier?.toFixed(4) ?? '-'} · Acc: {m.dnf_accuracy != null ? `${m.dnf_accuracy.toFixed(1)}%` : '-'} · ↓ 0 = ideal
                     </span>
                   </div>
                   <div className="kpi">
                     <span className="kpi-label">Top-10 / RPS</span>
-                    <span className="kpi-value mono">{animTop10Hits != null ? Math.round(animTop10Hits) : '—'}/10</span>
+                    <span className="kpi-value mono">{animTop10Hits != null ? Math.round(animTop10Hits) : '-'}/10</span>
                     <span
                       className="kpi-sub"
                       title={
@@ -306,7 +308,7 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                           : 'Ranked Probability Score: lower is better (0 = ideal, 1 = worst)'
                       }
                     >
-                      RPS{m.rps_estimated ? '*' : ''}: {m.rps?.toFixed(4) ?? '—'} · ↓ 0 = ideal
+                      RPS{m.rps_estimated ? '*' : ''}: {m.rps?.toFixed(4) ?? '-'} · ↓ 0 = ideal
                     </span>
                   </div>
                 </div>
@@ -325,7 +327,7 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                         >
                           <span className="mono" style={{ color: 'var(--text-muted)' }}>P{d.predicted_position}</span>
                           <span className="team-stripe" style={{ background: getTeamColor(d.team_name) }} />
-                          <span className="driver-abbr">{d.abbreviation}</span>
+                          <span className="driver-abbr"><DriverName code={d.abbreviation} /></span>
                         </button>
                       ))}
                     </div>
@@ -342,7 +344,7 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                         >
                           <span className="mono" style={{ color: 'var(--text-muted)' }}>P{d.actual_position}</span>
                           <span className="team-stripe" style={{ background: getTeamColor(d.team_name) }} />
-                          <span className="driver-abbr">{d.abbreviation}</span>
+                          <span className="driver-abbr"><DriverName code={d.abbreviation} /></span>
                         </button>
                       ))}
                     </div>
@@ -391,7 +393,7 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                   </button>
                 </div>
                 <span className="badge mono">
-                  {detail.driver_deltas.length} Drivers · {m.dnf_count ?? '—'} DNF · {m.dns_count ?? '—'} DNS
+                  {detail.driver_deltas.length} Drivers · {m.dnf_count ?? '-'} DNF · {m.dns_count ?? '-'} DNS
                 </span>
               </div>
 
@@ -494,37 +496,37 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                               <button
                                 type="button"
                                 className={`driver-link-btn ${trackedDriver === d.abbreviation ? 'tracked' : ''}`}
-                                aria-label={`Track ${d.abbreviation} across ${year} season`}
+                                aria-label={`Track ${formatDriverName(d.abbreviation, 'full')} across ${year} season`}
                                 onClick={() => onJumpToDriver(d.abbreviation)}
                               >
                                 <span className="team-stripe" style={{ background: stripe, height: 15 }} />
                                 <span className="driver-inline-cell">
-                                  <span className="driver-abbr">{d.abbreviation}</span>
+                                  <span className="driver-abbr"><DriverName code={d.abbreviation} /></span>
                                   <span className="driver-team-inline">{d.team_name}</span>
                                 </span>
                               </button>
                             </td>
                             <td className="num mono" style={{ color: 'var(--text-secondary)' }}>
-                              {d.is_pit_lane_start ? 'PL' : d.grid !== null ? `P${d.grid}` : '—'}
+                              {d.is_pit_lane_start ? 'pl' : d.grid !== null ? `P${d.grid}` : '-'}
                             </td>
                             <td className="num mono" style={{ fontWeight: 600 }}>
-                              {d.predicted_position !== null ? `P${d.predicted_position}` : '—'}
+                              {d.predicted_position !== null ? `P${d.predicted_position}` : '-'}
                             </td>
-                            <td className="num mono">{d.expected_finish?.toFixed(2) ?? '—'}</td>
+                            <td className="num mono">{d.expected_finish?.toFixed(2) ?? '-'}</td>
                             <td className="num mono">
                               <span className={`delta-pill ${trackCls}`}>
-                                {trackGain !== null ? (trackGain > 0 ? `+${trackGain}` : trackGain) : '—'}
+                                {trackGain !== null ? (trackGain > 0 ? `+${trackGain}` : trackGain) : '-'}
                               </span>
                             </td>
                             <td className="num mono">
                               <span className={`delta-pill ${deltaCls}`}>
-                                {safeDelta !== null ? (safeDelta > 0 ? `+${safeDelta}` : safeDelta) : '—'}
+                                {safeDelta !== null ? (safeDelta > 0 ? `+${safeDelta}` : safeDelta) : '-'}
                               </span>
                             </td>
                             <td className="num mono" style={{ color: absErr !== null && absErr <= 1 ? 'var(--green)' : 'var(--text-secondary)' }}>
-                              {absErr !== null ? absErr : '—'}
+                              {absErr !== null ? absErr : '-'}
                             </td>
-                            <td className="num mono">{d.points ?? '—'}</td>
+                            <td className="num mono">{d.points ?? '-'}</td>
                             <td>
                               <span
                                 className={
@@ -560,14 +562,14 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                     <table className="timing-table">
                       <thead>
                         <tr>
-                          <th scope="col" aria-sort={cmpSortAttr('model_name')}>
+                          <th scope="col" className="sticky-col-primary" aria-sort={cmpSortAttr('model_name')}>
                             <button type="button" className="sort-btn" onClick={() => toggleCmpSort('model_name')}>Model Configuration</button>
                           </th>
                           <th scope="col" className="num" aria-sort={cmpSortAttr('rf_weight')}>
-                            <button type="button" className="sort-btn" onClick={() => toggleCmpSort('rf_weight')}>RF W</button>
+                            <button type="button" className="sort-btn" onClick={() => toggleCmpSort('rf_weight')}>RF weight</button>
                           </th>
                           <th scope="col" className="num" aria-sort={cmpSortAttr('xgb_weight')}>
-                            <button type="button" className="sort-btn" onClick={() => toggleCmpSort('xgb_weight')}>XGB W</button>
+                            <button type="button" className="sort-btn" onClick={() => toggleCmpSort('xgb_weight')}>XGB weight</button>
                           </th>
                           <th scope="col" className="num" aria-sort={cmpSortAttr('ridge_weight')}>
                             <button type="button" className="sort-btn" onClick={() => toggleCmpSort('ridge_weight')}>Ridge W</button>
@@ -599,7 +601,7 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                           const pwPct = normalizePct(row.pairwise_accuracy, 'unit');
                           return (
                             <tr key={row.model_name}>
-                              <td style={{ fontWeight: 600 }}>
+                              <td className="sticky-col-primary" style={{ fontWeight: 600 }}>
                                 {row.model_name}
                                 {isBest && (
                                   <span className="badge badge-green" style={{ marginLeft: 8 }}>
@@ -607,12 +609,12 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                                   </span>
                                 )}
                               </td>
-                              <td className="num mono">{row.rf_weight?.toFixed(2) ?? '—'}</td>
-                              <td className="num mono">{row.xgb_weight?.toFixed(2) ?? '—'}</td>
-                              <td className="num mono">{row.ridge_weight?.toFixed(2) ?? '—'}</td>
+                              <td className="num mono">{row.rf_weight?.toFixed(2) ?? '-'}</td>
+                              <td className="num mono">{row.xgb_weight?.toFixed(2) ?? '-'}</td>
+                              <td className="num mono">{row.ridge_weight?.toFixed(2) ?? '-'}</td>
                               <td className="num mono" style={{ color: isBest ? 'var(--green)' : undefined }}>
                                 <div className="mae-inline-cell">
-                                  <span>{row.mae?.toFixed(4) ?? '—'}</span>
+                                  <span>{row.mae?.toFixed(4) ?? '-'}</span>
                                   {row.mae != null && (
                                     <span className="mae-inline-track" aria-hidden="true">
                                       <span
@@ -626,11 +628,11 @@ export const EvalRoundDetail = memo(function EvalRoundDetail({
                                   )}
                                 </div>
                               </td>
-                              <td className="num mono">{row.medae?.toFixed(4) ?? '—'}</td>
-                              <td className="num mono">{row.rmse?.toFixed(4) ?? '—'}</td>
-                              <td className="num mono">{row.spearman?.toFixed(4) ?? '—'}</td>
+                              <td className="num mono">{row.medae?.toFixed(4) ?? '-'}</td>
+                              <td className="num mono">{row.rmse?.toFixed(4) ?? '-'}</td>
+                              <td className="num mono">{row.spearman?.toFixed(4) ?? '-'}</td>
                               <td className="num mono">
-                                {pwPct != null ? `${pwPct.toFixed(2)}%` : '—'}
+                                {pwPct != null ? `${pwPct.toFixed(2)}%` : '-'}
                               </td>
                             </tr>
                           );

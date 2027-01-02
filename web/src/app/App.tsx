@@ -4,6 +4,7 @@ import { BarChart3, Bell, Cpu, Download, LayoutDashboard, Trophy } from 'lucide-
 import { api } from '../shared/api/mappers';
 import { clearArchiveCache } from '../shared/api/client';
 import { DashboardView } from '../features/dashboard/DashboardView';
+import { BrandMark } from '../shared/components/BrandMark';
 import { ErrorBoundary } from '../shared/components/ErrorBoundary';
 import { useOneSignalAlerts } from '../shared/hooks/useOneSignalAlerts';
 import { usePwa } from '../shared/hooks/usePwa';
@@ -153,7 +154,7 @@ export default function App() {
       .catch((err) => {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
         const msg = err instanceof Error ? err.message : 'Unable to load season manifest.';
-        console.warn('[ApexGrid] Failed to load manifest, falling back to default season:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] Failed to load manifest, falling back to default season:', err);
         setRoundsError(msg);
       })
       .finally(() => {
@@ -238,12 +239,12 @@ export default function App() {
   const prefetchScreen = useCallback((target: Screen) => {
     if (target === 'dashboard' || target === 'notfound') return;
     SCREEN_LOADERS[target]().catch((err) => {
-      console.warn(`[ApexGrid] Screen prefetch failed for "${target}":`, err);
+      if (import.meta.env.DEV) console.warn(`[ApexGrid] Screen prefetch failed for "${target}":`, err);
     });
     if (target === 'predict' && selectedRound?.track_key) {
       api.prediction(year, selectedRound.track_key, quickStage).catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        console.warn('[ApexGrid] Prediction prefetch failed:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] Prediction prefetch failed:', err);
       });
     }
   }, [year, selectedRound?.track_key, quickStage]);
@@ -254,7 +255,7 @@ export default function App() {
       try {
         await SCREEN_LOADERS[next]();
       } catch (err) {
-        console.warn(`[ApexGrid] Screen preload failed for "${next}", falling back to lazy render:`, err);
+        if (import.meta.env.DEV) console.warn(`[ApexGrid] Screen preload failed for "${next}", falling back to lazy render:`, err);
       }
     }
     const doc = document as Document & {
@@ -276,13 +277,13 @@ export default function App() {
         });
         const ignoreTransitionAbort = (err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
-          console.warn('[ApexGrid] View transition error:', err);
+          if (import.meta.env.DEV) console.warn('[ApexGrid] View transition error:', err);
         };
         vt?.ready?.catch(ignoreTransitionAbort);
         vt?.finished?.catch(ignoreTransitionAbort);
         vt?.updateCallbackDone?.catch(ignoreTransitionAbort);
       } catch (err) {
-        console.warn('[ApexGrid] startViewTransition failed, switching screen directly:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] startViewTransition failed, switching screen directly:', err);
         setScreen(next);
       }
     } else {
@@ -341,36 +342,15 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand">
-            <svg
-              className="brand-mark"
-              viewBox="0 0 64 24"
-              width="54"
-              height="20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              {/* Outer FIA Red continuous high-speed racing line */}
-              <path
-                d="M2 21L13.2 5.4C14.3 3.9 16.0 3 17.9 3H52.4L49.2 7.5H19.4L9.7 21H2Z"
-                fill="var(--red)"
-              />
-              {/* Inner FIA Red apex line */}
-              <path
-                d="M13.5 21L19.8 12.2C20.6 11.1 21.9 10.5 23.3 10.5H46.8L43.9 14.5H25.2L20.5 21H13.5Z"
-                fill="var(--red)"
-              />
-              {/* Tight-channel White finish slash (2.4-unit parallel gap) */}
-              <path
-                d="M41.8 21L54.7 3H61.1L48.2 21H41.8Z"
-                fill="var(--text)"
-              />
-            </svg>
-            <span className="brand-title" aria-label="ApexGrid">
-              <span className="brand-title-apexgrid" aria-hidden="true">ApexGrid</span>
-            </span>
-          </div>
+          <button
+            type="button"
+            className="brand"
+            onClick={() => void navigateToScreen('dashboard')}
+            aria-label="ApexGrid home"
+          >
+            <BrandMark />
+            <span className="brand-title brand-title-apexgrid">ApexGrid</span>
+          </button>
 
           <nav
             ref={navRef}
@@ -433,7 +413,7 @@ export default function App() {
                   alertsError
                     ? alertsError
                     : alertsSubscribed
-                      ? 'Race Alerts active — click to unsubscribe'
+                      ? 'Race alerts on. Click to unsubscribe.'
                       : 'Subscribe to race prediction & result push alerts'
                 }
               >
@@ -461,15 +441,15 @@ export default function App() {
               aria-live="polite"
               title={
                 isOnline
-                  ? 'Static Season Showcase · Auto Walk-Forward Selection'
+                  ? 'Cached season archive · Auto-selected model'
                   : 'Offline mode · Serving cached predictions & telemetry'
               }
             >
               <span className={`status-dot ${isOnline ? 'online' : 'offline'}`} aria-hidden="true" />
               <span className="topbar-status-text">
-                {isOnline ? `${year} ARCHIVE · AUTO` : 'OFFLINE · CACHED'}
+                {isOnline ? `${year} Archive · Auto` : 'Offline · cached'}
               </span>
-              <span className="topbar-status-compact">{isOnline ? `${year} AUTO` : 'OFFLINE'}</span>
+              <span className="topbar-status-compact">{isOnline ? `${year} Auto` : 'Offline'}</span>
             </div>
           </div>
         </div>
@@ -665,13 +645,13 @@ export default function App() {
           {screen === 'notfound' && (
             <section className="panel" aria-labelledby="notfound-title">
               <div className="panel-body notfound-body">
-                <span className="notfound-code mono">ERROR 404</span>
+                <span className="notfound-code mono">Error 404</span>
                 <h1 id="notfound-title" className="notfound-h1">
                   Page Not Found
                 </h1>
                 <p className="notfound-copy">
-                  The route you requested does not exist on ApexGrid. Jump back to a live telemetry
-                  view below.
+                  This route does not exist on ApexGrid. Choose a view from the cached season
+                  archive below.
                 </p>
                 <div className="about-quick-links">
                   <button
@@ -719,7 +699,7 @@ export default function App() {
       <footer className="site-footer">
         <div className="site-footer-inner">
           <p className="site-footer-notice">
-            Open-source Formula 1 analytics — not affiliated with Formula One Licensing
+            Independent Formula 1 analytics · not affiliated with Formula One Licensing
             B.V. or the FIA. Informational only, not betting advice.
           </p>
           <nav className="site-footer-links" aria-label="Footer links">

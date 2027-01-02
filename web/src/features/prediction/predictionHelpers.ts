@@ -12,15 +12,15 @@ export const DEFAULT_STANDARD_STAGES: PredictionStage[] = [
 ];
 
 export const SHORT_STAGE_LABELS: Record<string, string> = {
-  pre_fp1: 'PRE',
+  pre_fp1: 'Pre',
   after_fp1: 'FP1',
   after_fp2: 'FP2',
   after_fp3: 'FP3',
   after_sprint_qualifying: 'SQ',
   after_sprint_race: 'SPR',
   after_qualifying: 'Q',
-  before_race: 'GRID',
-  post_race: 'RACE',
+  before_race: 'Grid',
+  post_race: 'Race',
 };
 
 export type SortKey =
@@ -41,11 +41,11 @@ export type QuickFilter = 'all' | 'top10' | 'high_dnf' | 'pinned';
 export type SplitPanel = 'flow' | 'odds' | 'focus' | 'stints' | 'pulse';
 
 export const SPLIT_PANELS: Array<{ key: SplitPanel; label: string; title: string }> = [
-  { key: 'flow', label: 'FLOW', title: 'Grid → Predicted → Actual dumbbell flow' },
-  { key: 'odds', label: 'ODDS', title: '100% stacked outcome probability bars' },
-  { key: 'focus', label: 'FOCUS', title: 'Selected driver & teammate inspector' },
-  { key: 'stints', label: 'STINTS', title: 'Pit strategy & tyre stint timeline' },
-  { key: 'pulse', label: 'PULSE', title: 'Win threats, biggest movers & DNF risk' },
+  { key: 'flow', label: 'Flow', title: 'Grid → Predicted → Actual dumbbell flow' },
+  { key: 'odds', label: 'Odds', title: '100% stacked outcome probability bars' },
+  { key: 'focus', label: 'Focus', title: 'Selected driver & teammate inspector' },
+  { key: 'stints', label: 'Stints', title: 'Pit strategy & tyre stint timeline' },
+  { key: 'pulse', label: 'Summary', title: 'Win contenders, biggest movers & DNF risk' },
 ];
 
 export function parseAllPitLaps(raw: string | null | undefined): number[] {
@@ -69,7 +69,7 @@ export function pct(val: number | null | undefined): number {
 }
 
 export function formatPosRange(low: number | null | undefined, high: number | null | undefined): string {
-  if (low == null || high == null) return '—';
+  if (low == null || high == null) return '-';
   return `P${Math.round(low)}–P${Math.round(high)}`;
 }
 
@@ -97,7 +97,7 @@ export function parseStrategy(raw: string | null | undefined, optimalStops: numb
     ? `${stopsMatch[1]}S`
     : optimalStops != null
       ? `${optimalStops}S`
-      : '—';
+      : '-';
   const parenMatch = raw.match(/\(([^)]+)\)/);
   const inner = parenMatch ? parenMatch[1] : raw;
   const lapMatch = inner.match(/L(?:ap)?\s*(\d+(?:\s*[,/&-]\s*\d+)*)/i);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import type { SeasonStandingsAnalytics } from './standingsAnalytics';
 
@@ -37,7 +38,7 @@ export function PointsHeatmap({
             aria-controls="standings-heatmap-collapse"
             onClick={() => setShowHeatmap((v) => !v)}
           >
-            {showHeatmap ? 'HIDE MATRIX' : 'SHOW MATRIX'}
+            {showHeatmap ? 'Hide matrix' : 'Show matrix'}
           </button>
         </div>
       </div>
@@ -73,7 +74,7 @@ export function PointsHeatmap({
                         </th>
                       );
                     })}
-                    <th scope="col" className="num">PTS</th>
+                    <th scope="col" className="num">Pts</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -96,25 +97,32 @@ export function PointsHeatmap({
                             type="button"
                             className={`heatmap-driver-btn mono ${isRowIsolated ? 'active' : ''}`}
                             aria-pressed={isRowIsolated}
-                            title={`Isolate ${row.abbr} in Title Race chart`}
+                            title={`Isolate ${formatDriverName(row.abbr, 'full')} in Title Race chart`}
                             onClick={() => onIsolateDriver(row.abbr)}
                           >
                             <span className="team-stripe" style={{ background: getTeamColor(row.team), height: 11 }} />
                             <strong>{row.abbr}</strong>
                             {hasSwap && (
-                              <span
-                                className="heatmap-swap-badge"
-                                title={`Team swap: ${row.teams.join(' → ')}`}
-                              >
-                                SWAP
-                              </span>
+                              <>
+                                <span
+                                  className="heatmap-swap-badge"
+                                  title={`Team swap: ${row.teams.join(' → ')}`}
+                                >
+                                  SWAP
+                                </span>
+                                <span
+                                  className="heatmap-swap-dot"
+                                  title={`Team swap: ${row.teams.join(' → ')}`}
+                                  aria-label={`Team swap: ${row.teams.join(' → ')}`}
+                                />
+                              </>
                             )}
                           </button>
                         </td>
                         {analytics.rounds.map((r, rIdx) => {
                           const cell = row.cells[rIdx];
                           if (!cell) {
-                            const emptyTip = `${row.abbr} did not enter R${r.round_num ?? rIdx + 1}`;
+                            const emptyTip = `${formatDriverName(row.abbr, 'full')} did not enter R${r.round_num ?? rIdx + 1}`;
                             return (
                               <td
                                 key={r.track_key}
@@ -132,7 +140,7 @@ export function PointsHeatmap({
                                   }
                                 }}
                               >
-                                —
+                                -
                               </td>
                             );
                           }
@@ -154,7 +162,7 @@ export function PointsHeatmap({
                             cls = 'heatmap-mid';
                             label = cell.totalPts.toFixed(0);
                           }
-                          const tip = `${cell.team} · GP ${cell.gpPts.toFixed(0)}${cell.sprintPts > 0 ? ` + Spr ${cell.sprintPts.toFixed(0)}` : ''} · ${cell.status ?? '—'}`;
+                          const tip = `${cell.team} · GP ${cell.gpPts.toFixed(0)}${cell.sprintPts > 0 ? ` + Spr ${cell.sprintPts.toFixed(0)}` : ''} · ${cell.status ?? '-'}`;
                           return (
                             <td
                               key={r.track_key}

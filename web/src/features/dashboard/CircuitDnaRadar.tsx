@@ -16,10 +16,10 @@ export function CircuitDnaRadar({ rounds, selectedRound, motionEnabled }: Circui
 
   const dnaStats = useMemo(() => {
     const axes = [
-      { key: 'full_throttle_pct' as const, label: 'THROTTLE', unit: '%' },
-      { key: 'turns' as const, label: 'TURNS', unit: '' },
+      { key: 'full_throttle_pct' as const, label: 'Throttle', unit: '%' },
+      { key: 'turns' as const, label: 'Turns', unit: '' },
       { key: 'drs_zones' as const, label: 'DRS', unit: '' },
-      { key: 'track_length_km' as const, label: 'LENGTH', unit: 'km' },
+      { key: 'track_length_km' as const, label: 'Length', unit: 'km' },
     ];
     return axes.map((ax) => {
       if (rounds.length === 0) {
@@ -45,8 +45,8 @@ export function CircuitDnaRadar({ rounds, selectedRound, motionEnabled }: Circui
     enabled: motionEnabled && dnaInView,
   });
 
-  const W = 330;
-  const H = 172;
+  const W = 360;
+  const H = 190;
   const cx = W / 2;
   const cy = H / 2;
   const R = 50;
@@ -66,10 +66,10 @@ export function CircuitDnaRadar({ rounds, selectedRound, motionEnabled }: Circui
     <div className="panel">
       <div className="panel-header">
         <div className="panel-title">
-          <Compass size={13} color="var(--ice)" aria-hidden="true" />
+          <Compass size={13} color="var(--text-secondary)" aria-hidden="true" />
           Track DNA Telemetry Profile
         </div>
-        <div className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 10, color: 'var(--text-muted)' }}>
+        <div className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 11, color: 'var(--text-muted)' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <i style={{ width: 8, height: 2, background: 'var(--ice)', display: 'inline-block' }} /> {selectedRound.track_key.toUpperCase()}
           </span>
@@ -90,9 +90,9 @@ export function CircuitDnaRadar({ rounds, selectedRound, motionEnabled }: Circui
         <svg
           ref={dnaRef}
           viewBox={`0 0 ${W} ${H}`}
-          style={{ width: '100%', maxWidth: 330, height: 'auto', display: 'block' }}
+          style={{ width: '100%', maxWidth: 360, height: 'auto', display: 'block' }}
           role="img"
-          aria-label={`4-axis track telemetry radar for ${selectedRound.display_name}`}
+          aria-label={`Circuit profile chart for ${selectedRound.display_name}`}
           onMouseLeave={() => setDnaHoverKey(null)}
         >
           {[0.4, 0.7, 1].map((r) => (
@@ -129,7 +129,7 @@ export function CircuitDnaRadar({ rounds, selectedRound, motionEnabled }: Circui
               <g
                 key={st.key}
                 className="dna-axis-hit svg-focus-target"
-                role="button"
+                role="graphics-symbol"
                 tabIndex={0}
                 aria-label={`${st.label}: ${st.cur}${st.unit}, season average ${st.avg.toFixed(1)}${st.unit}`}
                 onMouseEnter={() => setDnaHoverKey(st.key)}
@@ -151,7 +151,7 @@ export function CircuitDnaRadar({ rounds, selectedRound, motionEnabled }: Circui
                   textAnchor={anchor}
                   fill={isHot ? 'var(--ice)' : 'var(--svg-axis)'}
                   fontFamily="var(--font-mono)"
-                  fontSize="10"
+                  fontSize="11.5"
                   fontWeight={isHot ? '700' : '400'}
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, TrendingUp, Trophy } from 'lucide-react';
 import { api } from '../../shared/api/mappers';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
+import { DriverName } from '../../shared/components/DriverName';
 import {
   copyStandingsCardPng,
   copyTextToClipboard,
@@ -229,8 +231,8 @@ export function StandingsView({
   const canPrevRound = roundIdx > 0;
   const canNextRound = roundIdx >= 0 && roundIdx < calendarRounds.length - 1;
   const throughLabel = selectedRound
-    ? `THROUGH R${String(selectedRound.round_number).padStart(2, '0')}`
-    : 'THROUGH ROUND';
+    ? `Through R${String(selectedRound.round_number).padStart(2, '0')}`
+    : 'Through round';
 
   const stepRound = (delta: -1 | 1) => {
     if (!onSelectRound || roundIdx < 0) return;
@@ -254,10 +256,11 @@ export function StandingsView({
     if (!analytics) return '';
     if (boardTab === 'wdc') {
       return rowsToCsv(
-        ['Pos', 'Driver', 'Team', 'Points', 'Wins', 'Podiums', 'Poles', 'Top10', 'Best', 'DNF'],
+        ['Pos', 'Driver', 'DriverName', 'Team', 'Points', 'Wins', 'Podiums', 'Poles', 'Top10', 'Best', 'DNF'],
         sortedWdc.map((d) => [
           d.rank,
           d.abbr,
+          formatDriverName(d.abbr, 'full'),
           d.team,
           d.points,
           d.wins,
@@ -291,8 +294,8 @@ export function StandingsView({
       );
     }
     return rowsToCsv(
-      ['Pos', 'Driver', 'Team', 'SprintPoints', 'Wins', 'Podiums', 'Entries'],
-      sortedSprintWdc.map((d) => [d.rank, d.abbr, d.team, d.points, d.wins, d.podiums, d.entries]),
+      ['Pos', 'Driver', 'DriverName', 'Team', 'SprintPoints', 'Wins', 'Podiums', 'Entries'],
+      sortedSprintWdc.map((d) => [d.rank, d.abbr, formatDriverName(d.abbr, 'full'), d.team, d.points, d.wins, d.podiums, d.entries]),
     );
   };
 
@@ -321,7 +324,7 @@ export function StandingsView({
     const scopeLabel =
       standingsMode === 'through' && selectedRound
         ? throughLabel
-        : `FULL SEASON`;
+        : `Full season`;
     if (exportPreset === 'wdc') {
       return {
         preset: 'wdc',
@@ -330,7 +333,7 @@ export function StandingsView({
         roundsCount: analytics.rounds.length,
         rows: analytics.wdc.slice(0, 10).map((d, i) => ({
           rank: i + 1,
-          label: d.abbr,
+          label: formatDriverName(d.abbr, 'short'),
           subLabel: d.team,
           teamColor: getTeamColor(d.team),
           points: d.points,
@@ -453,7 +456,7 @@ export function StandingsView({
                   onClick={() => setBoardTab('sprint')}
                   onKeyDown={(e) => handleBoardTabKeyDown(e, 2)}
                 >
-                  SPRINT
+                  Sprint
                 </button>
               </div>
             </div>
@@ -468,7 +471,7 @@ export function StandingsView({
                       aria-pressed={standingsMode === 'full'}
                       onClick={() => onStandingsModeChange('full')}
                     >
-                      FULL SEASON
+                      Full season
                     </button>
                     <button
                       type="button"
@@ -497,8 +500,8 @@ export function StandingsView({
             <div className="selector-meta-group">
               <span className="badge mono selector-pill">
                 {standingsMode === 'through' && selectedRound
-                  ? `${analytics.rounds.length} ROUNDS · ${throughLabel}`
-                  : `${analytics.rounds.length} ROUNDS COMPLETED`}
+                  ? `${analytics.rounds.length} rounds · ${throughLabel}`
+                  : `${analytics.rounds.length} rounds completed`}
               </span>
             </div>
           )}
@@ -562,7 +565,7 @@ export function StandingsView({
               <div className="panel standings-table-panel">
                 <div className="panel-header">
                   <span className="panel-title">
-                    <Trophy size={13} color="var(--amber)" aria-hidden="true" />
+                    <Trophy size={13} color="var(--medal-gold)" aria-hidden="true" />
                     Sprint Drivers' Standings ({year})
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -574,7 +577,7 @@ export function StandingsView({
                       title="Download Sprint drivers leaderboard as .csv file"
                     >
                       <Download size={11} aria-hidden="true" />
-                      {downloadedCsv ? 'SAVED' : 'EXPORT CSV'}
+                      {downloadedCsv ? 'Saved' : 'Export CSV'}
                     </button>
                     <button
                       type="button"
@@ -584,7 +587,7 @@ export function StandingsView({
                       title="Copy Sprint drivers leaderboard as CSV"
                     >
                       {copiedCsv ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
-                      {copiedCsv ? 'COPIED' : 'COPY CSV'}
+                      {copiedCsv ? 'Copied' : 'Copy CSV'}
                     </button>
                     <span className="badge mono">{analytics.sprintWdc.length} Drivers</span>
                   </div>
@@ -631,12 +634,12 @@ export function StandingsView({
                                 <div className="driver-cell">
                                   <span className="team-stripe" style={{ background: getTeamColor(d.team), height: 15 }} />
                                   <span className="driver-inline-cell">
-                                    <span className="driver-abbr">{d.abbr}</span>
+                                    <span className="driver-abbr"><DriverName code={d.abbr} /></span>
                                     <span className="driver-team-inline">{d.team}</span>
                                   </span>
                                 </div>
                               </td>
-                              <td className="num mono" style={{ fontWeight: 700, color: 'var(--ice)' }}>{d.points.toFixed(0)}</td>
+                              <td className="num mono" style={{ fontWeight: 700, color: 'var(--text)' }}>{d.points.toFixed(0)}</td>
                               <td className="num mono">{d.wins}</td>
                               <td className="num mono">{d.podiums}</td>
                               <td className="num mono">{d.entries}</td>
@@ -652,7 +655,7 @@ export function StandingsView({
               <div className="panel standings-table-panel">
                 <div className="panel-header">
                   <span className="panel-title">
-                    <Trophy size={13} color="var(--ice)" aria-hidden="true" />
+                    <Trophy size={13} color="var(--text-secondary)" aria-hidden="true" />
                     Sprint Constructors' Standings ({year})
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -706,7 +709,7 @@ export function StandingsView({
                                   <span style={{ fontWeight: 600 }}>{c.team}</span>
                                 </div>
                               </td>
-                              <td className="num mono" style={{ fontWeight: 700, color: 'var(--ice)' }}>{c.points.toFixed(0)}</td>
+                              <td className="num mono" style={{ fontWeight: 700, color: 'var(--text)' }}>{c.points.toFixed(0)}</td>
                               <td className="num mono">{c.wins}</td>
                               <td className="num mono">{c.podiums}</td>
                               <td className="num mono">{c.entries}</td>
@@ -720,8 +723,7 @@ export function StandingsView({
               </div>
             </div>
           ) : (
-          <div className="grid-2">
-            {/* Title Race Chart */}
+          <div className="grid-2 standings-split-grid">
             <TitleRaceChart
               year={year}
               analytics={analytics}
@@ -796,14 +798,14 @@ export function StandingsView({
             const rows = isWcc ? proj.constructors.slice(0, 6) : proj.drivers.slice(0, 8);
             if (rows.length === 0) return null;
             return (
-              <div className="panel standings-table-panel" style={{ marginTop: 14 }} aria-label="Championship trajectory projection">
+              <div className="panel standings-table-panel" style={{ marginTop: 14 }} aria-label="Projected final championship standings">
                 <div className="panel-header">
                   <span className="panel-title">
-                    <TrendingUp size={13} color="var(--ice)" aria-hidden="true" />
+                    <TrendingUp size={13} color="var(--text-secondary)" aria-hidden="true" />
                     Title Probability &amp; Projected Final Standings
                   </span>
                   <span className="badge mono">
-                    {proj.remaining_rounds} ROUND{proj.remaining_rounds === 1 ? '' : 'S'} REMAINING · 10,000 MONTE CARLO DRAWS
+                    {proj.remaining_rounds} round{proj.remaining_rounds === 1 ? '' : 's'} remaining · 10,000 Monte Carlo draws
                   </span>
                 </div>
                 <div className="table-wrap">
@@ -815,7 +817,7 @@ export function StandingsView({
                         <th scope="col" className="num">Current</th>
                         <th scope="col" className="num">Proj Mean</th>
                         <th scope="col" className="num">P10–P90 Band</th>
-                        <th scope="col" style={{ minWidth: 160 }}>P(Champion)</th>
+                        <th scope="col" className="col-proj-prob">P(Champion)</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -830,7 +832,9 @@ export function StandingsView({
                             <td>
                               <div className="driver-cell">
                                 <span className="team-stripe" style={{ background: color, height: 14 }} />
-                                <strong className="driver-abbr">{key}</strong>
+                                <strong className="driver-abbr">
+                                  {'abbr' in item ? <DriverName code={key} /> : key}
+                                </strong>
                                 {'abbr' in item && (
                                   <span className="driver-team-inline">{item.team}</span>
                                 )}
@@ -839,7 +843,7 @@ export function StandingsView({
                             <td className="num mono">
                               {item.current_points.toFixed(0)}
                             </td>
-                            <td className="num mono" style={{ color: 'var(--ice)', fontWeight: 700 }}>
+                            <td className="num mono" style={{ color: 'var(--text)', fontWeight: 700 }}>
                               {item.proj_points_mean.toFixed(1)}
                             </td>
                             <td className="num mono" style={{ color: 'var(--text-secondary)' }}>

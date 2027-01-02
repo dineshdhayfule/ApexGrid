@@ -16,6 +16,7 @@ import { ErrorBanner } from '../../shared/components/ErrorBanner';
 import { RoundStepper } from '../../shared/components/RoundStepper';
 import { SeasonSelector } from '../../shared/components/SeasonSelector';
 import { formatCompactModel, normalizePct, STAGE_LABELS } from '../../shared/utils/format';
+import { DriverName } from '../../shared/components/DriverName';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
 import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import { CircuitDnaRadar } from './CircuitDnaRadar';
@@ -71,23 +72,23 @@ function getStagesForSessionSlug(
   const s = slug.toLowerCase();
   if (s === 'fp1') {
     return [
-      { key: 'pre_fp1', label: 'PRE-FP1' },
+      { key: 'pre_fp1', label: 'Pre-FP1' },
       { key: 'after_fp1', label: 'FP1' },
     ];
   }
   if (s === 'fp2') return [{ key: 'after_fp2', label: 'FP2' }];
   if (s === 'fp3') return [{ key: 'after_fp3', label: 'FP3' }];
   if (s === 'sprint_qualifying' || s === 'sprint_shootout') {
-    return [{ key: 'after_sprint_qualifying', label: 'SPRINT Q' }];
+    return [{ key: 'after_sprint_qualifying', label: 'Sprint Q' }];
   }
   if (s === 'sprint_race' || s === 'sprint') {
-    return [{ key: 'after_sprint_race', label: 'SPRINT' }];
+    return [{ key: 'after_sprint_race', label: 'Sprint' }];
   }
-  if (s === 'qualifying') return [{ key: 'after_qualifying', label: 'QUALI' }];
+  if (s === 'qualifying') return [{ key: 'after_qualifying', label: 'Quali' }];
   if (s === 'race') {
     return [
-      { key: 'before_race', label: 'PRE-RACE' },
-      { key: 'post_race', label: 'POST-RACE' },
+      { key: 'before_race', label: 'Pre-race' },
+      { key: 'post_race', label: 'Post-race' },
     ];
   }
   return [];
@@ -243,9 +244,9 @@ export function DashboardView({
   const animElevation = useAnimatedNumber(circuitMeta?.elevationM ?? null, { durationMs: 900, enabled: motionEnabled });
   const animTrackLen = useAnimatedNumber(trackLenKm, { durationMs: 900, enabled: motionEnabled });
   const animThrottle = useAnimatedNumber(selectedRound?.topology.full_throttle_pct ?? null, { durationMs: 900, enabled: motionEnabled });
-  const p1WinPct = animP1Win != null ? `${animP1Win.toFixed(1)}%` : '—';
+  const p1WinPct = animP1Win != null ? `${animP1Win.toFixed(1)}%` : '-';
   const trackLenFormatted = useMemo(() => {
-    if (animTrackLen == null) return selectedRound?.topology.track_length_km ?? '—';
+    if (animTrackLen == null) return selectedRound?.topology.track_length_km ?? '-';
     const rawStr = trackLenKm != null ? String(trackLenKm) : '';
     const decMatch = rawStr.split('.')[1];
     const decimals = decMatch ? Math.min(3, decMatch.length) : 2;
@@ -262,7 +263,7 @@ export function DashboardView({
       ? `${Math.round(activeWeights.rf * 100)}/${Math.round(activeWeights.xgb * 100)}/${Math.round(activeWeights.ridge * 100)}`
       : rawModelName && rawModelName.toLowerCase() !== 'auto'
         ? formatCompactModel(rawModelName)
-        : '—';
+        : '-';
 
   const currentIndex = selectedRound
     ? rounds.findIndex((r) => r.track_key === selectedRound.track_key)
@@ -307,7 +308,7 @@ export function DashboardView({
             {selectedRound ? selectedRound.display_name : `Circuit Explorer (${year})`}
           </h1>
           {selectedRound?.is_sprint && (
-            <span className="badge badge-amber">SPRINT</span>
+            <span className="badge badge-amber">Sprint</span>
           )}
         </div>
       </div>
@@ -350,7 +351,7 @@ export function DashboardView({
                 {(weekendRangeLabel || selectedRound.event_date) && (
                   <div className="pitwall-ribbon-meta">
                     <span className="pitwall-meta-date mono">
-                      <Calendar size={11} color="var(--ice)" aria-hidden="true" />
+                      <Calendar size={11} color="var(--text-secondary)" aria-hidden="true" />
                       {weekendRangeLabel || selectedRound.event_date}
                     </span>
                   </div>
@@ -361,7 +362,7 @@ export function DashboardView({
                   onClick={() => onInspectStage(selectedRound, defaultQuickStage)}
                 >
                   <Play size={12} aria-hidden="true" />
-                  INSPECT PREDICTION
+                  Inspect Prediction
                 </button>
               </div>
             )}
@@ -402,7 +403,7 @@ export function DashboardView({
                   .join(' ');
                 const countdownText =
                   isLive
-                    ? 'IN PROGRESS'
+                    ? 'In progress'
                     : !isCompleted && Number.isFinite(sessStartMs) && sessStartMs > nowMs
                       ? `T− ${formatCountdown(sessStartMs - nowMs)}`
                       : null;
@@ -415,13 +416,13 @@ export function DashboardView({
                         {isLive ? (
                           <span className="badge badge-red pitwall-status-badge">
                             <span className="live-dot live-dot-red" aria-hidden="true" />
-                            LIVE
+                            Live
                           </span>
                         ) : isCompleted ? (
-                          <span className="badge badge-green pitwall-status-badge">COMPLETED</span>
+                          <span className="badge badge-green pitwall-status-badge">Completed</span>
                         ) : (
                           <span className={`badge pitwall-status-badge ${isNext ? 'badge-ice' : 'badge-amber'}`}>
-                            UPCOMING
+                            Upcoming
                           </span>
                         )}
                       </div>
@@ -446,7 +447,7 @@ export function DashboardView({
                           <div className="pitwall-time-row">
                             <span className="pitwall-time-label">Your Time</span>
                             <span className="pitwall-time-local">
-                              {fmt.localHm} LOCAL{fmt.isDayShifted ? ` (${fmt.localDay})` : ''}
+                              {fmt.localHm} local{fmt.isDayShifted ? ` (${fmt.localDay})` : ''}
                             </span>
                           </div>
                         </div>
@@ -474,7 +475,7 @@ export function DashboardView({
                             ? 'Eval'
                             : isReady
                               ? 'Ready'
-                              : '—';
+                              : '-';
                           return (
                             <button
                               key={st.key}
@@ -548,7 +549,7 @@ export function DashboardView({
                   className="panel-title blueprint-panel-title"
                   title={`${selectedRound.circuit_name} · ${selectedRound.location ? `${selectedRound.location}, ` : ''}${selectedRound.country}`}
                 >
-                  <Compass size={13} color="var(--ice)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                  <Compass size={13} color="var(--text-secondary)" style={{ flexShrink: 0 }} aria-hidden="true" />
                   <span>
                     {selectedRound.circuit_name} · {selectedRound.location ? `${selectedRound.location}, ` : ''}
                     {selectedRound.country}
@@ -563,7 +564,7 @@ export function DashboardView({
                         onPrev={() => canPrev && onSelectRound(rounds[currentIndex - 1])}
                         onNext={() => canNext && onSelectRound(rounds[currentIndex + 1])}
                       />
-                      <span className="mono" style={{ fontSize: 10, color: 'var(--text-secondary)', minWidth: 28, textAlign: 'center' }}>
+                      <span className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)', minWidth: 28, textAlign: 'center' }}>
                         R{String(selectedRound.round_number).padStart(2, '0')}
                       </span>
                     </div>
@@ -575,10 +576,10 @@ export function DashboardView({
                       className={`btn-markings ${showMarkings ? 'active' : ''}`}
                       onClick={() => setShowMarkings((v) => !v)}
                     >
-                      MARKINGS: {showMarkings ? 'ON' : 'OFF'}
+                      Markings: {showMarkings ? 'On' : 'Off'}
                     </button>
                     {selectedRound.topology.first_gp_year && (
-                      <span className="badge mono">FIRST GP {selectedRound.topology.first_gp_year}</span>
+                      <span className="badge mono">First GP {selectedRound.topology.first_gp_year}</span>
                     )}
                   </div>
                 </div>
@@ -594,19 +595,19 @@ export function DashboardView({
                   <div className="panel-elevated track-info-cell">
                     <span className="kpi-label">Race Distance</span>
                     <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                      {animRaceDist !== null ? `${animRaceDist.toFixed(2)} km` : '—'}
+                      {animRaceDist !== null ? `${animRaceDist.toFixed(2)} km` : '-'}
                     </span>
                   </div>
                   <div className="panel-elevated track-info-cell">
                     <span className="kpi-label">Direction</span>
                     <span className="mono" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>
-                      {circuitMeta?.direction ?? '—'}
+                      {circuitMeta?.direction ?? '-'}
                     </span>
                   </div>
                   <div className="panel-elevated track-info-cell" title="Total track elevation change (max minus min altitude)">
                     <span className="kpi-label">Elev. Δ</span>
-                    <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--ice)' }}>
-                      {animElevation != null ? `${Math.round(animElevation)} m` : '—'}
+                    <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
+                      {animElevation != null ? `${Math.round(animElevation)} m` : '-'}
                     </span>
                   </div>
                   <div className="panel-elevated track-info-cell">
@@ -623,7 +624,7 @@ export function DashboardView({
               <div className="panel">
                 <div className="panel-header panel-header-inline">
                   <div className="panel-title">
-                    <Activity size={13} color="var(--ice)" aria-hidden="true" />
+                    <Activity size={13} color="var(--text-secondary)" aria-hidden="true" />
                     Simulation Snapshot
                   </div>
                   <span className="badge mono">{STAGE_LABELS[defaultQuickStage] || defaultQuickStage}</span>
@@ -645,12 +646,12 @@ export function DashboardView({
                     <div className="panel-elevated track-info-cell">
                       <span className="kpi-label">Predicted P1</span>
                       <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                        {p1Row ? p1Row.abbreviation : '—'}
+                        {p1Row ? <DriverName code={p1Row.abbreviation} /> : '-'}
                       </span>
                     </div>
                     <div className="panel-elevated track-info-cell">
                       <span className="kpi-label">Win Prob</span>
-                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--ice)' }}>
+                      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
                         {p1WinPct}
                       </span>
                     </div>
@@ -678,7 +679,7 @@ export function DashboardView({
                           ? prediction?.n_simulations_estimated
                             ? `~${Math.round(animDraws).toLocaleString()} est.`
                             : Math.round(animDraws).toLocaleString()
-                          : '—'}
+                          : '-'}
                       </span>
                     </div>
                   </div>
@@ -689,17 +690,17 @@ export function DashboardView({
               <div className="dash-kpi-grid">
                 <div className="kpi">
                   <span className="kpi-label">Circuit Type</span>
-                  <span className="kpi-value kpi-value-md ice" style={{ textTransform: 'uppercase' }}>
+                  <span className="kpi-value kpi-value-md ice" >
                     {selectedRound.topology.circuit_type}
                   </span>
                   <div className="kpi-footer">
                     <div className="kpi-meta-row">
                       <span>Downforce</span>
-                      <strong>{selectedRound.topology.downforce_level ?? '—'}</strong>
+                      <strong>{selectedRound.topology.downforce_level ?? '-'}</strong>
                     </div>
                     <div className="kpi-meta-row">
                       <span>Tyre Stress</span>
-                      <strong>{selectedRound.topology.tyre_stress ?? '—'}</strong>
+                      <strong>{selectedRound.topology.tyre_stress ?? '-'}</strong>
                     </div>
                   </div>
                 </div>
@@ -712,21 +713,21 @@ export function DashboardView({
                   <div className="kpi-footer">
                     <div className="kpi-meta-row">
                       <span>Laps</span>
-                      <strong>{selectedRound.topology.laps ?? '—'}</strong>
+                      <strong>{selectedRound.topology.laps ?? '-'}</strong>
                     </div>
                     <div className="kpi-meta-row">
                       <span>Avg Record Speed</span>
-                      <strong>{avgRecordSpeedKmh !== null ? `${avgRecordSpeedKmh} km/h` : '—'}</strong>
+                      <strong>{avgRecordSpeedKmh !== null ? `${avgRecordSpeedKmh} km/h` : '-'}</strong>
                     </div>
                   </div>
                 </div>
                 <div className="kpi">
                   <span className="kpi-label">Turns / DRS</span>
                   <span className="kpi-value">
-                    {selectedRound.topology.turns ?? '—'}
+                    {selectedRound.topology.turns ?? '-'}
                     <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>
                       {' / '}
-                      {selectedRound.topology.drs_zones ?? '—'}
+                      {selectedRound.topology.drs_zones ?? '-'}
                     </span>
                   </span>
                   <div className="kpi-footer">
@@ -735,19 +736,19 @@ export function DashboardView({
                       <strong>
                         {selectedRound.topology.overtaking_ease != null
                           ? `${selectedRound.topology.overtaking_ease.toFixed(2)} / 1.0`
-                          : '—'}
+                          : '-'}
                       </strong>
                     </div>
                     <div className="kpi-meta-row">
                       <span>Corner Density</span>
-                      <strong>{cornerDensity !== null ? `${cornerDensity} turns/km` : '—'}</strong>
+                      <strong>{cornerDensity !== null ? `${cornerDensity} turns/km` : '-'}</strong>
                     </div>
                   </div>
                 </div>
                 <div className="kpi">
                   <span className="kpi-label">Full Throttle</span>
                   <span className="kpi-value">
-                    {animThrottle != null ? `${Math.round(animThrottle)}` : (selectedRound.topology.full_throttle_pct ?? '—')}%
+                    {animThrottle != null ? `${Math.round(animThrottle)}` : (selectedRound.topology.full_throttle_pct ?? '-')}%
                   </span>
                   <div className="metric-bar-track" aria-hidden="true">
                     <div
@@ -778,18 +779,18 @@ export function DashboardView({
                       <strong>{STAGE_LABELS[defaultQuickStage] || defaultQuickStage}</strong>
                     </div>
                     <div className="kpi-meta-row">
-                      <span>Grid / Leakage</span>
+                      <span>Grid / Walk-Fwd</span>
                       <strong>
                         {selectedRound.readiness.expected_grid_size} ·{' '}
-                        {selectedRound.readiness.can_walk_forward ? 'WF PASS' : 'WF OFF'}
+                        {selectedRound.readiness.can_walk_forward ? 'WF pass' : 'WF off'}
                       </strong>
                     </div>
                   </div>
                 </div>
                 <div className="kpi">
                   <span className="kpi-label">Lap Record</span>
-                  <span className="kpi-value kpi-value-md ice">
-                    {selectedRound.topology.lap_record?.time ?? '—'}
+                  <span className="kpi-value kpi-value-md">
+                    {selectedRound.topology.lap_record?.time ?? '-'}
                   </span>
                   <div className="kpi-footer">
                     <div className="kpi-meta-row">
@@ -802,7 +803,7 @@ export function DashboardView({
                     </div>
                     <div className="kpi-meta-row">
                       <span>Pace / km</span>
-                      <strong>{paceSecPerKm !== null ? `${paceSecPerKm} s/km` : '—'}</strong>
+                      <strong>{paceSecPerKm !== null ? `${paceSecPerKm} s/km` : '-'}</strong>
                     </div>
                   </div>
                 </div>
@@ -832,11 +833,11 @@ export function DashboardView({
             <div className="panel-header">
               <div className="panel-title">
                 <Activity size={13} color="var(--red-text)" aria-hidden="true" />
-                Readiness &amp; Leakage Audit
+                Archive Readiness Check
               </div>
               <div className="readiness-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span className={statusBadgeClass(selectedRound.readiness.is_ready ? 'OK' : 'BLOCKED')}>
-                  {selectedRound.readiness.is_ready ? 'READY' : 'ACTION REQUIRED'}
+                  {selectedRound.readiness.is_ready ? 'READY' : 'Action required'}
                 </span>
                 <button
                   type="button"
@@ -845,7 +846,7 @@ export function DashboardView({
                   aria-controls="readiness-audit-log"
                   onClick={() => setShowReadinessLog((v) => !v)}
                 >
-                  {showReadinessLog ? 'HIDE LOG' : `READINESS LOG (${selectedRound.readiness.items.length})`}
+                  {showReadinessLog ? 'Hide log' : `Readiness log (${selectedRound.readiness.items.length})`}
                 </button>
               </div>
             </div>
@@ -854,7 +855,7 @@ export function DashboardView({
                 <div>
                   {selectedRound.readiness.items.length === 0 ? (
                     <div className="panel-body" style={{ color: 'var(--text-muted)' }}>
-                      No audit messages returned.
+                      No status messages.
                     </div>
                   ) : (
                     selectedRound.readiness.items.map((item, idx) => (

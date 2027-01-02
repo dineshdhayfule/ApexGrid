@@ -18,10 +18,9 @@
 .eval-rail-list {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 200px);
-  max-height: calc(100dvh - 200px);
+  max-height: none;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: visible;
 }
 
 .eval-rail-row {
@@ -74,9 +73,9 @@
 }
 
 .eval-rail-sub {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
@@ -100,8 +99,8 @@
 }
 
 .eval-detail .table-wrap {
-  max-height: 520px;
-  overflow-y: auto;
+  max-height: none;
+  overflow-y: visible;
 }
 
 .eval-detail .timing-table td {
@@ -117,9 +116,7 @@
 
 @media (max-width: 640px) {
   .tracker-stats-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
     min-width: 0;
     max-width: 100%;
     padding-bottom: 2px;
@@ -168,13 +165,14 @@
 }
 
 .tracker-chip-rd {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
 .tracker-chip-act {
   font-size: 11px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .tracker-round-chip.pos .tracker-chip-act {
@@ -191,7 +189,51 @@
 
 @media (max-width: 1160px) {
   .eval-kpi-strip {
-grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .eval-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+  .eval-rail-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(180px, 78%);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px;
+    padding: 8px;
+  }
+  .eval-rail-row {
+    scroll-snap-align: start;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .eval-rail-row > .badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .tracker-round-strip {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(58px, 1fr);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .tracker-round-chip {
+    scroll-snap-align: start;
+  }
+  .tracker-chip-rd {
+    font-size: 11px;
   }
 }
 
@@ -200,25 +242,48 @@ grid-template-columns: repeat(2, minmax(0, 1fr));
 position: static;
   }
   .eval-rail-list {
-max-height: 360px;
+    max-height: none;
   }
 }
 
-@media (min-width: 921px) {
+@media (min-width: 1160px) {
   .eval-charts-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
 }
 
-@media (max-width: 920px) {
+@media (max-width: 1159px) {
   .eval-charts-grid {
-grid-template-columns: 1fr;
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 768px) {
+  .tracker-panel .eval-chart-scroll .eval-chart-svg {
+    min-width: 780px;
+  }
   .eval-kpi-strip > :last-child:nth-child(odd) {
-grid-column: 1 / -1;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .tracker-panel .eval-chart-scroll {
+    overflow-x: auto;
+    padding-right: 12px;
+    -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 10px), rgba(0, 0, 0, 0.55) 100%);
+    mask-image: linear-gradient(to right, black 0, black calc(100% - 10px), rgba(0, 0, 0, 0.55) 100%);
+  }
+  .tracker-panel .eval-chart-scroll .eval-chart-svg {
+    width: 780px;
+    max-width: none;
+    min-width: 780px;
+    height: auto;
+  }
+  .eval-kpi-strip > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .svg-tick-minor {
+    display: none;
   }
 }
 

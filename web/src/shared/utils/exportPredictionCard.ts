@@ -1,4 +1,5 @@
 import { getPodiumColor } from './format';
+import { formatDriverName } from './driverNames';
 import {
   copyCanvasAsPng,
   downloadCanvasAsPng,
@@ -7,8 +8,9 @@ import {
   drawStandardCardFooter,
   drawStandardCardHeader,
   drawStatBar,
+  drawTruncatedText,
+  ensureCanvasFontsReady,
   formatWeightsSuffix,
-  getDriverFullName,
   isDriverClassified,
   safeExpFinish,
   safeFixed,
@@ -123,35 +125,29 @@ function drawSteppedPodium(
     const innerW = cardW - padX * 2;
 
     if (compact) {
-      const expY = bottomY - 14;
+      const expY = bottomY - 16;
       const winY = bottomY - 46;
-      const divY = winY - 24;
-      const teamY = divY - 14;
-      const nameY = teamY - 20;
-      const codeY = nameY - 52;
+      const divY = winY - 22;
+      const teamY = divY - 18;
+      const nameBaseline = teamY - 20;
+      const nameTop = nameBaseline - 18;
 
       ctx.fillStyle = accent;
-      ctx.font = '700 16px ui-monospace, Consolas, monospace';
-      ctx.fillText(`P${d.pos}`, cx + padX, isP1 ? cy + 28 : cy + 24);
+      ctx.font = '700 16px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.fillText(`P${d.pos}`, cx + padX, isP1 ? cy + 28 : cy + 26);
 
+      const fullName = formatDriverName(d.abbr, 'full', d.fullName) || d.abbr;
+      const barH = teamY + 2 - nameTop;
       ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
-      ctx.fillRect(cx + padX, codeY, 4, 34);
+      ctx.fillRect(cx + padX, nameTop, 4, barH);
+
       ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-      ctx.font = '800 38px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(d.abbr, cx + padX + 13, codeY + 30);
+      ctx.font = '700 21px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+      drawTruncatedText(ctx, fullName, cx + padX + 13, nameBaseline, innerW - 13);
 
-      const fullName = getDriverFullName(d.abbr, d.fullName);
-      if (fullName) {
-        ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-        ctx.font = '500 15px system-ui, -apple-system, Segoe UI, sans-serif';
-        ctx.fillText(fullName.slice(0, 26), cx + padX, nameY);
-      }
-
-      ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
-      ctx.fillRect(cx + padX, teamY - 10, 3, 12);
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '500 13px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText((d.team ?? '').slice(0, 26), cx + padX + 9, teamY);
+      ctx.font = '500 13px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+      drawTruncatedText(ctx, d.team ?? '', cx + padX + 13, teamY, innerW - 13);
 
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
       ctx.lineWidth = 1;
@@ -161,53 +157,46 @@ function drawSteppedPodium(
       ctx.stroke();
 
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '600 11px ui-monospace, Consolas, monospace';
-      ctx.fillText('WIN %', cx + padX, winY);
+      ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.fillText('Win %', cx + padX, winY);
       const winStr = `${safeFixed(d.winPct, 1)}%`;
       ctx.fillStyle = CANVAS_PALETTE.accentCyan;
-      ctx.font = '700 17px ui-monospace, Consolas, monospace';
+      ctx.font = '700 17px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillText(winStr, cx + cardW - padX - ctx.measureText(winStr).width, winY);
       drawStatBar(ctx, cx + padX, winY + 7, innerW, Number.isFinite(d.winPct) ? d.winPct : 0, CANVAS_PALETTE.accentCyan);
 
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '600 11px ui-monospace, Consolas, monospace';
-      ctx.fillText('PODIUM %  /  EXP', cx + padX, expY);
+      ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.fillText('Podium %  /  Exp', cx + padX, expY);
       const expStr = `${safeFixed(d.podPct, 1)}% · ${safeExpFinish(d.expFinish)}`;
       ctx.fillStyle = CANVAS_PALETTE.accentGreen;
-      ctx.font = '700 15px ui-monospace, Consolas, monospace';
+      ctx.font = '700 15px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillText(expStr, cx + cardW - padX - ctx.measureText(expStr).width, expY);
     } else {
       const expY = bottomY - 18;
       const podY = bottomY - 52;
-      const winY = bottomY - 94;
-      const divY = winY - 30;
-      const teamY = divY - 16;
-      const nameY = teamY - 22;
-      const codeY = nameY - 64;
+      const winY = bottomY - 90;
+      const divY = winY - 26;
+      const teamY = divY - 20;
+      const nameBaseline = teamY - 24;
+      const nameTop = nameBaseline - 22;
 
       ctx.fillStyle = accent;
-      ctx.font = '700 18px ui-monospace, Consolas, monospace';
-      ctx.fillText(`P${d.pos}`, cx + padX, isP1 ? cy + 32 : cy + 28);
+      ctx.font = '700 18px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.fillText(`P${d.pos}`, cx + padX, isP1 ? cy + 34 : cy + 30);
 
+      const fullName = formatDriverName(d.abbr, 'full', d.fullName) || d.abbr;
+      const barH = teamY + 2 - nameTop;
       ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
-      ctx.fillRect(cx + padX, codeY, 5, 42);
+      ctx.fillRect(cx + padX, nameTop, 5, barH);
 
       ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-      ctx.font = '800 46px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(d.abbr, cx + padX + 15, codeY + 37);
+      ctx.font = '700 26px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+      drawTruncatedText(ctx, fullName, cx + padX + 15, nameBaseline, innerW - 15);
 
-      const fullName = getDriverFullName(d.abbr, d.fullName);
-      if (fullName) {
-        ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-        ctx.font = '500 17px system-ui, -apple-system, Segoe UI, sans-serif';
-        ctx.fillText(fullName.slice(0, 26), cx + padX, nameY);
-      }
-
-      ctx.fillStyle = d.teamColor || CANVAS_PALETTE.accentCyan;
-      ctx.fillRect(cx + padX, teamY - 11, 3, 13);
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '500 14px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText((d.team ?? '').slice(0, 26), cx + padX + 10, teamY);
+      ctx.font = '500 14px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+      drawTruncatedText(ctx, d.team ?? '', cx + padX + 15, teamY, innerW - 15);
 
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
       ctx.lineWidth = 1;
@@ -217,29 +206,29 @@ function drawSteppedPodium(
       ctx.stroke();
 
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '600 12px ui-monospace, Consolas, monospace';
-      ctx.fillText('WIN %', cx + padX, winY);
+      ctx.font = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.fillText('Win %', cx + padX, winY);
       const winStr = `${safeFixed(d.winPct, 1)}%`;
       ctx.fillStyle = CANVAS_PALETTE.accentCyan;
-      ctx.font = '700 20px ui-monospace, Consolas, monospace';
+      ctx.font = '700 20px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillText(winStr, cx + cardW - padX - ctx.measureText(winStr).width, winY);
       drawStatBar(ctx, cx + padX, winY + 8, innerW, Number.isFinite(d.winPct) ? d.winPct : 0, CANVAS_PALETTE.accentCyan);
 
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '600 12px ui-monospace, Consolas, monospace';
-      ctx.fillText('PODIUM %', cx + padX, podY);
+      ctx.font = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.fillText('Podium %', cx + padX, podY);
       const podStr = `${safeFixed(d.podPct, 1)}%`;
       ctx.fillStyle = CANVAS_PALETTE.accentGreen;
-      ctx.font = '700 20px ui-monospace, Consolas, monospace';
+      ctx.font = '700 20px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillText(podStr, cx + cardW - padX - ctx.measureText(podStr).width, podY);
       drawStatBar(ctx, cx + padX, podY + 8, innerW, Number.isFinite(d.podPct) ? d.podPct : 0, CANVAS_PALETTE.accentGreen);
 
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '600 12px ui-monospace, Consolas, monospace';
-      ctx.fillText('EXP FINISH', cx + padX, expY);
+      ctx.font = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.fillText('Exp finish', cx + padX, expY);
       const expStr = safeExpFinish(d.expFinish);
       ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-      ctx.font = '700 20px ui-monospace, Consolas, monospace';
+      ctx.font = '700 20px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillText(expStr, cx + cardW - padX - ctx.measureText(expStr).width, expY);
     }
   }
@@ -295,18 +284,18 @@ function drawClassificationTable(
   };
 
   ctx.fillStyle = CANVAS_PALETTE.textMuted;
-  ctx.font = '700 11px ui-monospace, Consolas, monospace';
+  ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
   const hy = topY + 21;
-  ctx.fillText('PRED', xPred + 14, hy);
-  ctx.fillText('DRIVER / TEAM', xDriver + 8, hy);
-  drawRight('GRID / Δ', xGrid + cols.grid - 10, hy);
-  drawRight('EXP', xExp + cols.exp - 10, hy);
-  drawRight('WIN %', xWin + cols.win - 12, hy);
-  drawRight('POD %', xPod + cols.pod - 10, hy);
-  drawRight('PTS %', xPts + cols.pts - 10, hy);
+  ctx.fillText('Pred', xPred + 14, hy);
+  ctx.fillText('Driver / Team', xDriver + 8, hy);
+  drawRight('Grid / Δ', xGrid + cols.grid - 10, hy);
+  drawRight('Exp', xExp + cols.exp - 10, hy);
+  drawRight('Win %', xWin + cols.win - 12, hy);
+  drawRight('Pod %', xPod + cols.pod - 10, hy);
+  drawRight('Pts %', xPts + cols.pts - 10, hy);
   drawRight('DNF %', xDnf + cols.dnf - 10, hy);
   if (includeActuals) {
-    drawRight('ACT / ERR', xAct + cols.act - 14, hy);
+    drawRight('Act / Err', xAct + cols.act - 14, hy);
   }
 
   rows.forEach((r, idx) => {
@@ -325,24 +314,31 @@ function drawClassificationTable(
     }
 
     ctx.fillStyle = r.pos <= 3 ? getPodiumColor(r.pos) : CANVAS_PALETTE.textPrimary;
-    ctx.font = '700 14px ui-monospace, Consolas, monospace';
+    ctx.font = '700 14px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText(`P${r.pos}`, xPred + 14, textY);
 
     ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
     ctx.fillRect(xDriver + 8, ry + Math.round((rowH - 18) / 2), 4, 18);
     ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-    ctx.font = '700 14px ui-monospace, Consolas, monospace';
-    ctx.fillText(r.abbr, xDriver + 20, textY);
+    ctx.font = '700 13px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+    const driverLabel = includeActuals
+      ? formatDriverName(r.abbr, 'short', r.fullName)
+      : formatDriverName(r.abbr, 'full', r.fullName);
+    const driverMaxW = Math.max(80, cols.driver - 28);
+    const driverLabelW = drawTruncatedText(ctx, driverLabel, xDriver + 18, textY, driverMaxW);
 
     ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-    ctx.font = '500 13px system-ui, -apple-system, Segoe UI, sans-serif';
-    const maxTeamChars = includeActuals ? 19 : 30;
-    ctx.fillText((r.team ?? '').slice(0, maxTeamChars), xDriver + 62, textY);
+    ctx.font = '500 12px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+    const teamX = xDriver + 26 + driverLabelW;
+    const teamMaxW = xGrid - 8 - teamX;
+    if (teamMaxW > 36) {
+      drawTruncatedText(ctx, r.team ?? '', teamX, textY, teamMaxW);
+    }
 
-    const gridLabel = r.isPitLaneStart ? 'PL' : r.grid != null ? `P${r.grid}` : '—';
+    const gridLabel = r.isPitLaneStart ? 'pl' : r.grid != null ? `P${r.grid}` : '-';
     const deltaVal = r.delta ?? (r.grid != null ? r.grid - r.pos : null);
     const deltaStr = deltaVal != null ? (deltaVal > 0 ? `+${deltaVal}` : `${deltaVal}`) : '';
-    ctx.font = '600 13px ui-monospace, Consolas, monospace';
+    ctx.font = '600 13px "IBM Plex Mono", ui-monospace, monospace';
     const rightGridX = xGrid + cols.grid - 10;
     if (deltaVal !== null && deltaStr) {
       ctx.fillStyle = deltaVal > 0 ? CANVAS_PALETTE.accentGreen : deltaVal < 0 ? CANVAS_PALETTE.accentRedBright : CANVAS_PALETTE.textMuted;
@@ -356,12 +352,12 @@ function drawClassificationTable(
     }
 
     ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-    ctx.font = '600 13px ui-monospace, Consolas, monospace';
-    drawRight(r.expFinish != null && Number.isFinite(r.expFinish) ? r.expFinish.toFixed(1) : '—', xExp + cols.exp - 10, textY);
+    ctx.font = '600 13px "IBM Plex Mono", ui-monospace, monospace';
+    drawRight(r.expFinish != null && Number.isFinite(r.expFinish) ? r.expFinish.toFixed(1) : '-', xExp + cols.exp - 10, textY);
 
     const winPct = Number.isFinite(r.winPct) ? r.winPct : 0;
     const winLabel = `${safeFixed(winPct, 1)}%`;
-    ctx.font = '700 13px ui-monospace, Consolas, monospace';
+    ctx.font = '700 13px "IBM Plex Mono", ui-monospace, monospace';
     const barAreaX = xWin + 12;
     const barAreaW = cols.win - 80;
     const barH = 6;
@@ -380,7 +376,7 @@ function drawClassificationTable(
 
     const podPct = r.podPct != null && Number.isFinite(r.podPct) ? r.podPct : 0;
     ctx.fillStyle = podPct < 0.5 ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.accentGreen;
-    ctx.font = '600 13px ui-monospace, Consolas, monospace';
+    ctx.font = '600 13px "IBM Plex Mono", ui-monospace, monospace';
     drawRight(`${safeFixed(podPct, 1)}%`, xPod + cols.pod - 10, textY);
 
     const ptsPct = r.ptsPct != null && Number.isFinite(r.ptsPct) ? r.ptsPct : 0;
@@ -395,28 +391,28 @@ function drawClassificationTable(
       const classified = isDriverClassified(r.actualStatus, r.actualPos);
       const actLabel =
         r.actualPos == null && !r.actualStatus
-          ? '—'
+          ? '-'
           : !classified
             ? /dns|did not start/i.test(r.actualStatus ?? '')
               ? 'DNS'
               : 'DNF'
             : r.actualPos != null
               ? `P${r.actualPos}`
-              : '—';
+              : '-';
       const rightActX = xAct + cols.act - 14;
       if (classified && r.actualPos != null) {
         const err = r.pos - r.actualPos;
         const errStr = err === 0 ? '±0' : err > 0 ? `+${err}` : `${err}`;
         ctx.fillStyle = Math.abs(err) <= 1 ? CANVAS_PALETTE.accentGreen : Math.abs(err) === 2 ? CANVAS_PALETTE.textSecondary : CANVAS_PALETTE.accentAmber;
         const ew = ctx.measureText(errStr).width;
-        ctx.font = '700 12px ui-monospace, Consolas, monospace';
+        ctx.font = '700 12px "IBM Plex Mono", ui-monospace, monospace';
         ctx.fillText(errStr, rightActX - ew, textY);
         ctx.fillStyle = r.actualPos <= 3 ? getPodiumColor(r.actualPos) : CANVAS_PALETTE.textPrimary;
-        ctx.font = '700 13px ui-monospace, Consolas, monospace';
+        ctx.font = '700 13px "IBM Plex Mono", ui-monospace, monospace';
         drawRight(`${actLabel} `, rightActX - ew - 4, textY);
       } else {
-        ctx.fillStyle = actLabel === '—' ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.accentRedBright;
-        ctx.font = '700 13px ui-monospace, Consolas, monospace';
+        ctx.fillStyle = actLabel === '-' ? CANVAS_PALETTE.textMuted : CANVAS_PALETTE.accentRedBright;
+        ctx.font = '700 13px "IBM Plex Mono", ui-monospace, monospace';
         drawRight(actLabel, rightActX, textY);
       }
     }
@@ -440,24 +436,24 @@ export function renderPredictionCardCanvas(opts: PredictionExportOptions): HTMLC
 
   const baseModel = opts.modelLabel || 'Auto Walk-Forward';
   const weightsSuffix = formatWeightsSuffix(opts.weights, baseModel);
-  const leftFooter = `MODEL: ${baseModel}${weightsSuffix}`;
+  const leftFooter = `Model: ${baseModel}${weightsSuffix}`;
   const rightFooter = opts.nSimulations
     ? opts.nSimulationsEstimated
-      ? `~${opts.nSimulations.toLocaleString()} MONTE CARLO DRAWS (EST.)`
-      : `${opts.nSimulations.toLocaleString()} MONTE CARLO DRAWS`
-    : 'APEXGRID ARCHIVE';
+      ? `~${opts.nSimulations.toLocaleString()} Monte Carlo draws (est.)`
+      : `${opts.nSimulations.toLocaleString()} Monte Carlo draws`
+    : 'ApexGrid Archive';
 
   if (preset === 'podium') {
     drawStandardCardHeader(ctx, W, marginX, {
       badgeText: opts.stageLabel,
       title: `${opts.displayName} ${opts.year}`,
-      subtitle: 'PREDICTED PODIUM  ·  MONTE CARLO FORECAST',
+      subtitle: 'Predicted podium  ·  Monte Carlo forecast',
       compact: false,
       titleFontSize: 44,
       badgeFontSize: 14,
       subtitleGap: 30,
     });
-    drawSteppedPodium(ctx, W, marginX, opts.drivers, 540, 276, 298, false);
+    drawSteppedPodium(ctx, W, marginX, opts.drivers, 540, 236, 260, false);
     drawStandardCardFooter(ctx, W, marginX, 568, 598, leftFooter, rightFooter);
     return canvas;
   }
@@ -466,11 +462,11 @@ export function renderPredictionCardCanvas(opts: PredictionExportOptions): HTMLC
     drawStandardCardHeader(ctx, W, marginX, {
       badgeText: opts.stageLabel,
       title: `${opts.displayName} ${opts.year}`,
-      subtitle: 'PODIUM & TOP 10 FORECAST  ·  MONTE CARLO SIMULATION',
+      subtitle: 'Podium & Top 10 forecast  ·  Monte Carlo simulation',
       compact: true,
       badgeFontSize: 14,
     });
-    drawSteppedPodium(ctx, W, marginX, opts.drivers, 418, 214, 236, true);
+    drawSteppedPodium(ctx, W, marginX, opts.drivers, 418, 178, 198, true);
     const top10 = [...opts.drivers].sort((a, b) => a.pos - b.pos).slice(0, 10);
     drawClassificationTable(ctx, marginX, 444, 48, top10, Boolean(opts.includeActuals));
     drawStandardCardFooter(ctx, W, marginX, 982, 1012, leftFooter, rightFooter);
@@ -480,7 +476,7 @@ export function renderPredictionCardCanvas(opts: PredictionExportOptions): HTMLC
   drawStandardCardHeader(ctx, W, marginX, {
     badgeText: opts.stageLabel,
     title: `${opts.displayName} ${opts.year}`,
-    subtitle: 'FULL GRID CLASSIFICATION  ·  MONTE CARLO SIMULATION',
+    subtitle: 'Full grid classification  ·  Monte Carlo simulation',
     compact: true,
     badgeFontSize: 14,
   });
@@ -499,9 +495,12 @@ function filenameForPreset(opts: PredictionExportOptions): string {
 }
 
 export function downloadPredictionCardPng(opts: PredictionExportOptions): void {
-  downloadCanvasAsPng(renderPredictionCardCanvas(opts), filenameForPreset(opts));
+  void ensureCanvasFontsReady().then(() => {
+    downloadCanvasAsPng(renderPredictionCardCanvas(opts), filenameForPreset(opts));
+  });
 }
 
-export function copyPredictionCardPng(opts: PredictionExportOptions): Promise<boolean> {
+export async function copyPredictionCardPng(opts: PredictionExportOptions): Promise<boolean> {
+  await ensureCanvasFontsReady();
   return copyCanvasAsPng(renderPredictionCardCanvas(opts));
 }

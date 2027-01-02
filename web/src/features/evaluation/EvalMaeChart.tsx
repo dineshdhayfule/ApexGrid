@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useInView } from '../../shared/hooks/useInView';
+import { formatDriverName } from '../../shared/utils/driverNames';
 import { getTooltipFlipPosition } from './evalHelpers';
 import { computeMaeChartLayout, type ChartTipState } from './evalChartUtils';
 import type { SeasonOverviewRound } from '../../shared/api/types';
@@ -32,7 +33,7 @@ export function EvalMaeChart({
           <span className="badge">C1</span>
           MAE by Round ({year})
         </span>
-        <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><i style={{ width: 7, height: 7, borderRadius: 2, background: 'var(--ice)', display: 'inline-block' }} /> &le;2.5</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><i style={{ width: 7, height: 7, borderRadius: 2, background: 'var(--amber)', display: 'inline-block' }} /> &le;3.3</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><i style={{ width: 7, height: 7, borderRadius: 2, background: 'var(--red-text)', display: 'inline-block' }} /> &gt;3.3</span>
@@ -76,7 +77,7 @@ export function EvalMaeChart({
                     textAnchor="end"
                     fill="var(--svg-axis)"
                     fontFamily="var(--font-mono)"
-                    fontSize="9.5"
+                    fontSize="11.5"
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {v}
@@ -103,7 +104,7 @@ export function EvalMaeChart({
                   textAnchor="end"
                   fill="var(--ice)"
                   fontFamily="var(--font-mono)"
-                  fontSize="9.5"
+                  fontSize="11"
                   opacity="0.9"
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
@@ -130,7 +131,7 @@ export function EvalMaeChart({
                   textAnchor="end"
                   fill="var(--amber)"
                   fontFamily="var(--font-mono)"
-                  fontSize="9.5"
+                  fontSize="11"
                   opacity="0.9"
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
@@ -154,7 +155,7 @@ export function EvalMaeChart({
                 const label = `R${rd} ${r.display_name}: MAE ${mae !== null ? mae.toFixed(2) : 'N/A'}`;
                 const tip: ChartTipState = {
                   title: `R${rd} · ${r.display_name}`,
-                  sub: `MAE ${mae !== null ? mae.toFixed(2) : 'N/A'} · ${r.pred_winner ?? '—'} → ${r.actual_winner ?? '—'}`,
+                  sub: `MAE ${mae !== null ? mae.toFixed(2) : 'N/A'} · ${r.pred_winner ? formatDriverName(r.pred_winner, 'full') : '-'} → ${r.actual_winner ? formatDriverName(r.actual_winner, 'full') : '-'}`,
                   pctX: ((x + maeChart.barW / 2) / maeChart.W) * 100,
                 };
                 return (
@@ -214,9 +215,10 @@ export function EvalMaeChart({
                       x={x + maeChart.barW / 2}
                       y={maeChart.H - 10}
                       textAnchor="middle"
+                      className={idx !== 0 && idx !== rounds.length - 1 && idx !== Math.floor(rounds.length / 2) && idx % 4 !== 0 && !isActive ? 'svg-tick-minor' : undefined}
                       fill={isActive ? 'var(--ice)' : 'var(--svg-axis)'}
                       fontFamily="var(--font-mono)"
-                      fontSize="9.5"
+                      fontSize="11.5"
                       fontWeight={isActive ? '700' : '400'}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >

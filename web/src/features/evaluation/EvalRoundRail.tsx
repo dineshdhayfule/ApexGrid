@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import type { SeasonOverviewRound } from '../../shared/api/types';
+import { formatDriverName } from '../../shared/utils/driverNames';
 
 export type OutcomeFilter = 'all' | 'hit' | 'pod' | 'miss';
 
@@ -22,12 +23,12 @@ function isRoundEvaluated(r: Pick<SeasonOverviewRound, 'evaluated' | 'actual_win
 
 function outcomeTag(r: Pick<SeasonOverviewRound, 'evaluated' | 'actual_winner' | 'mae_expected' | 'winner_hit' | 'winner_in_podium'>): {
   cls: 'badge-green' | 'badge-amber' | 'badge-red' | '';
-  label: 'HIT' | 'POD' | 'MISS' | 'PENDING';
+  label: 'Hit' | 'Podium' | 'Miss' | 'Pending';
 } {
-  if (!isRoundEvaluated(r)) return { cls: '', label: 'PENDING' };
-  if (r.winner_hit) return { cls: 'badge-green', label: 'HIT' };
-  if (r.winner_in_podium) return { cls: 'badge-amber', label: 'POD' };
-  return { cls: 'badge-red', label: 'MISS' };
+  if (!isRoundEvaluated(r)) return { cls: '', label: 'Pending' };
+  if (r.winner_hit) return { cls: 'badge-green', label: 'Hit' };
+  if (r.winner_in_podium) return { cls: 'badge-amber', label: 'Podium' };
+  return { cls: 'badge-red', label: 'Miss' };
 }
 
 function shortGpName(name: string): string {
@@ -81,7 +82,7 @@ export const EvalRoundRail = memo(function EvalRoundRail({
     <aside className="panel eval-rail-panel" aria-label={`${year} round timing rail`}>
       <div className="panel-header">
         <span className="panel-title">Rounds ({year})</span>
-        <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+        <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
           {filteredRounds.length} / {rounds.length}
         </span>
       </div>
@@ -96,7 +97,7 @@ export const EvalRoundRail = memo(function EvalRoundRail({
               aria-pressed={filter === key}
               onClick={() => onFilterChange(key)}
             >
-              {key.toUpperCase()}
+              {key === 'pod' ? 'Pod' : key.charAt(0).toUpperCase() + key.slice(1)}
             </button>
           ))}
         </div>
@@ -132,9 +133,12 @@ export const EvalRoundRail = memo(function EvalRoundRail({
                 </span>
                 <span style={{ minWidth: 0 }}>
                   <div className="eval-rail-gp">{shortGpName(r.display_name)}</div>
-                  <div className="eval-rail-sub">
-                    {r.pred_winner ?? '—'} &rarr; {r.actual_winner ?? '—'} · MAE{' '}
-                    {r.mae_expected !== null ? r.mae_expected.toFixed(2) : '—'}
+                  <div
+                    className="eval-rail-sub"
+                    title={`${r.pred_winner ? formatDriverName(r.pred_winner, 'full') : '-'} → ${r.actual_winner ? formatDriverName(r.actual_winner, 'full') : '-'}`}
+                  >
+                    {r.pred_winner ?? '-'} &rarr; {r.actual_winner ?? '-'} · MAE{' '}
+                    {r.mae_expected !== null ? r.mae_expected.toFixed(2) : '-'}
                   </div>
                 </span>
                 <span className={`badge ${tag.cls}`}>{tag.label}</span>

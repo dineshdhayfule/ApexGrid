@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import { formatCompactModel, isClassifiedStatus, isDnsStatus } from '../../shared/utils/format';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
 import {
   copyEvalRoundCardPng,
   copyEvalSeasonCardPng,
@@ -154,11 +155,12 @@ export function EvaluationsView({
   const buildEvalCsv = (): { filename: string; csv: string } | null => {
     if (detail && detail.driver_deltas.length > 0) {
       const csv = rowsToCsv(
-        ['Driver', 'Team', 'Grid', 'PredPos', 'ExpectedFinish', 'ActualPos', 'Delta', 'Status', 'WinPct', 'PodPct', 'PtsPct', 'DnfPct'],
+        ['Driver', 'DriverName', 'Team', 'Grid', 'PredPos', 'ExpectedFinish', 'ActualPos', 'Delta', 'Status', 'WinPct', 'PodPct', 'PtsPct', 'DnfPct'],
         detail.driver_deltas.map((d) => [
           d.abbreviation,
+          formatDriverName(d.abbreviation, 'full'),
           d.team_name,
-          d.is_pit_lane_start ? 'PL' : (d.grid ?? ''),
+          d.is_pit_lane_start ? 'pl' : (d.grid ?? ''),
           d.predicted_position ?? '',
           d.expected_finish != null ? d.expected_finish.toFixed(2) : '',
           d.actual_position ?? '',
@@ -175,7 +177,7 @@ export function EvaluationsView({
     }
     if (overviewRounds.length > 0) {
       const csv = rowsToCsv(
-        ['Round', 'Track', 'GrandPrix', 'WinnerHit', 'WinnerInPodium', 'PredWinner', 'ActualWinner', 'MAE', 'Spearman'],
+        ['Round', 'Track', 'GrandPrix', 'WinnerHit', 'WinnerInPodium', 'PredWinner', 'PredWinnerName', 'ActualWinner', 'ActualWinnerName', 'MAE', 'Spearman'],
         overviewRounds.map((r) => [
           r.round_num ?? '',
           r.track_key,
@@ -183,7 +185,9 @@ export function EvaluationsView({
           r.winner_hit ? 'YES' : 'NO',
           r.winner_in_podium ? 'YES' : 'NO',
           r.pred_winner ?? '',
+          r.pred_winner ? formatDriverName(r.pred_winner, 'full') : '',
           r.actual_winner ?? '',
+          r.actual_winner ? formatDriverName(r.actual_winner, 'full') : '',
           r.mae_expected != null ? r.mae_expected.toFixed(2) : '',
           r.spearman != null ? r.spearman.toFixed(4) : '',
         ]),
@@ -262,16 +266,16 @@ export function EvaluationsView({
       const classified = isClassifiedStatus(d.status);
       const badge =
         act && act.actual_position === d.predicted_position
-          ? 'EXACT'
+          ? 'Exact'
           : actSet.has(d.abbreviation)
-            ? 'PODIUM'
+            ? 'Podium'
             : !classified
               ? isDnsStatus(d.status)
                 ? 'DNS'
                 : 'DNF'
               : d.actual_position != null
                 ? `P${d.actual_position}`
-                : '—';
+                : '-';
       return {
         pos: d.predicted_position ?? 0,
         abbr: d.abbreviation,
@@ -402,7 +406,7 @@ export function EvaluationsView({
           <div className="selector-meta-group">
             {overviewRounds.length > 0 && (
               <span className="badge mono selector-pill">
-                {evalRoundsCount} / {overviewRounds.length} EVALUATED
+                {evalRoundsCount} / {overviewRounds.length} evaluated
               </span>
             )}
 

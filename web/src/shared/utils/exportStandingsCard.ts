@@ -1,4 +1,5 @@
 import { getPodiumColor } from './format';
+import { formatDriverName } from './driverNames';
 import {
   copyCanvasAsPng,
   downloadCanvasAsPng,
@@ -6,6 +7,8 @@ import {
   drawRoundedRect,
   drawStandardCardFooter,
   drawStandardCardHeader,
+  drawTruncatedText,
+  ensureCanvasFontsReady,
   CANVAS_PALETTE,
 } from './canvasPrimitives';
 
@@ -63,8 +66,8 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
         ? `${opts.year} Constructors' Championship`
         : `${opts.year} Teammate Head-to-Head`;
   const subtitle = isH2H
-    ? `QUALI H2H  ·  RACE H2H  ·  POINTS SPLIT (${opts.roundsCount} ROUNDS)`
-    : `CHAMPIONSHIP STANDINGS  ·  ${opts.roundsCount} ROUNDS SCORED`;
+    ? `Quali H2H  ·  Race H2H  ·  Points split (${opts.roundsCount} rounds)`
+    : `Championship standings  ·  ${opts.roundsCount} rounds scored`;
 
   drawStandardCardHeader(ctx, W, marginX, {
     badgeText: opts.scopeLabel,
@@ -80,12 +83,12 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     const innerW = W - marginX * 2;
 
     ctx.fillStyle = CANVAS_PALETTE.textMuted;
-    ctx.font = '700 11px ui-monospace, Consolas, monospace';
-    ctx.fillText('TEAM / BATTLE', marginX + 18, startY - 10);
-    ctx.fillText('POINTS SPLIT', marginX + 410, startY - 10);
-    const rq = 'QUALI H2H';
+    ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.fillText('Team / Battle', marginX + 18, startY - 10);
+    ctx.fillText('Points split', marginX + 410, startY - 10);
+    const rq = 'Quali H2H';
     ctx.fillText(rq, marginX + innerW - 190 - ctx.measureText(rq).width, startY - 10);
-    const rr = 'RACE H2H';
+    const rr = 'Race H2H';
     ctx.fillText(rr, marginX + innerW - 18 - ctx.measureText(rr).width, startY - 10);
 
     h2h.forEach((item, idx) => {
@@ -103,11 +106,11 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
 
       const midY = ry + Math.round(cardH / 2);
       ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-      ctx.font = '700 15px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(item.team.slice(0, 22), marginX + 18, midY - 4);
+      ctx.font = '700 15px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+      drawTruncatedText(ctx, item.team, marginX + 18, midY - 4, 370);
 
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '700 13px ui-monospace, Consolas, monospace';
+      ctx.font = '700 13px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillText(`${item.driverA}  vs  ${item.driverB}`, marginX + 18, midY + 15);
 
       const totalPts = Math.max(1, item.ptsA + item.ptsB);
@@ -123,14 +126,14 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
         ctx.fillStyle = item.teamColor || CANVAS_PALETTE.accentCyan;
         ctx.fill();
       }
-      ctx.font = '700 12px ui-monospace, Consolas, monospace';
+      ctx.font = '700 12px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillStyle = CANVAS_PALETTE.textPrimary;
       ctx.fillText(`${item.driverA} ${item.ptsA}`, barX, barY - 7);
       const bStr = `${item.ptsB} ${item.driverB}`;
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
       ctx.fillText(bStr, barX + barW - ctx.measureText(bStr).width, barY - 7);
 
-      ctx.font = '800 17px ui-monospace, Consolas, monospace';
+      ctx.font = '700 17px "IBM Plex Mono", ui-monospace, monospace';
       ctx.fillStyle = item.qualiA >= item.qualiB ? CANVAS_PALETTE.accentCyan : CANVAS_PALETTE.textPrimary;
       const qStr = `${item.qualiA}–${item.qualiB}`;
       ctx.fillText(qStr, marginX + innerW - 190 - ctx.measureText(qStr).width, midY + 6);
@@ -146,8 +149,8 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
       marginX,
       976,
       1006,
-      'MODEL: ApexGrid Season Telemetry',
-      'APEXGRID ARCHIVE',
+      'Model: ApexGrid Season Telemetry',
+      'ApexGrid Archive',
     );
     return canvas;
   }
@@ -167,8 +170,8 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
   ctx.stroke();
 
   ctx.fillStyle = CANVAS_PALETTE.textMuted;
-  ctx.font = '700 11px ui-monospace, Consolas, monospace';
-  ctx.fillText('CHAMPIONSHIP TOP 3', marginX + 20, pCardY + 30);
+  ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.fillText('Championship Top 3', marginX + 20, pCardY + 30);
 
   const top3 = rows.slice(0, 3);
   top3.forEach((r, idx) => {
@@ -182,34 +185,40 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     ctx.stroke();
 
     ctx.fillStyle = getPodiumColor(r.rank);
-    ctx.font = '800 18px ui-monospace, Consolas, monospace';
+    ctx.font = '700 18px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText(`P${r.rank}`, marginX + 30, ry + 34);
 
     ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
     ctx.fillRect(marginX + 68, ry + 16, 4, 34);
 
+    const ptsStr = `${r.points}`;
+    ctx.fillStyle = isP1 ? CANVAS_PALETTE.accentAmber : CANVAS_PALETTE.accentCyan;
+    ctx.font = '700 24px "IBM Plex Mono", ui-monospace, monospace';
+    const ptsW = ctx.measureText(ptsStr).width;
+    const ptsX = marginX + leftW - 30 - ptsW;
+    ctx.fillText(ptsStr, ptsX, ry + 38);
+
     ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-    ctx.font = '800 22px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText(r.label.slice(0, 14), marginX + 82, ry + 36);
+    ctx.font = '700 20px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+    const topLabel =
+      opts.preset === 'wdc' && /^[A-Z]{2,4}$/i.test(r.label.trim())
+        ? formatDriverName(r.label, 'full')
+        : r.label;
+    drawTruncatedText(ctx, topLabel, marginX + 82, ry + 36, Math.max(60, ptsX - (marginX + 82) - 10));
 
     if (r.subLabel) {
       ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-      ctx.font = '500 12px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(r.subLabel.slice(0, 20), marginX + 82, ry + 54);
+      ctx.font = '500 12px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+      drawTruncatedText(ctx, r.subLabel, marginX + 82, ry + 54, Math.max(60, ptsX - (marginX + 82) - 10));
     }
 
-    const ptsStr = `${r.points}`;
-    ctx.fillStyle = isP1 ? CANVAS_PALETTE.accentAmber : CANVAS_PALETTE.accentCyan;
-    ctx.font = '800 24px ui-monospace, Consolas, monospace';
-    ctx.fillText(ptsStr, marginX + leftW - 30 - ctx.measureText(ptsStr).width, ry + 38);
-
     ctx.fillStyle = CANVAS_PALETTE.textMuted;
-    ctx.font = '600 10px ui-monospace, Consolas, monospace';
-    const gapLabel = idx === 0 ? 'LEADER' : `−${(leaderPts - r.points).toFixed(0)} PTS`;
+    ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
+    const gapLabel = idx === 0 ? 'Leader' : `−${(leaderPts - r.points).toFixed(0)} pts`;
     ctx.fillText(gapLabel, marginX + leftW - 30 - ctx.measureText(gapLabel).width, ry + 54);
 
     ctx.fillStyle = CANVAS_PALETTE.textSecondary;
-    ctx.font = '600 11px ui-monospace, Consolas, monospace';
+    ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText(`${r.wins} W  ·  ${r.podiums} POD`, marginX + 30, ry + 75);
   });
 
@@ -232,14 +241,14 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
   ctx.fillStyle = CANVAS_PALETTE.surfaceElevated;
   ctx.fillRect(tx, pCardY, tw, headH);
   ctx.fillStyle = CANVAS_PALETTE.textMuted;
-  ctx.font = '700 10px ui-monospace, Consolas, monospace';
+  ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
   const drawRight = (txt: string, rx: number, y: number) => {
     ctx.fillText(txt, rx - ctx.measureText(txt).width, y);
   };
-  ctx.fillText('POS', tx + 14, pCardY + 20);
-  ctx.fillText(opts.preset === 'wdc' ? 'DRIVER' : 'CONSTRUCTOR', tx + 58, pCardY + 20);
-  drawRight('PTS', tx + tw - 170, pCardY + 20);
-  drawRight('GAP', tx + tw - 104, pCardY + 20);
+  ctx.fillText('Pos', tx + 14, pCardY + 20);
+  ctx.fillText(opts.preset === 'wdc' ? 'Driver' : 'Constructor', tx + 58, pCardY + 20);
+  drawRight('Pts', tx + tw - 170, pCardY + 20);
+  drawRight('Gap', tx + tw - 104, pCardY + 20);
   drawRight('W/P', tx + tw - 16, pCardY + 20);
 
   rows.forEach((r, idx) => {
@@ -251,17 +260,21 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     }
 
     ctx.fillStyle = r.rank <= 3 ? getPodiumColor(r.rank) : CANVAS_PALETTE.textSecondary;
-    ctx.font = '700 13px ui-monospace, Consolas, monospace';
+    ctx.font = '700 13px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText(`P${r.rank}`, tx + 14, midY);
 
     ctx.fillStyle = r.teamColor || CANVAS_PALETTE.accentCyan;
     ctx.fillRect(tx + 56, ry + rowH / 2 - 7, 3, 14);
 
     ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-    ctx.font = '700 13px ui-monospace, Consolas, monospace';
-    ctx.fillText(r.label.slice(0, 18), tx + 66, midY);
-
+    ctx.font = '700 13px "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif';
+    const rowLabel =
+      opts.preset === 'wdc' && /^[A-Z]{2,4}$/i.test(r.label.trim())
+        ? formatDriverName(r.label, 'full')
+        : r.label;
     const barX = tx + 245;
+    drawTruncatedText(ctx, rowLabel, tx + 66, midY, Math.max(80, barX - (tx + 66) - 10));
+
     const barW = Math.max(40, tw - 480);
     if (barW > 40) {
       drawRoundedRect(ctx, barX, ry + rowH / 2 - 3, barW, 5, 2.5);
@@ -273,15 +286,15 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     }
 
     ctx.fillStyle = CANVAS_PALETTE.textPrimary;
-    ctx.font = '700 13px ui-monospace, Consolas, monospace';
+    ctx.font = '700 13px "IBM Plex Mono", ui-monospace, monospace';
     drawRight(`${r.points}`, tx + tw - 170, midY);
 
     ctx.fillStyle = idx === 0 ? CANVAS_PALETTE.accentAmber : CANVAS_PALETTE.textSecondary;
-    ctx.font = '600 12px ui-monospace, Consolas, monospace';
-    drawRight(idx === 0 ? '—' : `−${(leaderPts - r.points).toFixed(0)}`, tx + tw - 104, midY);
+    ctx.font = '600 12px "IBM Plex Mono", ui-monospace, monospace';
+    drawRight(idx === 0 ? '-' : `−${(leaderPts - r.points).toFixed(0)}`, tx + tw - 104, midY);
 
     ctx.fillStyle = CANVAS_PALETTE.accentGreen;
-    ctx.font = '600 12px ui-monospace, Consolas, monospace';
+    ctx.font = '600 12px "IBM Plex Mono", ui-monospace, monospace';
     drawRight(`${r.wins}/${r.podiums}`, tx + tw - 16, midY);
   });
 
@@ -293,19 +306,22 @@ export function renderStandingsCardCanvas(opts: StandingsExportOptions): HTMLCan
     marginX,
     568,
     598,
-    `APEXGRID ${opts.preset.toUpperCase()} STANDINGS`,
-    `${opts.scopeLabel.toUpperCase()} · ${opts.roundsCount} ROUNDS`,
+    `ApexGrid ${opts.preset.toUpperCase()} Standings`,
+    `${opts.scopeLabel} · ${opts.roundsCount} rounds`,
   );
   return canvas;
 }
 
 export function downloadStandingsCardPng(opts: StandingsExportOptions): void {
-  downloadCanvasAsPng(
-    renderStandingsCardCanvas(opts),
-    `apexgrid-${opts.year}-standings-${opts.preset}.png`,
-  );
+  void ensureCanvasFontsReady().then(() => {
+    downloadCanvasAsPng(
+      renderStandingsCardCanvas(opts),
+      `apexgrid-${opts.year}-standings-${opts.preset}.png`,
+    );
+  });
 }
 
-export function copyStandingsCardPng(opts: StandingsExportOptions): Promise<boolean> {
+export async function copyStandingsCardPng(opts: StandingsExportOptions): Promise<boolean> {
+  await ensureCanvasFontsReady();
   return copyCanvasAsPng(renderStandingsCardCanvas(opts));
 }

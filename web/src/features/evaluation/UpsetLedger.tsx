@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { DriverName } from '../../shared/components/DriverName';
 import { isClassifiedStatus, isDnsStatus, normalizePct } from '../../shared/utils/format';
 import type { SeasonOverviewRound } from '../../shared/api/types';
 
@@ -94,17 +95,17 @@ export const UpsetLedger = memo(function UpsetLedger({
   }
 
   return (
-    <div className="panel" aria-label="Season upset and surprise ledger">
+    <div className="panel" aria-label="Biggest race upsets by probability">
       <div className="panel-header">
-        <span className="panel-title">Upset &amp; Surprise Ledger (−log₂ P)</span>
-        <span className="kpi-sub">HIGHER BITS = LARGER PROBABILITY UPSET</span>
+        <span className="panel-title">Biggest Upsets (−log₂ P)</span>
+        <span className="kpi-sub">Higher bits = larger probability upset</span>
       </div>
       <div className="panel-body">
         <div className="grid-2">
-          <div className="panel-elevated" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="panel-elevated ledger-subcard">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="kpi-label">Biggest Winner Upsets</span>
-              <span className="badge badge-ice">LOW P(WIN)</span>
+              <span className="badge badge-ice">Low P(win)</span>
             </div>
             {surpriseWinners.length === 0 ? (
               <span className="kpi-sub">No evaluated winners recorded yet.</span>
@@ -128,7 +129,7 @@ export const UpsetLedger = memo(function UpsetLedger({
                       R{w.roundNum != null ? String(w.roundNum).padStart(2, '0') : '--'}
                     </span>
                     <span className="team-stripe" style={{ background: getTeamColor(w.team), height: 14 }} />
-                    <span className="driver-abbr">{w.abbr}</span>
+                    <span className="driver-abbr"><DriverName code={w.abbr} /></span>
                     <span className="driver-team" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {w.raceName}
                     </span>
@@ -141,10 +142,10 @@ export const UpsetLedger = memo(function UpsetLedger({
             )}
           </div>
 
-          <div className="panel-elevated" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="panel-elevated ledger-subcard">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="kpi-label">Top-3 Favorite DNFs</span>
-              <span className="badge badge-red">RETIREMENT SHOCK</span>
+              <span className="badge badge-red">Favorite DNF</span>
             </div>
             {favoriteDnfs.length === 0 ? (
               <span className="kpi-sub">No top-3 favorite retirements recorded.</span>
@@ -168,9 +169,9 @@ export const UpsetLedger = memo(function UpsetLedger({
                       R{d.roundNum != null ? String(d.roundNum).padStart(2, '0') : '--'}
                     </span>
                     <span className="team-stripe" style={{ background: getTeamColor(d.team), height: 14 }} />
-                    <span className="driver-abbr">{d.abbr}</span>
+                    <span className="driver-abbr"><DriverName code={d.abbr} /></span>
                     <span className="driver-team" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {d.raceName} (P{d.predPos ?? '—'})
+                      {d.raceName} (P{d.predPos ?? '-'})
                     </span>
                   </span>
                   <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--red-text)', flexShrink: 0 }}>

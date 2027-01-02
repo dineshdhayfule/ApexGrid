@@ -16,7 +16,7 @@ export function StrategyPill({
   stops: number | null | undefined;
 }) {
   const parsed = parseStrategy(strategy, stops);
-  if (!parsed) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!parsed) return <span style={{ color: 'var(--text-muted)' }}>-</span>;
   return (
     <span className="pred-strategy-pill" style={{ borderColor: getStrategyAccent(stops) }} title={strategy ?? undefined}>
       <span className="pred-strat-stops">{parsed.stopsLabel}</span>

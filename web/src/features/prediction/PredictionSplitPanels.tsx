@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
+import { DriverName } from '../../shared/components/DriverName';
 import {
   formatStatusFallback,
   isClassifiedStatus,
@@ -88,9 +90,9 @@ export function PredictionSplitPanels({
 
   const stintGroups = useMemo(() => {
     const groups: Array<{ stops: number; label: string; rows: DriverPredictionRow[] }> = [
-      { stops: 1, label: '1-STOP', rows: [] },
-      { stops: 2, label: '2-STOP', rows: [] },
-      { stops: 3, label: '3+ STOP', rows: [] },
+      { stops: 1, label: '1-stop', rows: [] },
+      { stops: 2, label: '2-stop', rows: [] },
+      { stops: 3, label: '3+ stop', rows: [] },
     ];
     for (const r of sortedRows) {
       const s = r.optimal_stops;
@@ -123,7 +125,7 @@ export function PredictionSplitPanels({
           const pPct = predPos != null ? posToPct(predPos, maxField) : null;
           const aPct = actVal != null ? posToPct(actVal, maxField) : null;
           const delta = gridVal != null && predPos != null ? gridVal - predPos : null;
-          const linkColor = delta == null || delta === 0 ? 'rgba(255,255,255,0.2)' : delta > 0 ? 'var(--green)' : 'var(--red)';
+          const linkColor = delta == null || delta === 0 ? 'var(--border-hover)' : delta > 0 ? 'var(--green)' : 'var(--red)';
           const isSel = selectedDriver === row.abbreviation;
           return (
             <button
@@ -132,7 +134,7 @@ export function PredictionSplitPanels({
               className={`pred-lens-row${isSel ? ' is-selected' : ''}`}
               onClick={() => onSelectDriver(isSel ? null : row.abbreviation)}
             >
-              <span className="pred-lens-driver mono">
+              <span className="pred-lens-driver mono" title={formatDriverName(row.abbreviation, 'full')}>
                 <span className="team-stripe" style={{ background: stripe, height: 11 }} />
                 <strong>{row.abbreviation}</strong>
               </span>
@@ -152,7 +154,7 @@ export function PredictionSplitPanels({
                 {aPct != null && <span className="pred-flow-node is-act" style={{ left: `${aPct}%` }} />}
               </span>
               <span className={`pred-lens-meta mono ${delta != null && delta > 0 ? 'is-pos' : delta != null && delta < 0 ? 'is-neg' : ''}`}>
-                {delta != null ? (delta > 0 ? `+${delta}` : delta === 0 ? '0' : `${delta}`) : '—'}
+                {delta != null ? (delta > 0 ? `+${delta}` : delta === 0 ? '0' : `${delta}`) : '-'}
               </span>
             </button>
           );
@@ -166,7 +168,7 @@ export function PredictionSplitPanels({
       <div className="pred-lens-legend">
         <span><i style={{ background: 'var(--ice)' }} />Win</span>
         <span><i style={{ background: 'var(--green)' }} />P2–3</span>
-        <span><i style={{ background: 'var(--ice)' }} />P4–5</span>
+        <span><i style={{ background: 'var(--teammate-b)' }} />P4–5</span>
         <span><i style={{ background: 'var(--amber)' }} />Pts</span>
         <span><i style={{ background: 'var(--red)' }} />DNF</span>
       </div>
@@ -189,14 +191,14 @@ export function PredictionSplitPanels({
               className={`pred-lens-row${isSel ? ' is-selected' : ''}`}
               onClick={() => onSelectDriver(isSel ? null : row.abbreviation)}
             >
-              <span className="pred-lens-driver mono">
+              <span className="pred-lens-driver mono" title={formatDriverName(row.abbreviation, 'full')}>
                 <span className="team-stripe" style={{ background: stripe, height: 11 }} />
                 <strong>{row.abbreviation}</strong>
               </span>
               <span className="pred-odds-bar" aria-hidden="true">
                 {win > 0 && <span style={{ width: `${win}%`, background: 'var(--ice)' }} />}
                 {p23 > 0 && <span style={{ width: `${p23}%`, background: 'var(--green)' }} />}
-                {p45 > 0 && <span style={{ width: `${p45}%`, background: 'var(--ice)' }} />}
+                {p45 > 0 && <span style={{ width: `${p45}%`, background: 'var(--teammate-b)' }} />}
                 {p610 > 0 && <span style={{ width: `${p610}%`, background: 'var(--amber)' }} />}
                 {out > 0 && <span style={{ width: `${out}%`, background: 'var(--border)' }} />}
                 {dnf > 0 && <span style={{ width: `${dnf}%`, background: 'var(--red)' }} />}
@@ -217,39 +219,39 @@ export function PredictionSplitPanels({
     const metrics: Array<{ label: string; a: string; b: string; highlight?: boolean }> = [
       {
         label: 'Pred / Exp',
-        a: `P${focusedRow.predicted_position ?? '—'} / ${focusedRow.expected_finish?.toFixed(2) ?? '—'}`,
-        b: teammateRow ? `P${teammateRow.predicted_position ?? '—'} / ${teammateRow.expected_finish?.toFixed(2) ?? '—'}` : '—',
+        a: `P${focusedRow.predicted_position ?? '-'} / ${focusedRow.expected_finish?.toFixed(2) ?? '-'}`,
+        b: teammateRow ? `P${teammateRow.predicted_position ?? '-'} / ${teammateRow.expected_finish?.toFixed(2) ?? '-'}` : '-',
       },
       {
         label: 'Grid',
-        a: focusedRow.is_pit_lane_start ? 'PL' : `P${resolveStartingGrid(focusedRow) ?? '—'}`,
-        b: teammateRow ? (teammateRow.is_pit_lane_start ? 'PL' : `P${resolveStartingGrid(teammateRow) ?? '—'}`) : '—',
+        a: focusedRow.is_pit_lane_start ? 'pl' : `P${resolveStartingGrid(focusedRow) ?? '-'}`,
+        b: teammateRow ? (teammateRow.is_pit_lane_start ? 'pl' : `P${resolveStartingGrid(teammateRow) ?? '-'}`) : '-',
       },
       {
         label: 'Win%',
         a: `${pct(focusedRow.win_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.win_probability).toFixed(1)}%` : '—',
+        b: teammateRow ? `${pct(teammateRow.win_probability).toFixed(1)}%` : '-',
         highlight: true,
       },
       {
         label: 'Pod%',
         a: `${pct(focusedRow.top3_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.top3_probability).toFixed(1)}%` : '—',
+        b: teammateRow ? `${pct(teammateRow.top3_probability).toFixed(1)}%` : '-',
       },
       {
         label: 'Pts%',
         a: `${pct(focusedRow.points_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.points_probability).toFixed(1)}%` : '—',
+        b: teammateRow ? `${pct(teammateRow.points_probability).toFixed(1)}%` : '-',
       },
       {
         label: 'DNF%',
         a: `${pct(focusedRow.dnf_probability).toFixed(1)}%`,
-        b: teammateRow ? `${pct(teammateRow.dnf_probability).toFixed(1)}%` : '—',
+        b: teammateRow ? `${pct(teammateRow.dnf_probability).toFixed(1)}%` : '-',
       },
       {
         label: 'P10–P90',
         a: formatPosRange(focusedRow.p10, focusedRow.p90),
-        b: teammateRow ? formatPosRange(teammateRow.p10, teammateRow.p90) : '—',
+        b: teammateRow ? formatPosRange(teammateRow.p10, teammateRow.p90) : '-',
       },
       ...(hasActualResults
         ? [
@@ -260,7 +262,7 @@ export function PredictionSplitPanels({
                 ? teammateRow.actual_position != null
                   ? `P${teammateRow.actual_position}`
                   : formatStatusFallback(teammateRow.actual_status)
-                : '—',
+                : '-',
             },
           ]
         : []),
@@ -272,8 +274,8 @@ export function PredictionSplitPanels({
             <span className="team-stripe" style={{ background: stripe, height: 26 }} />
             <div>
               <div className="pred-focus-name mono">
-                {focusedRow.abbreviation}
-                {teammateRow ? <span className="pred-focus-vs">vs {teammateRow.abbreviation}</span> : null}
+                <DriverName code={focusedRow.abbreviation} />
+                {teammateRow ? <span className="pred-focus-vs">vs <DriverName code={teammateRow.abbreviation} /></span> : null}
               </div>
               <div className="pred-focus-team">{focusedRow.team_name}</div>
             </div>
@@ -284,8 +286,8 @@ export function PredictionSplitPanels({
         <div className="pred-focus-table mono">
           <div className="pred-focus-tr is-head">
             <span>Metric</span>
-            <span>{focusedRow.abbreviation}</span>
-            <span>{teammateRow?.abbreviation ?? '—'}</span>
+            <span title={formatDriverName(focusedRow.abbreviation, 'full')}>{focusedRow.abbreviation}</span>
+            <span title={teammateRow ? formatDriverName(teammateRow.abbreviation, 'full') : undefined}>{teammateRow ? teammateRow.abbreviation : '-'}</span>
           </div>
           {metrics.map((m) => (
             <div key={m.label} className={`pred-focus-tr${m.highlight ? ' is-accent' : ''}`}>
@@ -352,7 +354,7 @@ export function PredictionSplitPanels({
                       : row.recommended_strategy ?? undefined
                   }
                 >
-                  <span className="pred-lens-driver mono">
+                  <span className="pred-lens-driver mono" title={formatDriverName(row.abbreviation, 'full')}>
                     <span className="team-stripe" style={{ background: getTeamColor(row.team_name), height: 11 }} />
                     <strong>{row.abbreviation}</strong>
                   </span>
@@ -377,7 +379,7 @@ export function PredictionSplitPanels({
                     })}
                   </span>
                   <span className="pred-lens-meta mono">
-                    {parsed?.lapLabel ?? '—'}
+                    {parsed?.lapLabel ?? '-'}
                   </span>
                 </button>
               );
@@ -389,13 +391,13 @@ export function PredictionSplitPanels({
   );
 
   const renderPulsePanel = () => {
-    if (!pulseData) return <div className="pred-lens-empty">No telemetry pulse available.</div>;
+    if (!pulseData) return <div className="pred-lens-empty">No race summary available.</div>;
     const maxWin = Math.max(1, ...pulseData.winThreats.map((r) => pct(r.win_probability)));
     const maxDnf = Math.max(1, ...pulseData.dnfWatch.map((r) => pct(r.dnf_probability)));
     return (
       <div className="pred-pulse-wrap">
         <div className="pred-pulse-card">
-          <div className="pred-pulse-title">Top Win Threats</div>
+          <div className="pred-pulse-title">Top Win Contenders</div>
           {pulseData.winThreats.map((r) => {
             const w = pct(r.win_probability);
             return (
@@ -405,7 +407,7 @@ export function PredictionSplitPanels({
                 className="pred-pulse-row mono"
                 onClick={() => onPodiumClick(r.abbreviation)}
               >
-                <span className="pred-pulse-abbr">
+                <span className="pred-pulse-abbr" title={formatDriverName(r.abbreviation, 'full')}>
                   <span className="team-stripe" style={{ background: getTeamColor(r.team_name), height: 10 }} />
                   {r.abbreviation}
                 </span>
@@ -432,7 +434,7 @@ export function PredictionSplitPanels({
                   onClick={() => onPodiumClick(r.abbreviation)}
                 >
                   <span className="team-stripe" style={{ background: getTeamColor(r.team_name), height: 10 }} />
-                  <span>{r.abbreviation}</span>
+                  <span title={formatDriverName(r.abbreviation, 'full')}>{r.abbreviation}</span>
                   <strong className={delta > 0 ? 'is-pos' : 'is-neg'}>
                     {delta > 0 ? `+${delta}` : delta}
                   </strong>
@@ -453,7 +455,7 @@ export function PredictionSplitPanels({
                 className="pred-pulse-row mono"
                 onClick={() => onPodiumClick(r.abbreviation)}
               >
-                <span className="pred-pulse-abbr">
+                <span className="pred-pulse-abbr" title={formatDriverName(r.abbreviation, 'full')}>
                   <span className="team-stripe" style={{ background: getTeamColor(r.team_name), height: 10 }} />
                   {r.abbreviation}
                 </span>

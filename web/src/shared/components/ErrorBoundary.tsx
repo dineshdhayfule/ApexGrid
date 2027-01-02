@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return this.props.children;
     }
 
-    const label = this.props.scope ? `${this.props.scope.toUpperCase()} VIEW` : 'APPLICATION';
+    const label = this.props.scope ? `${this.props.scope.toUpperCase()} VIEW` : 'Application';
     return (
       <div className="panel error-boundary-card" role="alert">
         <div className="error-boundary-head">
@@ -59,14 +59,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="error-boundary-actions">
           <button type="button" className="export-btn" onClick={this.handleReloadView}>
             <RotateCcw size={12} aria-hidden="true" />
-            <span>RELOAD VIEW</span>
+            <span>Reload view</span>
           </button>
           <button
             type="button"
             className="export-btn"
             onClick={() => window.location.reload()}
           >
-            <span>HARD REFRESH</span>
+            <span>Hard refresh</span>
           </button>
         </div>
       </div>

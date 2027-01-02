@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 import { Pin } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
+import { DriverName } from '../../shared/components/DriverName';
 import {
   formatStatusFallback,
   getPodiumColorVar,
@@ -149,14 +151,14 @@ export function PredictionTable({
                 row.actual_status != null ? isClassifiedStatus(row.actual_status) : row.actual_position != null;
               const actLabel =
                 row.actual_position == null && !row.actual_status
-                  ? '—'
+                  ? '-'
                   : !actClassified
                     ? isDnsStatus(row.actual_status)
                       ? 'DNS'
                       : 'DNF'
                     : row.actual_position != null
                       ? `P${row.actual_position}`
-                      : '—';
+                      : '-';
               const actErr = getActErrorInfo(predPos, row.actual_position, actClassified);
               const isSelected = selectedDriver === row.abbreviation;
               const isHovered = hoveredDriver === row.abbreviation;
@@ -201,7 +203,7 @@ export function PredictionTable({
                       }}
                     >
                       <span className="pred-pos-cell">
-                        {predPos != null ? `P${predPos}` : '—'}
+                        {predPos != null ? `P${predPos}` : '-'}
                         {whatIfDeltas?.[row.abbreviation] && whatIfDeltas[row.abbreviation].posDelta !== 0 && (
                           <span className={`whatif-delta-pill ${whatIfDeltas[row.abbreviation].posDelta > 0 ? 'up' : 'down'}`}>
                             {whatIfDeltas[row.abbreviation].posDelta > 0
@@ -222,8 +224,8 @@ export function PredictionTable({
                           type="button"
                           className={`pin-btn ${isDriverPinned(row.abbreviation) ? 'active' : ''}`}
                           aria-pressed={isDriverPinned(row.abbreviation)}
-                          aria-label={isDriverPinned(row.abbreviation) ? `Unpin ${row.abbreviation}` : `Pin ${row.abbreviation} (max 2)`}
-                          title={isDriverPinned(row.abbreviation) ? `Unpin ${row.abbreviation}` : `Pin ${row.abbreviation} (up to 2)`}
+                          aria-label={isDriverPinned(row.abbreviation) ? `Unpin ${formatDriverName(row.abbreviation, 'full')}` : `Pin ${formatDriverName(row.abbreviation, 'full')} (max 2)`}
+                          title={isDriverPinned(row.abbreviation) ? `Unpin ${formatDriverName(row.abbreviation, 'full')}` : `Pin ${formatDriverName(row.abbreviation, 'full')} (up to 2)`}
                           onClick={(e) => {
                             e.stopPropagation();
                             togglePinDriver(row.abbreviation);
@@ -236,7 +238,7 @@ export function PredictionTable({
                           className="driver-link-btn driver-expand-btn"
                           aria-expanded={isSelected}
                           aria-controls={detailRowId}
-                          aria-label={`Toggle details for ${row.abbreviation}`}
+                          aria-label={`Toggle details for ${formatDriverName(row.abbreviation, 'full')}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             onSelectDriver(isSelected ? null : row.abbreviation);
@@ -244,7 +246,7 @@ export function PredictionTable({
                         >
                           <span className="team-stripe" style={{ background: stripe, height: 15 }} />
                           <span className="driver-inline-cell">
-                            <span className="driver-abbr">{row.abbreviation}</span>
+                            <span className="driver-abbr"><DriverName code={row.abbreviation} /></span>
                             <span className="driver-team-inline" title={row.team_name}>
                               {row.team_name}
                             </span>
@@ -253,18 +255,18 @@ export function PredictionTable({
                       </div>
                     </td>
                     <td className="num mono" style={{ color: 'var(--text-secondary)' }}>
-                      {row.is_pit_lane_start ? 'PL' : gridVal != null ? `P${gridVal}` : '—'}
+                      {row.is_pit_lane_start ? 'pl' : gridVal != null ? `P${gridVal}` : '-'}
                     </td>
                     <td className="num mono">
                       <span
                         className={`delta-pill ${deltaCls}${changedDeltas.has(row.abbreviation) ? ' apex-delta-flash' : ''}`}
                         title={delta !== null ? `Grid − Pred = ${delta > 0 ? `+${delta}` : delta}` : 'Grid delta unavailable'}
                       >
-                        {delta !== null ? (delta > 0 ? `+${delta}` : delta) : '—'}
+                        {delta !== null ? (delta > 0 ? `+${delta}` : delta) : '-'}
                       </span>
                     </td>
                     <td className="num mono" style={{ color: 'var(--text)', fontWeight: 600 }}>
-                      {row.expected_finish?.toFixed(2) ?? '—'}
+                      {row.expected_finish?.toFixed(2) ?? '-'}
                     </td>
                     <td className="num mono" style={{ color: 'var(--ice)', whiteSpace: 'nowrap' }}>
                       <div className="pred-range-cell">
@@ -329,7 +331,7 @@ export function PredictionTable({
                         style={{
                           fontWeight: 700,
                           color:
-                            !actClassified && actLabel !== '—'
+                            !actClassified && actLabel !== '-'
                               ? 'var(--red-text)'
                               : row.actual_position != null && row.actual_position <= 3
                                 ? getPodiumColorVar(row.actual_position)
@@ -357,7 +359,7 @@ export function PredictionTable({
                               <div className="pred-tel-col">
                                 <div className="pred-tel-heading">
                                   <span className="team-stripe" style={{ background: stripe, height: 11 }} />
-                                  <span>{row.abbreviation} Finish Distribution</span>
+                                  <span><DriverName code={row.abbreviation} /> Finish Distribution</span>
                                 </div>
                                 <DistributionWhisker row={row} maxField={maxField} hasActualResults={hasActualResults} tall />
                                 <div className="pred-tel-kv">
@@ -366,8 +368,8 @@ export function PredictionTable({
                                   {row.p25 != null && row.p75 != null && (
                                     <span>IQR <strong>{formatPosRange(row.p25, row.p75)}</strong></span>
                                   )}
-                                  <span>Med <strong>{med != null ? `P${med.toFixed(1)}` : '—'}</strong></span>
-                                  <span>Exp <strong>{row.expected_finish != null ? `P${row.expected_finish.toFixed(2)}` : '—'}</strong></span>
+                                  <span>Med <strong>{med != null ? `P${med.toFixed(1)}` : '-'}</strong></span>
+                                  <span>Exp <strong>{row.expected_finish != null ? `P${row.expected_finish.toFixed(2)}` : '-'}</strong></span>
                                 </div>
                               </div>
 
@@ -397,7 +399,7 @@ export function PredictionTable({
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                                   <StrategyPill strategy={row.recommended_strategy} stops={row.optimal_stops} />
                                   <div className="pred-tel-kv">
-                                    <span>Stops <strong>{row.optimal_stops ?? '—'}</strong></span>
+                                    <span>Stops <strong>{row.optimal_stops ?? '-'}</strong></span>
                                     {row.strategy_delta_sec != null && (
                                       <span>
                                         Strat Δ{' '}
@@ -419,7 +421,7 @@ export function PredictionTable({
                                     {hasActualResults && (
                                       <span>
                                         Act{' '}
-                                        <strong style={{ color: !actClassified && actLabel !== '—' ? 'var(--red-text)' : 'var(--green)' }}>
+                                        <strong style={{ color: !actClassified && actLabel !== '-' ? 'var(--red-text)' : 'var(--green)' }}>
                                           {actLabel}
                                         </strong>{' '}
                                         ({formatStatusFallback(row.actual_status)})

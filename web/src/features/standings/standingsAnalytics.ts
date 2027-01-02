@@ -372,8 +372,8 @@ export function computeStandingsAnalytics(rounds: SeasonOverviewRound[]) {
   const teamCompositions = wcc.map((c) => {
     const orderedDrivers = sortTeamDrivers(c.team);
     const gpMap = teamDriverGpPts.get(c.team) ?? new Map<string, number>();
-    const aAbbr = orderedDrivers[0] ?? '—';
-    const bAbbr = orderedDrivers[1] ?? '—';
+    const aAbbr = orderedDrivers[0] ?? '-';
+    const bAbbr = orderedDrivers[1] ?? '-';
     const driverAGp = gpMap.get(aAbbr) ?? 0;
     const driverBGp = gpMap.get(bAbbr) ?? 0;
     const reserveGp = orderedDrivers.slice(2).reduce((sum, abbr) => sum + (gpMap.get(abbr) ?? 0), 0);

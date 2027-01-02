@@ -1,5 +1,6 @@
 import { getTeamColor } from '../../shared/utils/teams';
 import { getPodiumColorVar } from '../../shared/utils/format';
+import { DriverName } from '../../shared/components/DriverName';
 import { pct } from './predictionHelpers';
 import type { DriverPredictionRow } from '../../shared/api/types';
 import type { WhatIfDelta } from './whatIfSim';
@@ -30,8 +31,8 @@ export function PodiumStage({
       <div className="panel-header" style={{ padding: '8px 12px' }}>
         <span className="panel-title">Projected Podium</span>
         {winnerEdge != null && (
-          <span className="mono" style={{ fontSize: 10, color: 'var(--ice)', fontWeight: 700 }}>
-            EDGE +{winnerEdge.toFixed(1)} pp {leaderAbbr}
+          <span className="mono" style={{ fontSize: 11, color: 'var(--ice)', fontWeight: 700 }}>
+            Edge +{winnerEdge.toFixed(1)} pp {leaderAbbr}
           </span>
         )}
       </div>
@@ -54,9 +55,9 @@ export function PodiumStage({
             >
               <div className="pred-podium-head">
                 <span className="pred-podium-pos" style={{ color: posColor }}>
-                  {pos != null ? `P${pos}` : '—'}
+                  {pos != null ? `P${pos}` : '-'}
                 </span>
-                <span className="mono" style={{ fontSize: 10, color: 'var(--ice)', fontWeight: 700 }}>
+                <span className="mono" style={{ fontSize: 11, color: 'var(--ice)', fontWeight: 700 }}>
                   W {winVal.toFixed(1)}%
                   {whatIfDeltas?.[p.abbreviation] && Math.abs(whatIfDeltas[p.abbreviation].winDelta) >= 0.5 && (
                     <span className={`whatif-delta-pill ${whatIfDeltas[p.abbreviation].winDelta > 0 ? 'up' : 'down'}`}>
@@ -71,7 +72,7 @@ export function PodiumStage({
                 <span className="team-stripe" style={{ background: teamColor, height: 22 }} />
                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                   <span className="driver-abbr mono" style={{ fontSize: pos === 1 ? 15 : 13 }}>
-                    {p.abbreviation}
+                    <DriverName code={p.abbreviation} />
                   </span>
                   <span className="driver-team" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {p.team_name}
@@ -80,13 +81,18 @@ export function PodiumStage({
               </div>
               <div className="pred-podium-metrics">
                 <span>Pod {podVal.toFixed(1)}%</span>
-                <span>Exp {p.expected_finish != null ? `P${p.expected_finish.toFixed(1)}` : '—'}</span>
+                <span>Exp {p.expected_finish != null ? `P${p.expected_finish.toFixed(1)}` : '-'}</span>
               </div>
               <span className="pred-podium-winbar" aria-hidden="true">
                 <span
                   style={{
                     width: `${Math.min(100, winVal)}%`,
-                    background: idx === 0 ? 'var(--amber)' : idx === 1 ? 'var(--medal-silver)' : 'var(--medal-bronze)',
+                    background:
+                      idx === 0
+                        ? 'var(--medal-gold)'
+                        : idx === 1
+                          ? 'var(--medal-silver)'
+                          : 'var(--medal-bronze)',
                   }}
                 />
               </span>

@@ -72,12 +72,12 @@ export function ExportPopoverPanel<T extends string>({
           <Download size={11} aria-hidden="true" />
         )}
         {pngFeedback === 'copied'
-          ? 'COPIED PNG'
+          ? 'Copied PNG'
           : csvFeedback === 'copied'
-            ? 'COPIED CSV'
+            ? 'Copied CSV'
             : isSaved
-              ? 'SAVED CSV'
-              : 'EXPORT'}
+              ? 'Saved CSV'
+              : 'Export'}
         <ChevronDown size={11} aria-hidden="true" />
       </button>
 
@@ -126,7 +126,7 @@ export function ExportPopoverPanel<T extends string>({
 
         {pngFeedback === 'error' && (
           <div className="pred-export-err" role="status">
-            Image clipboard blocked — use Download PNG.
+            Image clipboard blocked. Use Download PNG.
           </div>
         )}
 

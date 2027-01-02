@@ -56,7 +56,6 @@ export function SeasonPaceSparkline({
                     className={`dash-spark-bar${sparkInView ? ' spark-bar-rise' : ''}`}
                     style={{
                       height: `${Math.max(18, Math.min(100, thr))}%`,
-                      background: isActive ? 'var(--ice)' : 'var(--surface-3)',
                       animationDelay: `${Math.min(rIdx, 12) * 45}ms`,
                     }}
                   />
@@ -68,7 +67,7 @@ export function SeasonPaceSparkline({
             );
           })}
         </div>
-        <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, fontSize: 10, color: 'var(--text-muted)' }}>
+        <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, fontSize: 11, color: 'var(--text-muted)' }}>
           <span>Active: <strong style={{ color: 'var(--ice)' }}>R{String(selectedRound.round_number).padStart(2, '0')} {selectedRound.track_key.toUpperCase()}</strong></span>
           <span>Click any round bar to switch circuit</span>
         </div>

@@ -1,6 +1,7 @@
 import { Award, ShieldCheck } from 'lucide-react';
 import { useInView } from '../../shared/hooks/useInView';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
 import type { computeStandingsAnalytics } from './standingsAnalytics';
 
 type StandingsAnalytics = NonNullable<ReturnType<typeof computeStandingsAnalytics>>;
@@ -15,9 +16,9 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
   return (
     <div className="grid-2">
       <div ref={moversRef} className="panel">
-        <div className="panel-header panel-header-inline">
+        <div className="panel-header">
           <span className="panel-title">
-            <Award size={13} color="var(--green)" aria-hidden="true" />
+            <Award size={13} color="var(--text-secondary)" aria-hidden="true" />
             Sunday Movers (Net Grid-to-Flag)
           </span>
           <span className="badge mono">Classified · Excl. Pit Lane</span>
@@ -53,11 +54,11 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
                       <div
                         key={m.abbr}
                         className="movers-bf-row"
-                        title={`${m.abbr} (${m.team}): ${isPos ? '+' : ''}${m.netGain} net across ${m.races} classified starts (${perRace >= 0 ? '+' : ''}${perRace.toFixed(1)}/race)`}
+                        title={`${formatDriverName(m.abbr, 'full')} (${m.team}): ${isPos ? '+' : ''}${m.netGain} net across ${m.races} classified starts (${perRace >= 0 ? '+' : ''}${perRace.toFixed(1)}/race)`}
                       >
                         <span className="movers-bf-driver">
                           <span className="team-stripe" style={{ background: getTeamColor(m.team), height: 12 }} />
-                          <span className="driver-abbr">{m.abbr}</span>
+                          <span className="driver-abbr">{formatDriverName(m.abbr, 'short')}</span>
                         </span>
                         <span className="movers-bf-track" aria-hidden="true">
                           <span className="movers-bf-zero" />
@@ -85,14 +86,14 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
       </div>
 
       <div className="panel">
-        <div className="panel-header panel-header-inline">
+        <div className="panel-header">
           <span className="panel-title">
-            <ShieldCheck size={13} color="var(--ice)" aria-hidden="true" />
+            <ShieldCheck size={13} color="var(--text-secondary)" aria-hidden="true" />
             Constructor Reliability ({year})
           </span>
           <span className="badge mono">Finish% · Cls / Starts</span>
         </div>
-          <div className="table-wrap" style={{ maxHeight: 260, overflowY: 'auto' }}>
+          <div className="table-wrap standings-reliability-wrap">
             <table className="timing-table">
               <thead>
                 <tr>
@@ -123,7 +124,7 @@ export function ReliabilityAndMoversRow({ year, analytics }: ReliabilityAndMover
                         <td className="num mono">{c.classified} / {c.starts}</td>
                         <td className="num mono" style={{ color: c.dnfs >= 6 ? 'var(--red-text)' : 'var(--text-secondary)' }}>{c.dnfs}</td>
                         <td className="num mono" style={{ color: 'var(--text-secondary)' }}>
-                          {predDnf != null ? `${predDnf.toFixed(1)}%` : '—'}
+                          {predDnf != null ? `${predDnf.toFixed(1)}%` : '-'}
                         </td>
                       </tr>
                     );

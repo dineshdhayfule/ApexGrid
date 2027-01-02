@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Gauge, Pin, SlidersHorizontal, X } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import { useAnimatedNumber } from '../../shared/hooks/useAnimatedNumber';
 import { useExportFeedback } from '../../shared/hooks/useExportFeedback';
@@ -98,6 +99,7 @@ export function PredictionView({
 }: PredictionViewProps) {
   const [viewMode, setViewMode] = useState<PredViewMode>(initialViewMode);
   const [splitPanel, setSplitPanel] = useState<SplitPanel>('flow');
+  const [mobileSplitTab, setMobileSplitTab] = useState<'table' | 'insights'>('table');
   const [showStageDelta, setShowStageDelta] = useState(false);
   const [whatIfOpen, setWhatIfOpen] = useState(false);
   const [whatIfRendered, setWhatIfRendered] = useState(false);
@@ -262,6 +264,7 @@ export function PredictionView({
       if (!q) return true;
       return (
         r.abbreviation.toLowerCase().includes(q) ||
+        formatDriverName(r.abbreviation, 'full').toLowerCase().includes(q) ||
         r.team_name.toLowerCase().includes(q) ||
         (r.recommended_strategy || '').toLowerCase().includes(q)
       );
@@ -468,6 +471,7 @@ export function PredictionView({
       [
         'Pos',
         'Driver',
+        'DriverName',
         'Team',
         'Grid',
         'Delta',
@@ -496,8 +500,9 @@ export function PredictionView({
         return [
           r.predicted_position,
           r.abbreviation,
+          formatDriverName(r.abbreviation, 'full'),
           r.team_name,
-          r.is_pit_lane_start ? 'PL' : (gridVal ?? ''),
+          r.is_pit_lane_start ? 'pl' : (gridVal ?? ''),
           delta ?? '',
           fmtFixed(r.expected_finish, 2),
           fmtFixed(r.median_finish ?? r.p50, 1),
@@ -611,7 +616,7 @@ export function PredictionView({
     ? STAGE_LABELS[effectiveStage] || effectiveStage
     : result
       ? STAGE_LABELS[result.stage] || result.stage
-      : '—';
+      : '-';
   const maxField = Math.max(20, result?.rows.length ?? 20);
   const estTotalLaps = useMemo(() => {
     const topoLaps = selectedRound?.topology?.laps;
@@ -704,7 +709,7 @@ export function PredictionView({
                 ) : (
                   <span className="pred-stage-single" title={activeStageLabel}>
                     <span className="status-dot online" aria-hidden="true" />
-                    {activeStageLabel.toUpperCase()}
+                    {activeStageLabel}
                   </span>
                 )}
                 {evictionNotice && (
@@ -721,7 +726,7 @@ export function PredictionView({
                   title="Open What-If Grid, Weather & DNF Simulator"
                 >
                   <SlidersHorizontal size={11} aria-hidden="true" />
-                  <span>WHAT-IF SIM</span>
+                  <span>What-if sim</span>
                   {whatIfOverrideCount > 0 && (
                     <span className="whatif-sim-badge">{whatIfOverrideCount}</span>
                   )}
@@ -842,7 +847,7 @@ export function PredictionView({
                       className="btn-markings active"
                       onClick={() => setSelectedTeam(null)}
                     >
-                      CLEAR ×
+                      Clear ×
                     </button>
                   )}
                   {constructorProjAll.length > 5 && (
@@ -852,7 +857,7 @@ export function PredictionView({
                       aria-pressed={showAllConstructors}
                       onClick={() => setShowAllConstructors((v) => !v)}
                     >
-                      {showAllConstructors ? 'TOP 5' : `ALL (${constructorProjAll.length})`}
+                      {showAllConstructors ? 'Top 5' : `All (${constructorProjAll.length})`}
                     </button>
                   )}
                 </div>
@@ -887,7 +892,7 @@ export function PredictionView({
                               {hasTrueExpectedPoints ? c.expPts.toFixed(1) : `~${c.expPts.toFixed(1)}`} pts
                             </span>
                             <span
-                              style={{ fontSize: 9.5, color: 'var(--text-muted)' }}
+                              style={{ fontSize: 11, color: 'var(--text-muted)' }}
                               title="W: sum of driver Win% · P: expected podium finishes (sum of driver Pod%, up to 200%)"
                             >
                               W {c.winShare.toFixed(0)}% · P {c.podShare.toFixed(0)}%
@@ -906,13 +911,13 @@ export function PredictionView({
                 <div className="pred-risk-item" title="Average half-width of the P10–P90 Monte Carlo finish band: (P90 − P10) / 2">
                   <span className="pred-risk-label">Vol</span>
                   <strong style={{ color: 'var(--text)' }}>
-                    {simTelemetry?.avgVol != null ? `±${(simTelemetry.avgVol / 2).toFixed(1)}` : '—'}
+                    {simTelemetry?.avgVol != null ? `±${(simTelemetry.avgVol / 2).toFixed(1)}` : '-'}
                   </strong>
                 </div>
                 <div className="pred-risk-item" title="Expected finishers and mean DNF probability across the grid">
                   <span className="pred-risk-label">DNF</span>
                   <strong style={{ color: 'var(--green)' }}>
-                    {simTelemetry ? `${simTelemetry.expFinishers.toFixed(1)}/${simTelemetry.totalDrivers} · ${simTelemetry.meanDnfPct.toFixed(1)}%` : '—'}
+                    {simTelemetry ? `${simTelemetry.expFinishers.toFixed(1)}/${simTelemetry.totalDrivers} · ${simTelemetry.meanDnfPct.toFixed(1)}%` : '-'}
                   </strong>
                 </div>
                 <div
@@ -937,7 +942,7 @@ export function PredictionView({
                       {[
                         { val: 1, label: `1S:${stopDistribution.s1}`, color: 'var(--ice)', count: stopDistribution.s1 },
                         { val: 2, label: `2S:${stopDistribution.s2}`, color: 'var(--amber)', count: stopDistribution.s2 },
-                        { val: 3, label: `3+:${stopDistribution.s3}`, color: 'var(--red)', count: stopDistribution.s3 },
+                        { val: 3, label: `3+:${stopDistribution.s3}`, color: 'var(--text-secondary)', count: stopDistribution.s3 },
                       ]
                         .filter((seg) => seg.count > 0)
                         .map((seg) => (
@@ -982,10 +987,10 @@ export function PredictionView({
             <div className="panel-header pred-table-header">
               <div className="pred-table-title-row">
                 <div className="panel-title">
-                  <Gauge size={13} color="var(--ice)" aria-hidden="true" />
+                  <Gauge size={13} color="var(--text-secondary)" aria-hidden="true" />
                   {selectedRound
-                    ? `${selectedRound.display_name} ${year} — ${activeStageLabel}`
-                    : `${result.display_name} ${result.year} — ${activeStageLabel}`}
+                    ? `${selectedRound.display_name} ${year} · ${activeStageLabel}`
+                    : `${result.display_name} ${result.year} · ${activeStageLabel}`}
                 </div>
                 <div className="pred-header-right">
                   {modelBadge && (
@@ -1012,7 +1017,7 @@ export function PredictionView({
                         aria-pressed={viewMode === m}
                         onClick={() => setViewMode(m)}
                       >
-                        {m.toUpperCase()}
+                        {m === 'table' ? 'Table' : 'Split'}
                       </button>
                     ))}
                   </div>
@@ -1048,10 +1053,10 @@ export function PredictionView({
                   <div className="pred-filter-chips" data-scroll-container role="group" aria-label="Quick driver filters">
                     {(
                       [
-                        { key: 'all', label: 'ALL' },
-                        { key: 'top10', label: 'TOP 10' },
-                        { key: 'high_dnf', label: `HIGH DNF ≥${dnfThreshold}% (${highDnfCount})` },
-                        { key: 'pinned', label: `PINNED (${pinnedDrivers.length})` },
+                        { key: 'all', label: 'All' },
+                        { key: 'top10', label: 'Top 10' },
+                        { key: 'high_dnf', label: `High DNF ≥${dnfThreshold}% (${highDnfCount})` },
+                        { key: 'pinned', label: `Pinned (${pinnedDrivers.length})` },
                       ] as const
                     ).map((chip) => (
                       <button
@@ -1082,7 +1087,7 @@ export function PredictionView({
                         className="pred-chip-btn is-team"
                         onClick={() => setStopFilter(null)}
                       >
-                        {stopFilter >= 3 ? '3+ STOPS' : `${stopFilter}-STOP`}
+                        {stopFilter >= 3 ? '3+ stops' : `${stopFilter}-stop`}
                         <X size={10} aria-hidden="true" />
                       </button>
                     )}
@@ -1094,7 +1099,7 @@ export function PredictionView({
                         onClick={() => setShowStageDelta((v) => !v)}
                         title={`Show position shift vs ${STAGE_LABELS[previousStageKey] || previousStageKey}`}
                       >
-                        STAGE Δ
+                        Stage Δ
                       </button>
                     )}
                     {pinnedDrivers.map((abbr) => (
@@ -1122,24 +1127,46 @@ export function PredictionView({
             <div key={viewMode} className="apex-tab-enter">
               {viewMode === 'table' && tableElement}
               {viewMode === 'split' && (
-                <div className="pred-split-grid">
-                  <div className="pred-split-col">{tableElement}</div>
-                  <div className="pred-split-col pred-split-bands">
-                    <PredictionSplitPanels
-                      splitPanel={splitPanel}
-                      onSplitPanelChange={setSplitPanel}
-                      activeRows={activeRows}
-                      sortedRows={sortedRows}
-                      selectedDriver={selectedDriver}
-                      onSelectDriver={setSelectedDriver}
-                      onPodiumClick={handlePodiumClick}
-                      hasActualResults={hasActualResults}
-                      maxField={maxField}
-                      estTotalLaps={estTotalLaps}
-                      dnfThreshold={dnfThreshold}
-                    />
+                <>
+                  <div className="pred-split-mobile-tabs" role="tablist" aria-label="Split view section">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileSplitTab === 'table'}
+                      className={`sub-tab${mobileSplitTab === 'table' ? ' active' : ''}`}
+                      onClick={() => setMobileSplitTab('table')}
+                    >
+                      Table
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileSplitTab === 'insights'}
+                      className={`sub-tab${mobileSplitTab === 'insights' ? ' active' : ''}`}
+                      onClick={() => setMobileSplitTab('insights')}
+                    >
+                      Insights
+                    </button>
                   </div>
-                </div>
+                  <div className="pred-split-grid">
+                    <div className={`pred-split-col${mobileSplitTab === 'insights' ? ' is-hidden-mobile' : ''}`}>{tableElement}</div>
+                    <div className={`pred-split-col pred-split-bands${mobileSplitTab === 'table' ? ' is-hidden-mobile' : ''}`}>
+                      <PredictionSplitPanels
+                        splitPanel={splitPanel}
+                        onSplitPanelChange={setSplitPanel}
+                        activeRows={activeRows}
+                        sortedRows={sortedRows}
+                        selectedDriver={selectedDriver}
+                        onSelectDriver={setSelectedDriver}
+                        onPodiumClick={handlePodiumClick}
+                        hasActualResults={hasActualResults}
+                        maxField={maxField}
+                        estTotalLaps={estTotalLaps}
+                        dnfThreshold={dnfThreshold}
+                      />
+                    </div>
+                  </div>
+                </>
               )}
             </div>
           </div>

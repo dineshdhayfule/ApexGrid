@@ -9,12 +9,10 @@ export function AboutView({ onNavigate }: AboutViewProps) {
     <div className="about-page">
       <header className="panel about-hero">
         <div className="panel-body about-hero-body">
-          <span className="badge mono about-eyebrow">OPEN-SOURCE F1 TELEMETRY &amp; FORECASTING</span>
           <h1 className="about-h1">About ApexGrid</h1>
           <p className="about-lead">
-            Zero-leakage Formula 1 race prediction, circuit telemetry blueprints, stage-gated
-            walk-forward evaluations, and championship analytics — an independent open-source
-            Formula 1 analytics project.
+            Independent Formula 1 race forecasts, circuit maps, post-race accuracy audits, and
+            championship standings built from FastF1 timing data.
           </p>
           {onNavigate && (
             <div className="about-quick-links">
@@ -39,15 +37,15 @@ export function AboutView({ onNavigate }: AboutViewProps) {
         <section className="panel about-card" aria-labelledby="about-methodology">
           <div className="panel-header">
             <h2 id="about-methodology" className="panel-title about-h2">
-              <Cpu size={14} color="var(--ice)" aria-hidden="true" />
+              <Cpu size={14} color="var(--text-secondary)" aria-hidden="true" />
               Methodology &amp; Architecture
             </h2>
           </div>
           <div className="panel-body about-card-body">
             <p>
               ApexGrid combines historical and live-weekend timing data from <strong>FastF1</strong>{' '}
-              with strict chronological feature engineering so no future session information ever
-              leaks into earlier weekend predictions.
+              using only sessions completed before each prediction stage so later weekend data is
+              never used as an input.
             </p>
             <ul className="about-list">
               <li>
@@ -56,12 +54,12 @@ export function AboutView({ onNavigate }: AboutViewProps) {
                 <strong>Ridge Regression</strong> selected via walk-forward validation.
               </li>
               <li>
-                <strong>Probabilistic Simulation:</strong> <strong>10,000-run Monte Carlo</strong>{' '}
+                <strong>Race Simulation:</strong> <strong>10,000-run Monte Carlo</strong>{' '}
                 race simulation producing P5–P95 finish intervals, win/podium/points odds, pit
                 strategy estimates, and DNF probabilities.
               </li>
               <li>
-                <strong>Transparent Auditing:</strong> Every post-race evaluation records MAE,
+                <strong>Post-Race Scoring:</strong> Every evaluated race records MAE,
                 Spearman rank correlation, top-10 overlap, Brier scores, and RPS against official
                 classifications.
               </li>
@@ -78,7 +76,7 @@ export function AboutView({ onNavigate }: AboutViewProps) {
           </div>
           <div className="panel-body about-card-body">
             <p>
-              <strong>ApexGrid is an independent open-source project.</strong> It is not
+              <strong>ApexGrid is an independent analytics project.</strong> It is not
               affiliated with, endorsed by, sponsored by, or connected to Formula One Licensing B.V.,
               Formula One World Championship Limited, the Fédération Internationale de l&apos;Automobile
               (FIA), or any Formula 1 team, driver, or sponsor.
@@ -89,8 +87,7 @@ export function AboutView({ onNavigate }: AboutViewProps) {
               Nothing on this site constitutes financial, investment, or betting advice.
             </p>
             <p className="about-muted">
-              Source code is distributed under the <strong>MIT License</strong>. F1, FORMULA 1, and
-              related marks are trademarks of Formula One Licensing B.V.
+              F1, FORMULA 1, and related marks are trademarks of Formula One Licensing B.V.
             </p>
           </div>
         </section>
@@ -98,7 +95,7 @@ export function AboutView({ onNavigate }: AboutViewProps) {
         <section className="panel about-card about-card-wide" aria-labelledby="about-privacy">
           <div className="panel-header">
             <h2 id="about-privacy" className="panel-title about-h2">
-              <Lock size={14} color="var(--ice)" aria-hidden="true" />
+              <Lock size={14} color="var(--text-secondary)" aria-hidden="true" />
               Data &amp; Privacy
             </h2>
           </div>

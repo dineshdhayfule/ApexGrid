@@ -1,6 +1,8 @@
 import { forwardRef, memo, useEffect, useMemo, useState } from 'react';
 import { Pin, TrendingUp } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
+import { DriverName } from '../../shared/components/DriverName';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import { useSpring } from '../../shared/hooks/useSpring';
 import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
@@ -102,7 +104,7 @@ export const DriverSeasonTracker = memo(
       }
 
       const avgVal = (arr: number[]) =>
-        arr.length > 0 ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : '—';
+        arr.length > 0 ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : '-';
 
       return {
         abbr: trackedDriver,
@@ -126,7 +128,7 @@ export const DriverSeasonTracker = memo(
       const n = trackerSummary.rows.length;
       const padL = 30;
       const padR = 12;
-      const plotW = 680 - padL - padR;
+      const plotW = 1080 - padL - padR;
       return padL + (n > 1 ? (traceHoverIdx / (n - 1)) * plotW : plotW / 2);
     }, [traceHoverIdx, trackerSummary]);
     const springTraceX = useSpring(traceTargetX, { stiffness: 420, damping: 34, precision: 0.25, enabled: traceMotionEnabled });
@@ -164,15 +166,15 @@ export const DriverSeasonTracker = memo(
               aria-controls="driver-round-log"
               onClick={() => setShowRoundLog((v) => !v)}
             >
-              {showRoundLog ? 'HIDE ROUND LOG' : `SHOW ROUND LOG (${trackerSummary.rows.length})`}
+              {showRoundLog ? 'Hide round log' : `Show round log (${trackerSummary.rows.length})`}
             </button>
             {evictionNotice && (
               <span className="badge badge-amber mono" role="status" aria-live="polite">
                 {evictionNotice}
               </span>
             )}
-            <label htmlFor="eval-driver-tracker-select" className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-              DRIVER
+            <label htmlFor="eval-driver-tracker-select" className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              Driver
             </label>
             <CustomSelect
               id="eval-driver-tracker-select"
@@ -199,7 +201,7 @@ export const DriverSeasonTracker = memo(
                 }}
               >
                 <Pin size={11} aria-hidden="true" />
-                {isDriverPinned(trackedDriver) ? 'PINNED' : 'PIN'}
+                {isDriverPinned(trackedDriver) ? 'Pinned' : 'Pin'}
               </button>
             )}
           </div>
@@ -211,7 +213,7 @@ export const DriverSeasonTracker = memo(
               className={`badge ${isDriverPinned(trackerSummary.abbr) || isTeamPinned(trackerSummary.team) ? 'badge-amber' : ''}`}
             >
               <span className="team-stripe" style={{ background: getTeamColor(trackerSummary.team), height: 12 }} />
-              {trackerSummary.abbr} · {trackerSummary.team}
+              <DriverName code={trackerSummary.abbr} /> · {trackerSummary.team}
             </span>
             <span className="badge mono">AVG GRID {trackerSummary.avgGrid}</span>
             <span className="badge mono">AVG PRED {trackerSummary.avgPred}</span>
@@ -228,12 +230,12 @@ export const DriverSeasonTracker = memo(
           </div>
 
           {trackerSummary.rows.length > 1 && (() => {
-            const W = 680;
-            const H = 112;
-            const padL = 30;
+            const W = 1080;
+            const H = 168;
+            const padL = 34;
             const padR = 12;
-            const padT = 10;
-            const padB = 30;
+            const padT = 12;
+            const padB = 34;
             const plotW = W - padL - padR;
             const plotH = H - padT - padB;
             const n = trackerSummary.rows.length;
@@ -272,13 +274,16 @@ export const DriverSeasonTracker = memo(
             return (
               <div ref={traceRef} className="panel-elevated chart-tooltip-host" style={{ padding: '8px 10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
-                  <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                    R01–R{String(n).padStart(2, '0')} POSITION TRACE (P1 TOP · P22 BOTTOM)
+                  <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    R01–R{String(n).padStart(2, '0')} position trace (P1 top · P22 bottom)
                   </span>
-                  <span className="mono" style={{ fontSize: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <span style={{ color: 'var(--amber)' }}>◇ GRID</span>
-                    <span style={{ color: 'var(--ice)' }}>--- PRED</span>
-                    <span style={{ color: 'var(--green)' }}>— ACT</span>
+                  <span className="mono" style={{ fontSize: 11, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <span style={{ color: 'var(--amber)' }}>◇ Grid</span>
+                    <span style={{ color: 'var(--ice)' }}>--- Pred</span>
+                    <span style={{ color: 'var(--green)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <i aria-hidden="true" style={{ display: 'inline-block', width: 12, height: 2, background: 'var(--green)' }} />
+                      Act
+                    </span>
                     <span style={{ color: 'var(--red-text)' }}>× DNF/DNS</span>
                   </span>
                 </div>
@@ -292,7 +297,7 @@ export const DriverSeasonTracker = memo(
                       R{String(hoveredRow.round.round_num ?? traceHoverIdx + 1).padStart(2, '0')} · {hoveredRow.round.display_name}
                     </span>
                     <span className="chart-tooltip-sub">
-                      Grid {hoveredRow.isPitLane ? 'PL' : hoveredRow.grid != null ? `P${hoveredRow.grid}` : '—'} · Pred {hoveredRow.predicted != null ? `P${hoveredRow.predicted}` : '—'} · Act{' '}
+                      Grid {hoveredRow.isPitLane ? 'pl' : hoveredRow.grid != null ? `P${hoveredRow.grid}` : '-'} · Pred {hoveredRow.predicted != null ? `P${hoveredRow.predicted}` : '-'} · Act{' '}
                       {formatRaceStatusLabel(hoveredRow.status, hoveredRow.actual)}
                     </span>
                   </div>
@@ -302,14 +307,14 @@ export const DriverSeasonTracker = memo(
                     className="eval-chart-svg"
                     viewBox={`0 0 ${W} ${H}`}
                     role="img"
-                    aria-label={`${trackerSummary.abbr} predicted vs actual finish trace`}
+                    aria-label={`${formatDriverName(trackerSummary.abbr, 'full')} predicted vs actual finish trace`}
                     onMouseMove={handleTraceMove}
                     onMouseLeave={() => setTraceHoverIdx(null)}
                   >
                     {[1, 10, 22].map((p) => (
                       <g key={p}>
                         <line x1={padL} y1={yFor(p)} x2={W - padR} y2={yFor(p)} stroke="var(--svg-grid)" strokeWidth="1" />
-                        <text x={padL - 5} y={yFor(p) + 3} textAnchor="end" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        <text x={padL - 5} y={yFor(p) + 4} textAnchor="end" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="13" style={{ fontVariantNumeric: 'tabular-nums' }}>
                           P{p}
                         </text>
                       </g>
@@ -367,14 +372,14 @@ export const DriverSeasonTracker = memo(
                           : 'DNF'
                         : r.actual !== null
                           ? `P${r.actual}`
-                          : '—';
+                          : '-';
                       return (
                         <g
                           key={r.round.track_key}
                           className="mae-bar-group svg-focus-target"
                           tabIndex={0}
                           role="button"
-                          aria-label={`R${rd} ${r.round.display_name}: Pred P${r.predicted ?? '—'}, Act ${statusTag}`}
+                          aria-label={`R${rd} ${r.round.display_name}: Pred P${r.predicted ?? '-'}, Act ${statusTag}`}
                           onClick={() => onSelectTrack(r.round.track_key)}
                           onMouseEnter={() => setTraceHoverIdx(i)}
                           onFocus={() => setTraceHoverIdx(i)}
@@ -437,18 +442,21 @@ export const DriverSeasonTracker = memo(
                               pointerEvents="none"
                             />
                           )}
-                          <text
-                            x={cx}
-                            y={H - 5}
-                            textAnchor="middle"
-                            fill={isHov || isSel ? 'var(--ice)' : 'var(--svg-axis)'}
-                            fontFamily="var(--font-mono)"
-                            fontSize="9.5"
-                            fontWeight={isHov || isSel ? '700' : '400'}
-                            style={{ fontVariantNumeric: 'tabular-nums' }}
-                          >
-                            {rd}
-                          </text>
+                          {(n <= 14 || i % 2 === 0 || i === n - 1 || isSel || isHov) && (
+                            <text
+                              x={cx}
+                              y={H - 5}
+                              textAnchor="middle"
+                              className={i !== 0 && i !== n - 1 && i !== Math.floor(n / 2) && i % 4 !== 0 && !isSel && !isHov ? 'svg-tick-minor' : undefined}
+                              fill={isHov || isSel ? 'var(--ice)' : 'var(--svg-axis)'}
+                              fontFamily="var(--font-mono)"
+                              fontSize="13"
+                              fontWeight={isHov || isSel ? '700' : '400'}
+                              style={{ fontVariantNumeric: 'tabular-nums' }}
+                            >
+                              {rd}
+                            </text>
+                          )}
                         </g>
                       );
                     })}
@@ -458,7 +466,7 @@ export const DriverSeasonTracker = memo(
             );
           })()}
 
-          <div className="tracker-round-strip" role="group" aria-label={`${trackerSummary.abbr} round-by-round summary`}>
+          <div className="tracker-round-strip" role="group" aria-label={`${formatDriverName(trackerSummary.abbr, 'full')} round-by-round summary`}>
             {trackerSummary.rows.map((row) => {
               const rdLabel = row.round.round_num !== null ? String(row.round.round_num).padStart(2, '0') : '--';
               const isSel = row.round.track_key === selectedTrackKey;
@@ -476,7 +484,7 @@ export const DriverSeasonTracker = memo(
                   type="button"
                   className={`tracker-round-chip ${tone}${isSel ? ' active' : ''}`}
                   aria-pressed={isSel}
-                  title={`R${rdLabel} ${row.round.display_name}: Pred P${row.predicted ?? '—'} · Act ${actLabel}`}
+                  title={`R${rdLabel} ${row.round.display_name}: Pred P${row.predicted ?? '-'} · Act ${actLabel}`}
                   onClick={() => onSelectTrack(row.round.track_key)}
                 >
                   <span className="tracker-chip-rd">R{rdLabel}</span>
@@ -536,9 +544,9 @@ export const DriverSeasonTracker = memo(
                           {row.round.display_name}
                         </button>
                       </td>
-                      <td className="num mono">{row.isPitLane ? 'PL' : row.grid != null ? `P${row.grid}` : '—'}</td>
-                      <td className="num mono">{row.predicted != null ? `P${row.predicted}` : '—'}</td>
-                      <td className="num mono">{row.expected?.toFixed(2) ?? '—'}</td>
+                      <td className="num mono">{row.isPitLane ? 'pl' : row.grid != null ? `P${row.grid}` : '-'}</td>
+                      <td className="num mono">{row.predicted != null ? `P${row.predicted}` : '-'}</td>
+                      <td className="num mono">{row.expected?.toFixed(2) ?? '-'}</td>
                       <td
                         className="num mono"
                         style={{ fontWeight: 700, color: !row.classified ? 'var(--red-text)' : undefined }}
@@ -546,7 +554,7 @@ export const DriverSeasonTracker = memo(
                         {actLabel}
                       </td>
                       <td className="num mono" style={{ color: deltaColor, fontWeight: 700 }}>
-                        {row.delta !== null ? (row.delta > 0 ? `+${row.delta}` : row.delta) : '—'}
+                        {row.delta !== null ? (row.delta > 0 ? `+${row.delta}` : row.delta) : '-'}
                       </td>
                       <td
                         className="num mono"
@@ -564,10 +572,10 @@ export const DriverSeasonTracker = memo(
                             ) : null}
                           </>
                         ) : (
-                          '—'
+                          '-'
                         )}
                       </td>
-                      <td style={{ color: 'var(--text-secondary)' }}>{row.status || '—'}</td>
+                      <td style={{ color: 'var(--text-secondary)' }}>{row.status || '-'}</td>
                     </tr>
                   );
                 })}

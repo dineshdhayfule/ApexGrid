@@ -61,18 +61,18 @@ export const EvalKpiStrip = memo(function EvalKpiStrip({
         <span className="kpi-value mono">
           {s.winner_hits} / {s.evaluated_rounds}
         </span>
-        <span className="kpi-sub">{winPct !== null ? `${winPct}% P1 HIT` : '—'}</span>
+        <span className="kpi-sub">{winPct !== null ? `${winPct}% P1 HIT` : '-'}</span>
       </div>
       <div className="kpi">
         <span className="kpi-label">Winner on Podium</span>
         <span className="kpi-value ice mono">
           {s.winner_in_podium_hits} / {s.evaluated_rounds}
         </span>
-        <span className="kpi-sub">{podPct !== null ? `${podPct}% TOP-3` : '—'}</span>
+        <span className="kpi-sub">{podPct !== null ? `${podPct}% TOP-3` : '-'}</span>
       </div>
       <div className="kpi">
         <span className="kpi-label">Classified MAE</span>
-        <span className="kpi-value ice mono">{animMae?.toFixed(2) ?? '—'}</span>
+        <span className="kpi-value ice mono">{animMae?.toFixed(2) ?? '-'}</span>
         <span
           className="kpi-sub"
           title={
@@ -81,7 +81,7 @@ export const EvalKpiStrip = memo(function EvalKpiStrip({
               : 'MAE & CV MAE: position error (lower is better, 0 = ideal). Spearman ρ: rank correlation (-1 to +1, 1 = ideal).'
           }
         >
-          ↓ 0 = ideal · ρ {s.avg_spearman?.toFixed(4) ?? '—'}
+          ↓ 0 = ideal · ρ {s.avg_spearman?.toFixed(4) ?? '-'}
           {avgCvMae !== null ? ` · ${cvMaeIsSelection ? 'WF Sel' : 'CV'} ${avgCvMae.toFixed(2)}` : ''}
         </span>
       </div>
@@ -90,26 +90,26 @@ export const EvalKpiStrip = memo(function EvalKpiStrip({
         <span className="kpi-value mono">
           {s.exact_podium_set_hits} / {s.evaluated_rounds}
         </span>
-        <span className="kpi-sub">AVG {s.avg_top3_overlap?.toFixed(2) ?? '—'} / 3</span>
+        <span className="kpi-sub">AVG {s.avg_top3_overlap?.toFixed(2) ?? '-'} / 3</span>
       </div>
       <div className="kpi">
         <span className="kpi-label">Top-10 Overlap</span>
-        <span className="kpi-value mono">{animTop10?.toFixed(2) ?? '—'} / 10</span>
-        <span className="kpi-sub">TOP-5: {s.avg_top5_overlap?.toFixed(2) ?? '—'} / 5</span>
+        <span className="kpi-value mono">{animTop10?.toFixed(2) ?? '-'} / 10</span>
+        <span className="kpi-sub">TOP-5: {s.avg_top5_overlap?.toFixed(2) ?? '-'} / 5</span>
       </div>
       <div className="kpi">
         <span className="kpi-label">DNF Accuracy</span>
         <span className="kpi-value green mono">
-          {animDnfAcc !== null ? `${animDnfAcc.toFixed(1)}%` : '—'}
+          {animDnfAcc !== null ? `${animDnfAcc.toFixed(1)}%` : '-'}
         </span>
-        <span className="kpi-sub">STARTERS RELIABILITY</span>
+        <span className="kpi-sub">Starters reliability</span>
       </div>
       <div className="kpi">
         <span className="kpi-label">
           Podium Brier{podiumBrierEstimated ? '*' : ''}
         </span>
         <span className="kpi-value ice mono">
-          {animPodBrier !== null ? animPodBrier.toFixed(4) : '—'}
+          {animPodBrier !== null ? animPodBrier.toFixed(4) : '-'}
         </span>
         <span
           className="kpi-sub"
@@ -120,7 +120,7 @@ export const EvalKpiStrip = memo(function EvalKpiStrip({
           }
         >
           {avgWinBrier !== null || avgPointsBrier !== null || avgDnfBrier !== null || avgRps !== null || avgWinLogLoss !== null
-            ? `W${winBrierEstimated ? '*' : ''} ${avgWinBrier?.toFixed(3) ?? '—'} · P${pointsBrierEstimated ? '*' : ''} ${avgPointsBrier?.toFixed(3) ?? '—'} · RPS${rpsEstimated ? '*' : ''} ${avgRps?.toFixed(3) ?? '—'} · LL${winLogLossEstimated ? '*' : ''} ${avgWinLogLoss?.toFixed(3) ?? '—'}`
+            ? `W${winBrierEstimated ? '*' : ''} ${avgWinBrier?.toFixed(3) ?? '-'} · P${pointsBrierEstimated ? '*' : ''} ${avgPointsBrier?.toFixed(3) ?? '-'} · RPS${rpsEstimated ? '*' : ''} ${avgRps?.toFixed(3) ?? '-'} · LL${winLogLossEstimated ? '*' : ''} ${avgWinLogLoss?.toFixed(3) ?? '-'}`
             : 'Monte Carlo Calibration · ↓ 0'}
         </span>
       </div>

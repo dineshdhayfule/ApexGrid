@@ -1,11 +1,14 @@
 import { isClassifiedStatus } from './format';
+import { DRIVER_FULL_NAMES, getDriverFullName } from './driverNames';
+
+export { DRIVER_FULL_NAMES, getDriverFullName };
 
 /**
- * Pure AMOLED dark-mode palette shared across PNG export card renderers.
- * Synced with `web/src/shared/styles/tokens.css` (black, cyan, crimson-red; no purple).
+ * Stepped dark-graphite palette shared across PNG export card renderers.
+ * Synced with `web/src/shared/styles/tokens.css`.
  */
 export const CANVAS_PALETTE = {
-  bg: '#000000',
+  bg: '#050507',
   surface: '#0a0a0c',
   surfaceElevated: '#111114',
   surfaceDeep: '#050506',
@@ -24,57 +27,20 @@ export const CANVAS_PALETTE = {
   accentGreenTint: 'rgba(34, 197, 94, 0.16)',
   accentAmber: '#f5b700',
   accentAmberTint: 'rgba(245, 183, 0, 0.16)',
+  medalGold: '#fbbf24',
   borderSubtle: 'rgba(255, 255, 255, 0.08)',
   borderMuted: 'rgba(255, 255, 255, 0.10)',
   borderStrong: 'rgba(255, 255, 255, 0.12)',
+  statBarTrack: 'rgba(255, 255, 255, 0.11)',
   gridLine: 'rgba(255, 255, 255, 0.032)',
 } as const;
-
-export const DRIVER_FULL_NAMES: Record<string, string> = {
-  ALB: 'Alexander Albon',
-  ALO: 'Fernando Alonso',
-  ANT: 'Andrea Kimi Antonelli',
-  BEA: 'Oliver Bearman',
-  BOR: 'Gabriel Bortoleto',
-  BOT: 'Valtteri Bottas',
-  COL: 'Franco Colapinto',
-  DEV: 'Nyck de Vries',
-  DOO: 'Jack Doohan',
-  GAS: 'Pierre Gasly',
-  HAD: 'Isack Hadjar',
-  HAM: 'Lewis Hamilton',
-  HIR: 'Ryo Hirakawa',
-  HUL: 'Nico Hulkenberg',
-  LAW: 'Liam Lawson',
-  LEC: 'Charles Leclerc',
-  LIN: 'Arvid Lindblad',
-  MAG: 'Kevin Magnussen',
-  NOR: 'Lando Norris',
-  OCO: 'Esteban Ocon',
-  PER: 'Sergio Perez',
-  PIA: 'Oscar Piastri',
-  RIC: 'Daniel Ricciardo',
-  RUS: 'George Russell',
-  SAI: 'Carlos Sainz',
-  SAR: 'Logan Sargeant',
-  STR: 'Lance Stroll',
-  TSU: 'Yuki Tsunoda',
-  VER: 'Max Verstappen',
-  ZHO: 'Guanyu Zhou',
-};
 
 export function safeFixed(val: number | null | undefined, digits = 1): string {
   return val != null && Number.isFinite(val) ? val.toFixed(digits) : '0.0';
 }
 
 export function safeExpFinish(val: number | null | undefined): string {
-  return val != null && Number.isFinite(val) ? `P${val.toFixed(1)}` : '—';
-}
-
-export function getDriverFullName(abbr: string, provided?: string): string {
-  const clean = provided?.trim();
-  if (clean) return clean;
-  return DRIVER_FULL_NAMES[abbr.trim().toUpperCase()] ?? '';
+  return val != null && Number.isFinite(val) ? `P${val.toFixed(1)}` : '-';
 }
 
 export function formatWeightsSuffix(
@@ -124,6 +90,32 @@ export function drawRoundedRect(
   ctx.closePath();
 }
 
+export function drawTruncatedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+): number {
+  if (!text || maxWidth <= 0) return 0;
+  if (ctx.measureText(text).width <= maxWidth) {
+    ctx.fillText(text, x, y, maxWidth);
+    return ctx.measureText(text).width;
+  }
+  const ellipsis = '…';
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const candidate = `${text.slice(0, mid).trimEnd()}${ellipsis}`;
+    if (ctx.measureText(candidate).width <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  const out = lo > 0 ? `${text.slice(0, lo).trimEnd()}${ellipsis}` : ellipsis;
+  ctx.fillText(out, x, y, maxWidth);
+  return Math.min(maxWidth, ctx.measureText(out).width);
+}
+
 export function drawApexGridMark(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -134,7 +126,7 @@ export function drawApexGridMark(
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  ctx.fillStyle = '#e10600';
+  ctx.fillStyle = CANVAS_PALETTE.accentRed;
   ctx.beginPath();
   ctx.moveTo(2, 21);
   ctx.lineTo(13.2, 5.4);
@@ -157,7 +149,7 @@ export function drawApexGridMark(
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#f5f5f5';
+  ctx.fillStyle = CANVAS_PALETTE.textPrimary;
   ctx.beginPath();
   ctx.moveTo(41.8, 21);
   ctx.lineTo(54.7, 3);
@@ -180,7 +172,7 @@ export function drawStatBar(
   const h = 5;
   const fillW = (Math.max(0, Math.min(100, pctVal)) / 100) * w;
   drawRoundedRect(ctx, x, y, w, h, 2.5);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+  ctx.fillStyle = CANVAS_PALETTE.statBarTrack;
   ctx.fill();
   if (fillW > 0.5) {
     drawRoundedRect(ctx, x, y, Math.max(4, fillW), h, 2.5);
@@ -190,10 +182,10 @@ export function drawStatBar(
 }
 
 export function drawCanvasBackdrop(ctx: CanvasRenderingContext2D, W: number, H: number): void {
-  ctx.fillStyle = '#000000';
+  ctx.fillStyle = CANVAS_PALETTE.bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
+  ctx.strokeStyle = CANVAS_PALETTE.gridLine;
   ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 48) {
     ctx.beginPath();
@@ -208,7 +200,7 @@ export function drawCanvasBackdrop(ctx: CanvasRenderingContext2D, W: number, H: 
     ctx.stroke();
   }
 
-  ctx.fillStyle = '#e10600';
+  ctx.fillStyle = CANVAS_PALETTE.accentRed;
   ctx.fillRect(0, 0, W, 5);
 }
 
@@ -231,33 +223,33 @@ export function drawStandardCardHeader(
   const compact = Boolean(opts.compact);
   const brandY = compact ? 24 : 30;
   drawApexGridMark(ctx, marginX, brandY, compact ? 0.8 : 0.9);
-  ctx.fillStyle = '#f5f5f5';
+  ctx.fillStyle = CANVAS_PALETTE.textPrimary;
   ctx.font = compact
-    ? '700 18px system-ui, -apple-system, Segoe UI, sans-serif'
-    : '700 21px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText('APEXGRID', marginX + (compact ? 58 : 64), brandY + (compact ? 17 : 19));
+    ? "700 18px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    : "700 21px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillText('ApexGrid', marginX + (compact ? 58 : 64), brandY + (compact ? 17 : 19));
 
-  const badgeText = opts.badgeText.toUpperCase();
-  ctx.font = `700 ${opts.badgeFontSize ?? 13}px ui-monospace, Consolas, monospace`;
+  const badgeText = opts.badgeText;
+  ctx.font = `600 ${opts.badgeFontSize ?? 13}px 'IBM Plex Sans', system-ui, sans-serif`;
   const badgeW = ctx.measureText(badgeText).width + 28;
   const badgeX = W - marginX - badgeW;
   drawRoundedRect(ctx, badgeX, brandY - 3, badgeW, 32, 6);
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+  ctx.fillStyle = CANVAS_PALETTE.accentCyanTint;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.50)';
+  ctx.strokeStyle = CANVAS_PALETTE.accentCyanBorder;
   ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = CANVAS_PALETTE.accentCyan;
   ctx.fillText(badgeText, badgeX + 14, brandY + 18);
 
   const titleY = compact ? 92 : 118;
   const titleSize = opts.titleFontSize ?? (compact ? 36 : 42);
-  ctx.fillStyle = '#f5f5f5';
-  ctx.font = `800 ${titleSize}px system-ui, -apple-system, Segoe UI, sans-serif`;
+  ctx.fillStyle = CANVAS_PALETTE.textPrimary;
+  ctx.font = `700 ${titleSize}px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif`;
   ctx.fillText(opts.title, marginX, titleY);
 
-  ctx.fillStyle = '#b3b3bc';
-  ctx.font = '600 14px ui-monospace, Consolas, monospace';
+  ctx.fillStyle = CANVAS_PALETTE.textSecondary;
+  ctx.font = "500 14px 'IBM Plex Sans', system-ui, sans-serif";
   ctx.fillText(opts.subtitle, marginX, titleY + (opts.subtitleGap ?? (compact ? 26 : 28)));
 }
 
@@ -270,15 +262,15 @@ export function drawStandardCardFooter(
   leftText: string,
   rightText: string,
 ): void {
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+  ctx.strokeStyle = CANVAS_PALETTE.borderMuted;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(marginX, ruleY);
   ctx.lineTo(W - marginX, ruleY);
   ctx.stroke();
 
-  ctx.fillStyle = '#b3b3bc';
-  ctx.font = '500 14px ui-monospace, Consolas, monospace';
+  ctx.fillStyle = CANVAS_PALETTE.textSecondary;
+  ctx.font = "500 14px 'IBM Plex Sans', system-ui, sans-serif";
   ctx.fillText(leftText, marginX, textY);
   ctx.fillText(rightText, W - marginX - ctx.measureText(rightText).width, textY);
 }
@@ -298,7 +290,7 @@ export function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string)
     try {
       triggerAnchorDownload(canvas.toDataURL('image/png'), filename);
     } catch (err) {
-      console.warn('[ApexGrid] Canvas PNG download failed:', err);
+      if (import.meta.env.DEV) console.warn('[ApexGrid] Canvas PNG download failed:', err);
     }
   };
   if (typeof canvas.toBlob === 'function') {
@@ -314,10 +306,20 @@ export function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string)
       }, 'image/png');
       return;
     } catch (err) {
-      console.warn('[ApexGrid] canvas.toBlob failed, falling back to toDataURL:', err);
+      if (import.meta.env.DEV) console.warn('[ApexGrid] canvas.toBlob failed, falling back to toDataURL:', err);
     }
   }
   fallbackToDataUrl();
+}
+
+export async function ensureCanvasFontsReady(): Promise<void> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Proceed with fallback fonts
+    }
+  }
 }
 
 export async function copyCanvasAsPng(canvas: HTMLCanvasElement): Promise<boolean> {
@@ -335,12 +337,12 @@ export async function copyCanvasAsPng(canvas: HTMLCanvasElement): Promise<boolea
       try {
         canvas.toBlob(resolve, 'image/png');
       } catch (err) {
-        console.warn('[ApexGrid] canvas.toBlob failed during clipboard copy:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] canvas.toBlob failed during clipboard copy:', err);
         resolve(null);
       }
     });
   } catch (err) {
-    console.warn('[ApexGrid] Failed to create PNG blob:', err);
+    if (import.meta.env.DEV) console.warn('[ApexGrid] Failed to create PNG blob:', err);
     blob = null;
   }
   if (!blob) return false;
@@ -348,7 +350,7 @@ export async function copyCanvasAsPng(canvas: HTMLCanvasElement): Promise<boolea
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     return true;
   } catch (err) {
-    console.warn('[ApexGrid] navigator.clipboard.write failed for PNG:', err);
+    if (import.meta.env.DEV) console.warn('[ApexGrid] navigator.clipboard.write failed for PNG:', err);
     return false;
   }
 }

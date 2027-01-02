@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { RoundStepper } from '../../shared/components/RoundStepper';
+import { formatDriverName } from '../../shared/utils/driverNames';
 import { getTeamColor } from '../../shared/utils/teams';
 import { useInView } from '../../shared/hooks/useInView';
 import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
@@ -100,7 +101,7 @@ export function TitleRaceChart({
         : wdcSlice.map((d, idx) => ({
             key: d.abbr,
             team: d.team,
-            label: `${d.abbr} (${d.points})`,
+            label: `${formatDriverName(d.abbr, 'short')} (${d.points})`,
             points: d.cumPoints,
             ranks: rankMap.get(d.abbr) ?? [],
             featured: idx < 6,
@@ -203,7 +204,7 @@ export function TitleRaceChart({
     <div ref={activePanelRef} className="panel standings-chart-panel">
       <div className="panel-header" style={{ flexWrap: 'wrap', gap: 8 }}>
         <span className="panel-title">
-          <TrendingUp size={13} color="var(--ice)" aria-hidden="true" />
+          <TrendingUp size={13} color="var(--text-secondary)" aria-hidden="true" />
           {boardTab === 'wdc' ? 'WDC Title Race' : 'WCC Title Race'}
         </span>
         {calendarRounds.length > 0 && onStepRound && (
@@ -214,10 +215,10 @@ export function TitleRaceChart({
               onPrev={() => onStepRound(-1)}
               onNext={() => onStepRound(1)}
             />
-            <span className="mono" style={{ fontSize: 10, color: 'var(--text-secondary)', minWidth: 34, textAlign: 'center' }}>
+            <span className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)', minWidth: 34, textAlign: 'center' }}>
               {standingsMode === 'through' && selectedRound
                 ? `R${String(selectedRound.round_number).padStart(2, '0')}`
-                : 'ALL'}
+                : 'All'}
             </span>
           </div>
         )}
@@ -227,12 +228,11 @@ export function TitleRaceChart({
               <button
                 key={m}
                 type="button"
-                className={`seg-btn ${chartMetric === m ? 'active' : ''}`}
-                style={{ padding: '3px 8px', fontSize: 10 }}
+                className={`seg-btn seg-btn-sm ${chartMetric === m ? 'active' : ''}`}
                 aria-pressed={chartMetric === m}
                 onClick={() => setChartMetric(m)}
               >
-                {m === 'points' ? 'POINTS' : 'POSITIONS'}
+                {m === 'points' ? 'Points' : 'Positions'}
               </button>
             ))}
           </div>
@@ -249,18 +249,17 @@ export function TitleRaceChart({
                 <button
                   key={sc}
                   type="button"
-                  className={`seg-btn ${chartScope === sc ? 'active' : ''}`}
-                  style={{ padding: '3px 8px', fontSize: 10 }}
+                  className={`seg-btn seg-btn-sm ${chartScope === sc ? 'active' : ''}`}
                   aria-pressed={chartScope === sc}
                   onClick={() => onChartScopeChange(sc)}
                 >
                   {sc === 'top6'
-                    ? 'TOP 6'
+                    ? 'Top 6'
                     : sc === 'top10'
-                      ? 'TOP 10'
+                      ? 'Top 10'
                       : sc === 'midfield'
                         ? 'P7+'
-                        : `ALL (${analytics.wdc.length})`}
+                        : `All (${analytics.wdc.length})`}
                 </button>
               ))}
             </div>
@@ -335,7 +334,7 @@ export function TitleRaceChart({
             className="standings-legend-reset mono"
             onClick={() => onIsolatedKeysChange(new Set())}
           >
-            RESET
+            Reset
           </button>
         )}
       </div>
@@ -365,7 +364,7 @@ export function TitleRaceChart({
                       textAnchor="end"
                       fill="var(--svg-axis)"
                       fontFamily="var(--font-mono)"
-                      fontSize="9.5"
+                      fontSize="12"
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
                       {isPosMode ? `P${t}` : t}
@@ -456,9 +455,10 @@ export function TitleRaceChart({
                     x={xFor(i)}
                     y={H - 6}
                     textAnchor="middle"
+                    className={i !== 0 && i !== n - 1 && i !== Math.floor(n / 2) && i % 4 !== 0 && titleHoverIdx !== i ? 'svg-tick-minor' : undefined}
                     fill={titleHoverIdx === i ? 'var(--ice)' : 'var(--svg-axis)'}
                     fontFamily="var(--font-mono)"
-                    fontSize="9.5"
+                    fontSize="11"
                     fontWeight={titleHoverIdx === i ? '700' : '400'}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
@@ -472,7 +472,7 @@ export function TitleRaceChart({
 
         {chasers.length > 0 && (
           <div className="standings-gap-strip mono">
-            <span style={{ color: 'var(--text-muted)' }}>GAP TO P1:</span>
+            <span style={{ color: 'var(--text-muted)' }}>Gap to P1:</span>
             {chasers.map((c, idx) => {
               const label = 'abbr' in c ? c.abbr : c.team;
               const gap = leaderPts - c.points;

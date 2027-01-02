@@ -137,7 +137,7 @@ export const api = {
       }
       const msg = err instanceof Error ? err.message : String(err);
       if (!/\b404\b|not found/i.test(msg)) {
-        console.warn('[ApexGrid] Manifest unavailable while loading rounds:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] Manifest unavailable while loading rounds:', err);
       }
       return null;
     });
@@ -219,7 +219,7 @@ export const api = {
                 {
                   status: arch?.evaluated ? 'OK' : 'PENDING',
                   message: arch?.evaluated
-                    ? 'Zero-leakage walk-forward tournament selection verified against official race classification.'
+                    ? 'Model predictions verified against official race classification.'
                     : 'Prediction archive available; awaiting post-race classification evaluation.',
                 },
               ]
@@ -302,7 +302,7 @@ export const api = {
       n_simulations_estimated: nSimulationsEstimated,
       model: 'auto',
       model_name: snap.model_name ?? 'Auto (Walk-Forward)',
-      selection_method: snap.selection_method ?? 'Dynamic Walk-Forward Tournament Winner',
+      selection_method: snap.selection_method ?? 'Walk-Forward Best Model',
       selection_mae: snap.selection_mae ?? null,
       weights: snap.weights
         ? {

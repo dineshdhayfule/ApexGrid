@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StandingsMode } from '../features/standings/StandingsView';
 import type { PredictionStage, RoundSummary } from '../shared/api/types';
+import { isPredictionStage } from '../shared/utils/format';
 
 export type Screen = 'dashboard' | 'predict' | 'evaluations' | 'standings' | 'about' | 'notfound';
 export type BoardTab = 'wdc' | 'wcc' | 'sprint';
@@ -27,25 +28,25 @@ const ROUTE_META: Record<Screen, { title: string; description: string; canonical
   predict: {
     title: 'ApexGrid: Predictions',
     description:
-      'Zero-leakage Formula 1 race predictions with P5–P95 Monte Carlo finish bands, pit strategy projections, and win/podium/DNF probabilities.',
+      'Formula 1 race finish predictions with P5–P95 Monte Carlo intervals, pit strategy projections, and win/podium/DNF odds.',
     canonicalPath: '/prediction',
   },
   evaluations: {
     title: 'ApexGrid: Evaluations',
     description:
-      'Audit post-race Formula 1 prediction accuracy with MAE, Spearman correlation, top-10 overlap, Brier scores, and driver residual tracking.',
+      'Compare pre-race predictions against official F1 results using MAE, Spearman rank correlation, top-10 overlap, Brier scores, and driver deltas.',
     canonicalPath: '/evaluation',
   },
   standings: {
     title: 'ApexGrid: F1 Standings',
     description:
-      'Track Formula 1 WDC, WCC, and Sprint standings with cumulative title trajectories, teammate head-to-head splits, and reliability telemetry.',
+      'Track Formula 1 WDC, WCC, and Sprint standings with cumulative points charts, teammate head-to-head splits, and finish rates.',
     canonicalPath: '/standings',
   },
   about: {
-    title: 'About ApexGrid — Methodology, Disclaimer & Privacy',
+    title: 'ApexGrid: About, Methodology & Disclaimer',
     description:
-      'Learn about ApexGrid’s FastF1 + XGBoost/RF/Ridge architecture, 10,000-run Monte Carlo simulations,F1 disclaimer, MIT license, and privacy.',
+      'Methodology, data sources, F1 disclaimer, and privacy details for ApexGrid.',
     canonicalPath: '/about',
   },
   notfound: {
@@ -54,18 +55,6 @@ const ROUTE_META: Record<Screen, { title: string; description: string; canonical
     canonicalPath: '/',
   },
 };
-
-const VALID_PRED_STAGES = new Set<string>([
-  'pre_fp1',
-  'after_fp1',
-  'after_fp2',
-  'after_fp3',
-  'after_sprint_qualifying',
-  'after_sprint_race',
-  'after_qualifying',
-  'before_race',
-  'post_race',
-]);
 
 export interface ParsedLocation {
   screen: Screen;
@@ -119,7 +108,7 @@ export function parseLocation(): ParsedLocation {
   const trackedDriver = /^[A-Z]{2,4}$/.test(driverRaw) ? driverRaw : '';
 
   const stageRaw = (params.get('stage') ?? '').trim().toLowerCase();
-  const predStage = VALID_PRED_STAGES.has(stageRaw) ? (stageRaw as PredictionStage) : null;
+  const predStage = isPredictionStage(stageRaw) ? stageRaw : null;
 
   const teamRaw = (params.get('team') ?? '').trim();
   const predTeam = teamRaw.length > 0 && teamRaw.length <= 48 ? teamRaw : null;

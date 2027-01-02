@@ -27,7 +27,7 @@ export function ConstructorH2H({
     <div className="panel">
       <div className="panel-header" style={{ flexWrap: 'wrap', gap: 8 }}>
         <span className="panel-title">
-          <Users size={13} color="var(--ice)" aria-hidden="true" />
+          <Users size={13} color="var(--text-secondary)" aria-hidden="true" />
           {teamBreakdownTab === 'composition'
             ? `Constructor Points Composition (${year})`
             : `Teammate Head-to-Head (${year})`}
@@ -35,21 +35,19 @@ export function ConstructorH2H({
         <div className="seg-control" role="group" aria-label="Constructor breakdown mode">
           <button
             type="button"
-            className={`seg-btn ${teamBreakdownTab === 'h2h' ? 'active' : ''}`}
-            style={{ padding: '3px 9px', fontSize: 10 }}
+            className={`seg-btn seg-btn-sm ${teamBreakdownTab === 'h2h' ? 'active' : ''}`}
             aria-pressed={teamBreakdownTab === 'h2h'}
             onClick={() => setTeamBreakdownTab('h2h')}
           >
-            TEAMMATE H2H
+            Teammate H2H
           </button>
           <button
             type="button"
-            className={`seg-btn ${teamBreakdownTab === 'composition' ? 'active' : ''}`}
-            style={{ padding: '3px 9px', fontSize: 10 }}
+            className={`seg-btn seg-btn-sm ${teamBreakdownTab === 'composition' ? 'active' : ''}`}
             aria-pressed={teamBreakdownTab === 'composition'}
             onClick={() => setTeamBreakdownTab('composition')}
           >
-            COMPOSITION
+            Composition
           </button>
         </div>
       </div>
@@ -60,7 +58,7 @@ export function ConstructorH2H({
               <span><i style={{ width: 10, height: 6, background: 'var(--ice)', display: 'inline-block', borderRadius: 1 }} /> Driver A GP</span>
               <span><i style={{ width: 10, height: 6, background: 'var(--teammate-b)', display: 'inline-block', borderRadius: 1 }} /> Driver B GP</span>
               <span><i style={{ width: 10, height: 6, background: 'var(--amber)', display: 'inline-block', borderRadius: 1 }} /> Reserve/Swap GP</span>
-              <span><i style={{ width: 10, height: 6, background: 'var(--red)', display: 'inline-block', borderRadius: 1 }} /> Sprint Pts</span>
+              <span><i style={{ width: 10, height: 6, background: 'var(--text-secondary)', display: 'inline-block', borderRadius: 1 }} /> Sprint Pts</span>
             </div>
             <div className="standings-comp-list">
               {analytics.teamCompositions.map((c, cIdx) => {
@@ -97,12 +95,12 @@ export function ConstructorH2H({
                         {pA > 0 && <div style={{ width: `${pA}%`, background: 'var(--ice)' }} />}
                         {pB > 0 && <div style={{ width: `${pB}%`, background: 'var(--teammate-b)' }} />}
                         {pRes > 0 && <div style={{ width: `${pRes}%`, background: 'var(--amber)' }} />}
-                        {pSpr > 0 && <div style={{ width: `${pSpr}%`, background: 'var(--red)' }} />}
+                        {pSpr > 0 && <div style={{ width: `${pSpr}%`, background: 'var(--text-secondary)' }} />}
                       </div>
                     </div>
                     <div className="standings-comp-vals mono">
                       <span style={{ color: 'var(--text)', fontWeight: 700 }}>{c.total.toFixed(0)}</span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+                      <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
                         ({c.driverA} {c.driverAGp.toFixed(0)} · {c.driverB} {c.driverBGp.toFixed(0)}
                         {c.reserveGp > 0 ? ` · R ${c.reserveGp.toFixed(0)}` : ''}
                         {c.sprintPts > 0 ? ` · S ${c.sprintPts.toFixed(0)}` : ''})
@@ -132,7 +130,7 @@ export function ConstructorH2H({
                         {h.team}
                       </span>
                     </span>
-                    <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                    <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                       {h.teamTotal.toFixed(0)} pts
                     </span>
                   </div>
@@ -140,7 +138,7 @@ export function ConstructorH2H({
                     <span>
                       <strong>{h.driverA}</strong> <span style={{ color: 'var(--ice)' }}>{h.ptsA.toFixed(0)}</span>
                     </span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+                    <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
                       Q {h.qualiA}–{h.qualiB} · R {h.raceA}–{h.raceB}
                     </span>
                     <span>
@@ -151,7 +149,7 @@ export function ConstructorH2H({
                     <div className="bar-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, pctA / 100))})`, background: teamColor, opacity: 0.9 }} />
                   </div>
                   {(h.ptsASpr > 0 || h.ptsBSpr > 0 || h.reserveLabel) && (
-                    <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 9.5, color: 'var(--text-muted)' }}>
+                    <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 11, color: 'var(--text-muted)' }}>
                       {(h.ptsASpr > 0 || h.ptsBSpr > 0) && (
                         <span>
                           GP {h.ptsAGp.toFixed(0)}–{h.ptsBGp.toFixed(0)} · Spr {h.ptsASpr.toFixed(0)}–{h.ptsBSpr.toFixed(0)}

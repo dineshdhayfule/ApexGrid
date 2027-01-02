@@ -340,7 +340,37 @@ export function buildCircuitBlueprintGeometry(spec: CircuitPathSpec | null | und
             sign,
             isFigure8,
           );
-          const stPos = placeNonOverlapping(st.x, st.y, st.nx, st.ny, 18, placed, -1, true, 22);
+          let stPos = { lx: st.x, ly: st.y, leader: false };
+          const tryOffsets: Array<{ off: number; dir: 1 | -1; tan: number }> = [
+            { off: 30, dir: -1, tan: 0 },
+            { off: 30, dir: 1, tan: 0 },
+            { off: 48, dir: -1, tan: 0 },
+            { off: 48, dir: 1, tan: 0 },
+            { off: 36, dir: -1, tan: -46 },
+            { off: 36, dir: -1, tan: 46 },
+            { off: 36, dir: 1, tan: -46 },
+            { off: 36, dir: 1, tan: 46 },
+            { off: 64, dir: -1, tan: 0 },
+            { off: 64, dir: 1, tan: 0 },
+          ];
+          const isClearStart = (x: number, y: number) =>
+            placed.every((p) => Math.abs(p.x - x) >= 62 || Math.abs(p.y - y) >= 24);
+          let found = false;
+          for (const c of tryOffsets) {
+            const cand = clampCoord(
+              st.x + st.nx * c.off * c.dir + st.tx * c.tan,
+              st.y + st.ny * c.off * c.dir + st.ty * c.tan,
+            );
+            if (isClearStart(cand.lx, cand.ly)) {
+              placed.push({ x: cand.lx, y: cand.ly });
+              stPos = { ...cand, leader: Math.abs(c.tan) > 0 || c.off > 32 };
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            stPos = placeNonOverlapping(st.x, st.y, st.nx, st.ny, 48, placed, -1, true, 64);
+          }
           return { ...st, ...stPos };
         })()
       : null;

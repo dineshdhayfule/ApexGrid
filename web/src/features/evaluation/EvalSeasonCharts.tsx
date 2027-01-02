@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CustomSelect } from '../../shared/components/CustomSelect';
+import { formatDriverName } from '../../shared/utils/driverNames';
 import { useInView } from '../../shared/hooks/useInView';
 import { useMotionEnabled } from '../../shared/hooks/TabVisibilityContext';
 import { useSpring } from '../../shared/hooks/useSpring';
@@ -80,8 +81,7 @@ export function EvalSeasonCharts({
             <div className="seg-control" role="group" aria-label="Right chart mode">
               <button
                 type="button"
-                className={`seg-btn ${rightChartMode === 'baseline' ? 'active' : ''}`}
-                style={{ padding: '2px 7px', fontSize: 10 }}
+                className={`seg-btn seg-btn-sm ${rightChartMode === 'baseline' ? 'active' : ''}`}
                 aria-pressed={rightChartMode === 'baseline'}
                 onClick={() => {
                   setRightChartMode('baseline');
@@ -90,12 +90,11 @@ export function EvalSeasonCharts({
                   setScatterFocusIdx(null);
                 }}
               >
-                BASELINE
+                Baseline
               </button>
               <button
                 type="button"
-                className={`seg-btn ${rightChartMode === 'scatter' ? 'active' : ''}`}
-                style={{ padding: '2px 7px', fontSize: 10 }}
+                className={`seg-btn seg-btn-sm ${rightChartMode === 'scatter' ? 'active' : ''}`}
                 aria-pressed={rightChartMode === 'scatter'}
                 onClick={() => {
                   setRightChartMode('scatter');
@@ -103,12 +102,11 @@ export function EvalSeasonCharts({
                   setCalTip(null);
                 }}
               >
-                SCATTER
+                Scatter
               </button>
               <button
                 type="button"
-                className={`seg-btn ${rightChartMode === 'calibration' ? 'active' : ''}`}
-                style={{ padding: '2px 7px', fontSize: 10 }}
+                className={`seg-btn seg-btn-sm ${rightChartMode === 'calibration' ? 'active' : ''}`}
                 aria-pressed={rightChartMode === 'calibration'}
                 onClick={() => {
                   setRightChartMode('calibration');
@@ -117,7 +115,7 @@ export function EvalSeasonCharts({
                   setScatterFocusIdx(null);
                 }}
               >
-                RELIABILITY
+                Reliability
               </button>
             </div>
             {rightChartMode === 'scatter' && scatterData.drivers.length > 0 && (
@@ -133,7 +131,7 @@ export function EvalSeasonCharts({
                   { value: '', label: 'All Drivers' },
                   ...scatterData.drivers.map((d) => ({ value: d, label: d })),
                 ]}
-                style={{ minWidth: 110, fontSize: 10 }}
+                style={{ minWidth: 110, fontSize: 11 }}
               />
             )}
           </div>
@@ -144,7 +142,7 @@ export function EvalSeasonCharts({
               <span
                 className="mono"
                 style={{
-                  fontSize: 10,
+                  fontSize: 11,
                   color:
                     baseline.deltaBetter === null
                       ? 'var(--text-secondary)'
@@ -156,13 +154,13 @@ export function EvalSeasonCharts({
                 {baseline.deltaText}
               </span>
             ) : rightChartMode === 'scatter' ? (
-              <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--ice)', display: 'inline-block' }} /> ≤2</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--amber)', display: 'inline-block' }} /> ≤5</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--red-text)', display: 'inline-block' }} /> &gt;5</span>
               </span>
             ) : (
-              <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--ice)', display: 'inline-block' }} /> Pod%</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--amber)', display: 'inline-block' }} /> Pts%</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><i style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--red-text)', display: 'inline-block' }} /> DNF%</span>
@@ -183,7 +181,7 @@ export function EvalSeasonCharts({
 
               const W = 560;
               const H = 212;
-              const padL = 42;
+              const padL = 48;
               const padR = 14;
               const padT = 14;
               const padB = 34;
@@ -215,19 +213,19 @@ export function EvalSeasonCharts({
                         <g key={t}>
                           <line x1={padL} y1={yFor(t)} x2={W - padR} y2={yFor(t)} stroke="var(--svg-grid)" strokeWidth="1" />
                           <line x1={xFor(t)} y1={padT} x2={xFor(t)} y2={H - padB} stroke="var(--border-subtle)" strokeWidth="1" />
-                          <text x={padL - 5} y={yFor(t) + 3} textAnchor="end" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          <text x={padL - 5} y={yFor(t) + 3} textAnchor="end" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
                             {t}%
                           </text>
-                          <text x={xFor(t)} y={H - 17} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          <text x={xFor(t)} y={H - 17} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
                             {t}%
                           </text>
                         </g>
                       ))}
-                      <text x={padL + plotW / 2} y={H - 3} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5">
-                        PREDICTED PROBABILITY
+                      <text x={padL + plotW / 2} y={H - 3} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5">
+                        Predicted probability
                       </text>
-                      <text x={11} y={padT + plotH / 2} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5" transform={`rotate(-90 11 ${padT + plotH / 2})`}>
-                        OBSERVED %
+                      <text x={11} y={padT + plotH / 2} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5" transform={`rotate(-90 11 ${padT + plotH / 2})`}>
+                        Observed %
                       </text>
                       <line
                         x1={xFor(0)}
@@ -310,7 +308,7 @@ export function EvalSeasonCharts({
               }
               const W = 560;
               const H = 212;
-              const padL = 42;
+              const padL = 48;
               const padR = 14;
               const padT = 14;
               const padB = 34;
@@ -330,7 +328,7 @@ export function EvalSeasonCharts({
                   const cx = xFor(pt.exp);
                   const cy = yFor(pt.act);
                   setScatterTip({
-                    title: `${pt.abbr} · ${pt.rd}`,
+                    title: `${formatDriverName(pt.abbr, 'full')} · ${pt.rd}`,
                     sub: `Exp P${pt.exp.toFixed(1)} vs Act P${pt.act} (Enter to inspect)`,
                     pctX: (cx / W) * 100,
                     cx,
@@ -344,7 +342,7 @@ export function EvalSeasonCharts({
                   const cx = xFor(pt.exp);
                   const cy = yFor(pt.act);
                   setScatterTip({
-                    title: `${pt.abbr} · ${pt.rd}`,
+                    title: `${formatDriverName(pt.abbr, 'full')} · ${pt.rd}`,
                     sub: `Exp P${pt.exp.toFixed(1)} vs Act P${pt.act} (Enter to inspect)`,
                     pctX: (cx / W) * 100,
                     cx,
@@ -393,19 +391,19 @@ export function EvalSeasonCharts({
                         <g key={t}>
                           <line x1={padL} y1={yFor(t)} x2={W - padR} y2={yFor(t)} stroke="var(--svg-grid)" strokeWidth="1" />
                           <line x1={xFor(t)} y1={padT} x2={xFor(t)} y2={H - padB} stroke="var(--border-subtle)" strokeWidth="1" />
-                          <text x={padL - 5} y={yFor(t) + 3} textAnchor="end" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          <text x={padL - 5} y={yFor(t) + 3} textAnchor="end" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
                             P{t}
                           </text>
-                          <text x={xFor(t)} y={H - 17} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          <text x={xFor(t)} y={H - 17} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
                             P{t}
                           </text>
                         </g>
                       ))}
-                      <text x={padL + plotW / 2} y={H - 3} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5">
-                        EXPECTED FINISH
+                      <text x={padL + plotW / 2} y={H - 3} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5">
+                        Expected finish
                       </text>
-                      <text x={11} y={padT + plotH / 2} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="9.5" transform={`rotate(-90 11 ${padT + plotH / 2})`}>
-                        ACTUAL
+                      <text x={11} y={padT + plotH / 2} textAnchor="middle" fill="var(--svg-axis)" fontFamily="var(--font-mono)" fontSize="11.5" transform={`rotate(-90 11 ${padT + plotH / 2})`}>
+                        Actual
                       </text>
                       <line
                         x1={xFor(1)}
@@ -428,7 +426,7 @@ export function EvalSeasonCharts({
                         const isActive = scatterTip?.cx === cx && scatterTip?.cy === cy;
                         const isHighlighted = !scatterDriver || pt.abbr === scatterDriver;
                         const tip: ChartTipState = {
-                          title: `${pt.abbr} · ${pt.rd}`,
+                          title: `${formatDriverName(pt.abbr, 'full')} · ${pt.rd}`,
                           sub: `Exp P${pt.exp.toFixed(1)} vs Act P${pt.act} (Click to inspect)`,
                           pctX: (cx / W) * 100,
                           cx,
@@ -492,7 +490,7 @@ export function EvalSeasonCharts({
                           textAnchor="middle"
                           fill="var(--svg-axis)"
                           fontFamily="var(--font-mono)"
-                          fontSize="9.5"
+                          fontSize="11.5"
                           style={{ fontVariantNumeric: 'tabular-nums' }}
                         >
                           {t.toFixed(1)}
@@ -518,7 +516,7 @@ export function EvalSeasonCharts({
                         textAnchor="middle"
                         fill="var(--text-secondary)"
                         fontFamily="var(--font-mono)"
-                        fontSize="9"
+                        fontSize="11"
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         Grid {baseline.gridMae.toFixed(2)}
@@ -555,7 +553,7 @@ export function EvalSeasonCharts({
                           textAnchor="end"
                           fill="var(--text)"
                           fontFamily="var(--font-mono)"
-                          fontSize="10.5"
+                          fontSize="11.5"
                           style={{ fontVariantNumeric: 'tabular-nums' }}
                         >
                           {it.label}
@@ -575,7 +573,7 @@ export function EvalSeasonCharts({
                           y={y + 16}
                           fill="var(--text)"
                           fontFamily="var(--font-mono)"
-                          fontSize="10.5"
+                          fontSize="11.5"
                           fontWeight="700"
                           style={{ fontVariantNumeric: 'tabular-nums' }}
                         >
@@ -587,7 +585,7 @@ export function EvalSeasonCharts({
                   </g>
                 </svg>
               </div>
-              <div className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>
+              <div className="mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
                 {baseline.cohortNote}
               </div>
             </>

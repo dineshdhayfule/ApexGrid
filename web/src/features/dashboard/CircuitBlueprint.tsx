@@ -39,7 +39,7 @@ export function CircuitBlueprint({
         }
       })
       .catch((err) => {
-        console.warn('[ApexGrid] Failed to load circuit paths chunk:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] Failed to load circuit paths chunk:', err);
         if (active) setLoadError(true);
       });
     return () => {
@@ -57,9 +57,9 @@ export function CircuitBlueprint({
   if (loadError) {
     return (
       <div className="blueprint-canvas blueprint-fallback" role="img" aria-label={`${displayName} outline unavailable`}>
-        <span className="badge badge-amber">OUTLINE CHUNK UNAVAILABLE</span>
+        <span className="badge badge-amber">Outline chunk unavailable</span>
         <div className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-          {topology.circuit_type.toUpperCase()} · {topology.turns ?? '—'} TURNS
+          {topology.circuit_type.toUpperCase()} · {topology.turns ?? '-'} TURNS
         </div>
       </div>
     );
@@ -76,10 +76,10 @@ export function CircuitBlueprint({
   if (!spec || !geometry) {
     return (
       <div className="blueprint-canvas blueprint-fallback" role="img" aria-label={`${displayName} outline pending`}>
-        <span className="badge badge-amber">TELEMETRY OUTLINE PENDING</span>
+        <span className="badge badge-amber">Telemetry outline pending</span>
         <div className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-          {topology.circuit_type.toUpperCase()} · {topology.turns ?? '—'} TURNS ·{' '}
-          {topology.track_length_km != null ? `${topology.track_length_km} KM` : '—'}
+          {topology.circuit_type.toUpperCase()} · {topology.turns ?? '-'} turns ·{' '}
+          {topology.track_length_km != null ? `${topology.track_length_km} KM` : '-'}
         </div>
       </div>
     );
@@ -99,14 +99,14 @@ export function CircuitBlueprint({
         viewBox="0 0 800 480"
         className="blueprint-svg"
         role="img"
-        aria-label={`${displayName} circuit telemetry blueprint`}
+        aria-label={`${displayName} track map`}
       >
         <defs>
           <pattern id={`bp-grid-${trackKey}`} width="32" height="32" patternUnits="userSpaceOnUse">
             <path
               d="M 32 0 L 0 0 0 32"
               fill="none"
-              stroke="rgba(255, 255, 255, 0.04)"
+              stroke="var(--border-subtle)"
               strokeWidth="1"
               vectorEffect="non-scaling-stroke"
             />
@@ -145,11 +145,18 @@ export function CircuitBlueprint({
               strokeLinecap="round"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
-              onMouseEnter={() => { setHoveredSector('S1'); setHoverTip({ title: 'SECTOR 1', detail: sectors[0]?.detail ?? 'Fixed spatial sector 1' }); }}
+              onMouseEnter={() => { setHoveredSector('S1'); setHoverTip({ title: 'Sector 1', detail: sectors[0]?.detail ?? 'Fixed spatial sector 1' }); }}
               onMouseLeave={() => { setHoveredSector(null); setHoverTip(null); }}
-              onFocus={() => { setHoveredSector('S1'); setHoverTip({ title: 'SECTOR 1', detail: sectors[0]?.detail ?? 'Fixed spatial sector 1' }); }}
+              onFocus={() => { setHoveredSector('S1'); setHoverTip({ title: 'Sector 1', detail: sectors[0]?.detail ?? 'Fixed spatial sector 1' }); }}
               onBlur={() => { setHoveredSector(null); setHoverTip(null); }}
-              onClick={() => { setHoveredSector((s) => s === 'S1' ? null : 'S1'); setHoverTip({ title: 'SECTOR 1', detail: sectors[0]?.detail ?? 'Fixed spatial sector 1' }); }}
+              onClick={() => { setHoveredSector((s) => s === 'S1' ? null : 'S1'); setHoverTip({ title: 'Sector 1', detail: sectors[0]?.detail ?? 'Fixed spatial sector 1' }); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setHoveredSector((s) => s === 'S1' ? null : 'S1');
+                  setHoverTip({ title: 'Sector 1', detail: sectors[0]?.detail ?? 'Fixed spatial sector 1' });
+                }
+              }}
             />
           ))}
           {sectorRibbons.s2.map((sp, idx) => (
@@ -169,11 +176,18 @@ export function CircuitBlueprint({
               strokeLinecap="round"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
-              onMouseEnter={() => { setHoveredSector('S2'); setHoverTip({ title: 'SECTOR 2', detail: sectors[1]?.detail ?? 'Fixed spatial sector 2' }); }}
+              onMouseEnter={() => { setHoveredSector('S2'); setHoverTip({ title: 'Sector 2', detail: sectors[1]?.detail ?? 'Fixed spatial sector 2' }); }}
               onMouseLeave={() => { setHoveredSector(null); setHoverTip(null); }}
-              onFocus={() => { setHoveredSector('S2'); setHoverTip({ title: 'SECTOR 2', detail: sectors[1]?.detail ?? 'Fixed spatial sector 2' }); }}
+              onFocus={() => { setHoveredSector('S2'); setHoverTip({ title: 'Sector 2', detail: sectors[1]?.detail ?? 'Fixed spatial sector 2' }); }}
               onBlur={() => { setHoveredSector(null); setHoverTip(null); }}
-              onClick={() => { setHoveredSector((s) => s === 'S2' ? null : 'S2'); setHoverTip({ title: 'SECTOR 2', detail: sectors[1]?.detail ?? 'Fixed spatial sector 2' }); }}
+              onClick={() => { setHoveredSector((s) => s === 'S2' ? null : 'S2'); setHoverTip({ title: 'Sector 2', detail: sectors[1]?.detail ?? 'Fixed spatial sector 2' }); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setHoveredSector((s) => s === 'S2' ? null : 'S2');
+                  setHoverTip({ title: 'Sector 2', detail: sectors[1]?.detail ?? 'Fixed spatial sector 2' });
+                }
+              }}
             />
           ))}
           {sectorRibbons.s3.map((sp, idx) => (
@@ -193,11 +207,18 @@ export function CircuitBlueprint({
               strokeLinecap="round"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
-              onMouseEnter={() => { setHoveredSector('S3'); setHoverTip({ title: 'SECTOR 3', detail: sectors[2]?.detail ?? 'Fixed spatial sector 3' }); }}
+              onMouseEnter={() => { setHoveredSector('S3'); setHoverTip({ title: 'Sector 3', detail: sectors[2]?.detail ?? 'Fixed spatial sector 3' }); }}
               onMouseLeave={() => { setHoveredSector(null); setHoverTip(null); }}
-              onFocus={() => { setHoveredSector('S3'); setHoverTip({ title: 'SECTOR 3', detail: sectors[2]?.detail ?? 'Fixed spatial sector 3' }); }}
+              onFocus={() => { setHoveredSector('S3'); setHoverTip({ title: 'Sector 3', detail: sectors[2]?.detail ?? 'Fixed spatial sector 3' }); }}
               onBlur={() => { setHoveredSector(null); setHoverTip(null); }}
-              onClick={() => { setHoveredSector((s) => s === 'S3' ? null : 'S3'); setHoverTip({ title: 'SECTOR 3', detail: sectors[2]?.detail ?? 'Fixed spatial sector 3' }); }}
+              onClick={() => { setHoveredSector((s) => s === 'S3' ? null : 'S3'); setHoverTip({ title: 'Sector 3', detail: sectors[2]?.detail ?? 'Fixed spatial sector 3' }); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setHoveredSector((s) => s === 'S3' ? null : 'S3');
+                  setHoverTip({ title: 'Sector 3', detail: sectors[2]?.detail ?? 'Fixed spatial sector 3' });
+                }
+              }}
             />
           ))}
         </g>
@@ -208,7 +229,7 @@ export function CircuitBlueprint({
             key={`drs-rail-${trackKey}-${idx}`}
             className={`bp-drs-rail ${bpInView ? 'bp-drs-reveal' : 'bp-drs-waiting'} svg-focus-target`}
             tabIndex={0}
-            role="button"
+            role="graphics-symbol"
             aria-label={`DRS / Active-Aero zone ${rail.zoneIdx}`}
             d={rail.d}
             fill="none"
@@ -230,7 +251,7 @@ export function CircuitBlueprint({
             <g
               key={`drs-det-${trackKey}-${idx}`}
               className={`${bpInView ? 'bp-drs-reveal' : 'bp-drs-waiting'} svg-focus-target`}
-              role="button"
+              role="graphics-symbol"
               tabIndex={0}
               aria-label={`DRS ${pt.zoneIdx} detection point`}
               style={{ cursor: 'pointer' }}
@@ -354,7 +375,7 @@ export function CircuitBlueprint({
               <g
                 key={c.text}
                 className="bp-corner-marker svg-focus-target"
-                role="button"
+                role="graphics-symbol"
                 tabIndex={0}
                 aria-label={c.detail || c.text}
                 onMouseEnter={() => setHoverTip({ title: c.text, detail: c.detail || 'Corner marker' })}
@@ -378,7 +399,7 @@ export function CircuitBlueprint({
                   x={c.lx}
                   y={c.ly}
                   fill="var(--text-muted)"
-                  fontSize="11"
+                  fontSize="16"
                   fontWeight="600"
                   paintOrder="stroke"
                   stroke="var(--surface-0)"
@@ -417,7 +438,7 @@ export function CircuitBlueprint({
                   x={sec.lx}
                   y={sec.ly}
                   fill="var(--text-secondary)"
-                  fontSize="11"
+                  fontSize="18"
                   fontWeight="700"
                   paintOrder="stroke"
                   stroke="var(--surface-0)"
@@ -433,7 +454,7 @@ export function CircuitBlueprint({
               <g
                 key={dl.text}
                 className="svg-focus-target"
-                role="button"
+                role="graphics-symbol"
                 tabIndex={0}
                 aria-label={`${dl.text}: ${dl.detail || 'Schematic DRS / Active-Aero zone'}`}
                 style={{ cursor: 'pointer' }}
@@ -459,7 +480,7 @@ export function CircuitBlueprint({
                   x={dl.lx}
                   y={dl.ly}
                   fill="var(--ice)"
-                  fontSize="11"
+                  fontSize="16"
                   fontWeight="700"
                   paintOrder="stroke"
                   stroke="var(--surface-0)"
@@ -476,7 +497,7 @@ export function CircuitBlueprint({
                 x={startLine.lx}
                 y={startLine.ly}
                 fill="var(--medal-silver)"
-                fontSize="10"
+                fontSize="16"
                 fontWeight="700"
                 letterSpacing="0.06em"
                 paintOrder="stroke"
@@ -492,7 +513,7 @@ export function CircuitBlueprint({
               x={sf.lx}
               y={sf.ly}
               fill="var(--red-text)"
-              fontSize="13"
+              fontSize="20"
               fontWeight="700"
               letterSpacing="0.08em"
               paintOrder="stroke"

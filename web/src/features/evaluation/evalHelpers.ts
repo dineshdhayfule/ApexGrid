@@ -1,14 +1,14 @@
 import { isClassifiedStatus, isDnsStatus } from '../../shared/utils/format';
 
-/** Formats a driver's race classification status as P{pos}, DNS, DNF, or '—'. */
+/** Formats a driver's race classification status as P{pos}, DNS, DNF, or '-'. */
 export function formatRaceStatusLabel(
   status: string | null | undefined,
   actualPos: number | null | undefined,
 ): string {
   const classified = status != null ? isClassifiedStatus(status) : actualPos != null;
-  if (actualPos == null && !status) return '—';
+  if (actualPos == null && !status) return '-';
   if (!classified) return isDnsStatus(status) ? 'DNS' : 'DNF';
-  return actualPos != null ? `P${actualPos}` : '—';
+  return actualPos != null ? `P${actualPos}` : '-';
 }
 
 /** Computes horizontal flip positioning for SVG hover tooltips so they stay inside the chart. */

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pin, Trophy } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
+import { DriverName } from '../../shared/components/DriverName';
 import { getPodiumColorVar } from '../../shared/utils/format';
 import { usePinnedFavorites } from '../../shared/hooks/usePinnedFavorites';
 import type { SeasonStandingsAnalytics, WccSortKey, WdcSortKey } from './standingsAnalytics';
@@ -42,7 +44,7 @@ export function StandingsTable({
     <div className="panel standings-table-panel">
       <div className="panel-header">
         <span className="panel-title">
-          <Trophy size={13} color="var(--amber)" aria-hidden="true" />
+          <Trophy size={13} color="var(--medal-gold)" aria-hidden="true" />
           {boardTab === 'wdc' ? `Drivers' Championship (${year})` : `Constructors' Championship (${year})`}
         </span>
         <div className="standings-table-actions">
@@ -109,27 +111,27 @@ export function StandingsTable({
                             type="button"
                             className={`pin-btn ${isDriverPinned(d.abbr) ? 'active' : ''}`}
                             aria-pressed={isDriverPinned(d.abbr)}
-                            aria-label={isDriverPinned(d.abbr) ? `Unpin ${d.abbr}` : `Pin ${d.abbr}`}
-                            title={isDriverPinned(d.abbr) ? `Unpin ${d.abbr}` : `Pin ${d.abbr}`}
+                            aria-label={isDriverPinned(d.abbr) ? `Unpin ${formatDriverName(d.abbr, 'full')}` : `Pin ${formatDriverName(d.abbr, 'full')}`}
+                            title={isDriverPinned(d.abbr) ? `Unpin ${formatDriverName(d.abbr, 'full')}` : `Pin ${formatDriverName(d.abbr, 'full')}`}
                             onClick={() => togglePinDriver(d.abbr)}
                           >
                             <Pin size={11} aria-hidden="true" />
                           </button>
                           <span className="team-stripe" style={{ background: getTeamColor(d.team), height: 15 }} />
                           <span className="driver-inline-cell">
-                            <span className="driver-abbr">{d.abbr}</span>
+                            <span className="driver-abbr"><DriverName code={d.abbr} /></span>
                             <span className="driver-team-inline">{d.team}</span>
                           </span>
                         </div>
                       </td>
-                      <td className="num mono" style={{ fontWeight: 700, color: 'var(--ice)' }}>
+                      <td className="num mono" style={{ fontWeight: 700, color: 'var(--text)' }}>
                         {d.points.toFixed(0)}
                       </td>
                       <td className="num mono">{d.wins}</td>
                       <td className="num mono">{d.podiums}</td>
                       <td className="num mono">{d.poles}</td>
                       <td className="num mono">{d.top10}</td>
-                      <td className="num mono">{d.bestFinish != null ? `P${d.bestFinish}` : '—'}</td>
+                      <td className="num mono">{d.bestFinish != null ? `P${d.bestFinish}` : '-'}</td>
                       <td className="num mono" style={{ color: d.dnfs >= 4 ? 'var(--red-text)' : 'var(--text-secondary)' }}>
                         {d.dnfs}
                       </td>
@@ -200,7 +202,7 @@ export function StandingsTable({
                           <span style={{ fontWeight: 600 }}>{c.team}</span>
                         </div>
                       </td>
-                      <td className="num mono" style={{ fontWeight: 700, color: 'var(--ice)' }}>
+                      <td className="num mono" style={{ fontWeight: 700, color: 'var(--text)' }}>
                         {c.points.toFixed(0)}
                       </td>
                       <td className="num mono">{c.wins}</td>

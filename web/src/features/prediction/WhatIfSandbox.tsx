@@ -1,6 +1,8 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, RotateCw, SlidersHorizontal, Zap } from 'lucide-react';
 import { getTeamColor } from '../../shared/utils/teams';
+import { formatDriverName } from '../../shared/utils/driverNames';
+import { DriverName } from '../../shared/components/DriverName';
 import { normalizePct } from '../../shared/utils/format';
 import {
   buildWhatIfPreset,
@@ -117,11 +119,11 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
         <div className="whatif-active-banner" role="status">
           <span className="whatif-banner-copy">
             <Zap size={12} aria-hidden="true" />
-            WHAT-IF SANDBOX ACTIVE · CLIENT-SIDE ESTIMATE ({nSimulations.toLocaleString()} DRAWS)
+            What-if sandbox active · Client-side estimate ({nSimulations.toLocaleString()} draws)
           </span>
           <button type="button" className="btn-markings active" onClick={onReset}>
             <RotateCw size={10} aria-hidden="true" />
-            RESET
+            Reset
           </button>
         </div>
       )}
@@ -138,7 +140,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
                 aria-pressed={scenario.weather === w}
                 onClick={() => onChangeScenario({ ...scenario, weather: w })}
               >
-                {w.toUpperCase()}
+                {w.charAt(0).toUpperCase() + w.slice(1)}
               </button>
             ))}
           </div>
@@ -155,7 +157,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
                 aria-pressed={scenario.scChaos === sc}
                 onClick={() => onChangeScenario({ ...scenario, scChaos: sc })}
               >
-                {sc.toUpperCase()}
+                {sc.charAt(0).toUpperCase() + sc.slice(1)}
               </button>
             ))}
           </div>
@@ -188,7 +190,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
             <SlidersHorizontal size={11} aria-hidden="true" />
             Grid Order, Pit-Lane, DNS &amp; DNF% Overrides
           </span>
-          <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+          <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             Use ↑ / ↓ or enter grid slot · Updates live
           </span>
         </div>
@@ -209,7 +211,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
               >
                 <div className="whatif-drv-id">
                   <span className="team-stripe" style={{ background: getTeamColor(drv.team_name), height: 14 }} />
-                  <span className="driver-abbr">{drv.abbreviation}</span>
+                  <span className="driver-abbr"><DriverName code={drv.abbreviation} /></span>
                 </div>
 
                 <div className="whatif-grid-ctrl">
@@ -217,7 +219,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
                     type="button"
                     className="whatif-step-btn"
                     disabled={idx === 0 || Boolean(ov?.pitLane) || Boolean(ov?.dns)}
-                    aria-label={`Move ${drv.abbreviation} up on starting grid`}
+                    aria-label={`Move ${formatDriverName(drv.abbreviation, 'full')} up on starting grid`}
                     onClick={() => moveDriverGrid(drv.abbreviation, -1)}
                   >
                     <ArrowUp size={11} aria-hidden="true" />
@@ -228,7 +230,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
                     max={rows.length}
                     value={gridDrafts[drv.abbreviation] ?? String(gPos)}
                     disabled={Boolean(ov?.pitLane) || Boolean(ov?.dns)}
-                    aria-label={`Starting grid position for ${drv.abbreviation}`}
+                    aria-label={`Starting grid position for ${formatDriverName(drv.abbreviation, 'full')}`}
                     className="whatif-grid-input mono"
                     onChange={(e) => {
                       const raw = e.target.value;
@@ -253,7 +255,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
                     type="button"
                     className="whatif-step-btn"
                     disabled={idx === orderedDrivers.length - 1 || Boolean(ov?.pitLane) || Boolean(ov?.dns)}
-                    aria-label={`Move ${drv.abbreviation} down on starting grid`}
+                    aria-label={`Move ${formatDriverName(drv.abbreviation, 'full')} down on starting grid`}
                     onClick={() => moveDriverGrid(drv.abbreviation, 1)}
                   >
                     <ArrowDown size={11} aria-hidden="true" />
@@ -286,7 +288,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
                 </div>
 
                 <label className="whatif-dnf-ctrl">
-                  <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', minWidth: 52 }}>
+                  <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)', minWidth: 52 }}>
                     DNF {effDnf}%
                   </span>
                   <input
@@ -296,7 +298,7 @@ export const WhatIfSandbox = memo(function WhatIfSandbox({
                     step={5}
                     value={effDnf}
                     disabled={Boolean(ov?.dns)}
-                    aria-label={`DNF probability for ${drv.abbreviation}`}
+                    aria-label={`DNF probability for ${formatDriverName(drv.abbreviation, 'full')}`}
                     className="whatif-dnf-slider"
                     onChange={(e) => updateDriver(drv.abbreviation, { dnfPct: Number(e.target.value) })}
                   />
