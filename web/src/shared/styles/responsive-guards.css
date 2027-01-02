@@ -29,53 +29,79 @@ html[data-page-hidden="true"] .status-dot.online::after,
 html[data-page-hidden="true"] .pitwall-session-card.is-live,
 html[data-page-hidden="true"] .live-dot,
 html[data-page-hidden="true"] .skeleton::after {
-  animation-play-state: paused !important;
+  animation-play-state: paused;
 }
 
 @media (pointer: coarse) {
   .topbar-actions {
     gap: 8px;
   }
-  .seg-btn,
-  .eval-rail-row,
+  .eval-rail-row {
+    min-height: 48px;
+  }
   .btn,
-  .sub-tab,
-  .export-btn,
-  .tracker-round-chip {
-    min-height: 36px;
-  }
-  .round-stepper-btn {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .pin-btn,
-  .heatmap-driver-btn,
-  .standings-legend-btn,
-  .pitwall-stage-pill,
-  .pred-chip-btn,
-  .pred-search-clear,
-  .pred-search-input {
-    min-width: 36px;
-    min-height: 36px;
-  }
-  .pin-btn {
-    justify-content: center;
-  }
-  .whatif-step-btn {
-    width: 36px;
-    height: 36px;
-  }
-  .topbar .seg-btn,
+  .brand,
+  .site-footer-links a,
+  .btn-pwa-install,
   .btn-alerts,
+  .btn-markings,
+  .export-btn,
+  .sub-tab,
+  .round-stepper-btn,
+  .pred-export-close,
+  .whatif-sim-btn,
+  .whatif-step-btn,
+  .whatif-pill-btn,
+  .pred-search-clear,
+  .pitwall-inspect-btn,
+  .topbar .seg-btn,
   .cselect-trigger,
   .cselect-option,
   .pill-btn {
     height: auto;
     min-height: 44px;
   }
+  .round-stepper-btn,
+  .pred-export-close,
+  .whatif-step-btn,
+  .pred-search-clear {
+    min-width: 44px;
+  }
+  .seg-btn,
+  .tracker-round-chip,
+  .pin-btn,
+  .heatmap-driver-btn,
+  .standings-legend-btn,
+  .pitwall-stage-pill,
+  .pred-chip-btn,
+  .pred-model-pill,
+  .pred-stage-pill,
+  .pred-split-tab,
+  .pred-view-btn,
+  .pred-stop-chip,
+  .blueprint-legend-btn,
+  .driver-link-btn,
+  .sort-btn,
+  .pred-search-input {
+    min-height: 36px;
+  }
+  .blueprint-legend-btn,
+  .pred-chip-btn {
+    min-width: 40px;
+    justify-content: center;
+  }
+  .pin-btn,
+  .heatmap-driver-btn {
+    min-width: 36px;
+    justify-content: center;
+  }
+  .pred-filter-chips,
+  .standings-chart-legend,
+  .pred-stop-chips,
+  .tracker-round-strip {
+    gap: 8px;
+  }
   .btn-markings {
-    height: auto;
-    min-height: 34px;
-    padding: 4px 10px;
+    padding: 6px 12px;
   }
 }

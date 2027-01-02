@@ -632,6 +632,33 @@ select:focus, input:focus {
   background: var(--surface-1);
 }
 
+@media (max-width: 768px) {
+  input[type='text'],
+  input[type='number'],
+  select {
+    font-size: 16px;
+  }
+  input[type='range'] {
+    height: 36px;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -8px;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .error-boundary-card {
+    padding: 14px 12px;
+    gap: 10px;
+  }
+}
+
 .error-boundary-head {
   display: flex;
   align-items: flex-start;
@@ -645,11 +672,10 @@ select:focus, input:focus {
 }
 
 .error-boundary-title {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.01em;
   color: var(--red-text);
 }
 

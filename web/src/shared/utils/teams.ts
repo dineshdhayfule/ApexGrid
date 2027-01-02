@@ -1,15 +1,15 @@
 // Constructor stripe palette (exact keys)
 const TEAM_COLORS: Record<string, string> = {
-  'red bull racing': '#3B82F6',
-  'red bull': '#3B82F6',
+  'red bull racing': '#2563EB',
+  'red bull': '#2563EB',
   mercedes: '#27F4D2',
   ferrari: '#FF2A3A',
   mclaren: '#FF8000',
   'aston martin': '#229971',
-  alpine: '#0093CC',
-  williams: '#64C4FF',
-  'racing bulls': '#7FA6FF',
-  rb: '#7FA6FF',
+  alpine: '#06B6D4',
+  williams: '#60A5FA',
+  'racing bulls': '#5B8DEF',
+  rb: '#5B8DEF',
   alphatauri: '#4E7C9B',
   'haas f1 team': '#9CA3AF',
   haas: '#9CA3AF',
@@ -25,15 +25,15 @@ const TEAM_COLORS: Record<string, string> = {
 const ORDERED_CONSTRUCTOR_PATTERNS: ReadonlyArray<[string, string]> = [
   ['aston martin', '#229971'],
   ['kick sauber', '#52E252'],
-  ['red bull racing', '#3B82F6'],
-  ['racing bulls', '#7FA6FF'],
+  ['red bull racing', '#2563EB'],
+  ['racing bulls', '#5B8DEF'],
   ['haas f1 team', '#9CA3AF'],
   ['alfa romeo', '#C92D4B'],
   ['alphatauri', '#4E7C9B'],
   ['mclaren', '#FF8000'],
-  ['williams', '#64C4FF'],
-  ['alpine', '#0093CC'],
-  ['red bull', '#3B82F6'],
+  ['williams', '#60A5FA'],
+  ['alpine', '#06B6D4'],
+  ['red bull', '#2563EB'],
   ['sauber', '#52E252'],
   ['haas', '#9CA3AF'],
   ['audi', '#F0F0F5'],
@@ -98,6 +98,6 @@ export function getTeamColor(
   for (const [pattern, color] of ORDERED_CONSTRUCTOR_PATTERNS) {
     if (key.includes(pattern)) return color;
   }
-  if (/\brb\b/.test(key)) return '#7FA6FF';
+  if (/\brb\b/.test(key)) return '#5B8DEF';
   return deterministicFallbackColor(key);
 }

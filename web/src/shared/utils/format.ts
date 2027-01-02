@@ -35,7 +35,7 @@ export function isPredictionStage(value: string): value is import('../api/types'
 }
 
 export function formatCompactModel(name: string | null | undefined): string {
-  if (!name) return 'AUTO';
+  if (!name) return 'Auto';
   const weights = name.match(/(\d+)%\s*RF\s*\/\s*(\d+)%\s*XGB\s*\/\s*(\d+)%\s*Ridge/i);
   if (weights) {
     const prefix = name.toLowerCase().includes('prior') ? 'Prior' : 'Multi-Model';
@@ -82,14 +82,14 @@ export function normalizePct(
 }
 
 export function getPodiumColor(pos: number): string {
-  if (pos === 1) return '#f5b700';
+  if (pos === 1) return '#fbbf24';
   if (pos === 2) return '#d4d4d8';
   if (pos === 3) return '#cd7f32';
   return '#38bdf8';
 }
 
 export function getPodiumColorVar(pos: number): string {
-  if (pos === 1) return 'var(--amber)';
+  if (pos === 1) return 'var(--medal-gold)';
   if (pos === 2) return 'var(--medal-silver)';
   if (pos === 3) return 'var(--medal-bronze)';
   return 'var(--ice)';

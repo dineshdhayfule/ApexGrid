@@ -1,9 +1,9 @@
 :root {
-  --bg: #000000;
-  --surface-0: oklch(0.08 0 0);
-  --surface-1: oklch(0.125 0 0);
-  --surface-2: oklch(0.17 0 0);
-  --surface-3: oklch(0.22 0 0);
+  --bg: oklch(0.08 0.004 260);
+  --surface-0: oklch(0.11 0.004 260);
+  --surface-1: oklch(0.155 0.005 260);
+  --surface-2: oklch(0.195 0.006 260);
+  --surface-3: oklch(0.24 0.006 260);
   --panel: var(--surface-1);
   --panel-elevated: var(--surface-2);
   --border-subtle: rgba(255, 255, 255, 0.05);
@@ -25,8 +25,8 @@
   --red-text: #ff4d48;
   --red-dim: rgba(225, 6, 0, 0.14);
   --red-border: rgba(225, 6, 0, 0.45);
-  --danger: #f87171;
-  --danger-dim: rgba(248, 113, 113, 0.14);
+  --danger: #fb7185;
+  --danger-dim: rgba(251, 113, 133, 0.14);
   --ice: #38bdf8;
   --ice-dim: rgba(56, 189, 248, 0.12);
   --ice-border: rgba(56, 189, 248, 0.45);
@@ -36,12 +36,13 @@
   --amber: #f5b700;
   --amber-dim: rgba(245, 183, 0, 0.12);
   --amber-border: rgba(245, 183, 0, 0.42);
+  --medal-gold: #fbbf24;
   --medal-silver: #d4d4d8;
   --medal-bronze: #cd7f32;
   --teammate-b: #4f8fa3;
-  --svg-grid: #1c1c1c;
+  --svg-grid: #222228;
   --svg-axis: #9a9aa4;
-  --whisker-stroke: #7c7c8a;
+  --whisker-stroke: #90909e;
   --focus-ring: rgba(56, 189, 248, 0.55);
   --focus-ring-soft: rgba(56, 189, 248, 0.18);
   --shadow-panel: 0 6px 20px rgba(0, 0, 0, 0.35);
@@ -50,6 +51,6 @@
   --dur-ui: 240ms;
   --dur-panel: 200ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
 }
