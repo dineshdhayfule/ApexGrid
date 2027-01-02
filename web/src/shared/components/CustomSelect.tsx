@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -52,25 +52,28 @@ export function CustomSelect({
     setOpen(true);
   };
 
-  const requestClose = (immediate = false) => {
-    if (!open || closing) return;
-    if (immediate || reducedMotion) {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current);
-        closeTimerRef.current = null;
+  const requestClose = useCallback(
+    (immediate = false) => {
+      if (!open || closing) return;
+      if (immediate || reducedMotion) {
+        if (closeTimerRef.current !== null) {
+          window.clearTimeout(closeTimerRef.current);
+          closeTimerRef.current = null;
+        }
+        setOpen(false);
+        setClosing(false);
+        return;
       }
-      setOpen(false);
-      setClosing(false);
-      return;
-    }
-    setClosing(true);
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = window.setTimeout(() => {
-      setOpen(false);
-      setClosing(false);
-      closeTimerRef.current = null;
-    }, 150);
-  };
+      setClosing(true);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = window.setTimeout(() => {
+        setOpen(false);
+        setClosing(false);
+        closeTimerRef.current = null;
+      }, 150);
+    },
+    [open, closing, reducedMotion],
+  );
 
   useEffect(() => {
     return () => {
@@ -94,7 +97,7 @@ export function CustomSelect({
     };
     document.addEventListener('pointerdown', handleOutside);
     return () => document.removeEventListener('pointerdown', handleOutside);
-  }, [open, closing]);
+  }, [open, requestClose]);
 
   useLayoutEffect(() => {
     if (!open || !rootRef.current) return;

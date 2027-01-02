@@ -26,7 +26,7 @@ function readOptimisticAlertsState(): boolean {
     if (stored === 'true') return true;
     if (stored === 'false') return false;
   } catch (err) {
-    console.warn('[ApexGrid] Unable to read alerts preference from localStorage:', err);
+    if (import.meta.env.DEV) console.warn('[ApexGrid] Unable to read alerts preference from localStorage:', err);
   }
   return typeof Notification !== 'undefined' && Notification.permission === 'granted';
 }
@@ -36,7 +36,7 @@ function persistAlertsState(optedIn: boolean): void {
   try {
     window.localStorage.setItem(ALERTS_STORAGE_KEY, optedIn ? 'true' : 'false');
   } catch (err) {
-    console.warn('[ApexGrid] Unable to persist alerts preference to localStorage:', err);
+    if (import.meta.env.DEV) console.warn('[ApexGrid] Unable to persist alerts preference to localStorage:', err);
   }
 }
 
@@ -96,7 +96,7 @@ export function useOneSignalAlerts() {
         setAlertsSubscribed(optedIn);
         persistAlertsState(optedIn);
       } catch (err) {
-        console.warn('[ApexGrid] OneSignal.init failed:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] OneSignal.init failed:', err);
         alertsSdkFailedRef.current = true;
         setAlertsError('Push alerts could not initialize in this browser.');
       }
@@ -184,7 +184,7 @@ export function useOneSignalAlerts() {
         persistAlertsState(nextOptedIn);
         setAlertsError(null);
       } catch (err) {
-        console.warn('[ApexGrid] OneSignal subscription update failed:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] OneSignal subscription update failed:', err);
         setAlertsError('Unable to update push alert preference.');
       } finally {
         setAlertsBusy(false);

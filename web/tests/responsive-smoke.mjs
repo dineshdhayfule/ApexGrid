@@ -4,15 +4,15 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const VIEWPORTS = [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 720 },
-  { width: 1024, height: 768 },
-  { width: 920, height: 900 },
+  { width: 2560, height: 1440 },
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 800 },
+  { width: 812, height: 375 },
   { width: 768, height: 1024 },
-  { width: 480, height: 800 },
+  { width: 390, height: 844 },
   { width: 375, height: 812 },
-  { width: 360, height: 800 },
-  { width: 320, height: 700 },
+  { width: 320, height: 568 },
+  { width: 280, height: 653 },
 ];
 
 import net from 'node:net';
@@ -93,7 +93,7 @@ async function detectOverflows(page, viewportLabel, stateLabel) {
   return page.evaluate(
     ({ vpLabel, stLabel }) => {
       const SCROLL_SELECTOR =
-        '[data-scroll-container], .table-wrap, .eval-chart-scroll, .standings-heatmap-wrap, .dash-spark-strip, .eval-rail-list';
+        '[data-scroll-container], .table-wrap, .eval-chart-scroll, .standings-heatmap-wrap, .dash-spark-strip, .eval-rail-list, .eval-kpi-strip, .tracker-round-strip, .pred-podium-stage, .pred-constructor-strip, .standings-h2h-grid, .standings-chart-legend, .pitwall-session-rail, .whatif-driver-list';
       const SKIP_TAGS = new Set([
         'HTML',
         'BODY',
@@ -491,6 +491,15 @@ async function main() {
           boundType: 'reliability-table-check',
           overflowPx: 1,
         });
+      }
+
+      // 5. About view (via footer link)
+      const aboutLink = page.locator('.site-footer-links a', { hasText: 'About' }).first();
+      if (await aboutLink.isVisible()) {
+        await aboutLink.click();
+        await page.locator('h1.about-h1').waitFor({ state: 'visible' });
+        await waitNextFrames(page);
+        await measure(vpLabel, 'About / Default');
       }
     }
 

@@ -5,7 +5,7 @@ export function isValidIanaTimeZone(tz?: string | null): tz is string {
     return true;
   } catch (err) {
     if (!(err instanceof RangeError)) {
-      console.warn('[ApexGrid] Unexpected timezone validation error:', err);
+      if (import.meta.env.DEV) console.warn('[ApexGrid] Unexpected timezone validation error:', err);
     }
     return false;
   }
@@ -31,7 +31,7 @@ function getDateParts(date: Date, timeZone?: string): { day: string; month: stri
       tzName = tzParts.find((p) => p.type === 'timeZoneName')?.value ?? '';
     } catch (err) {
       if (!(err instanceof RangeError)) {
-        console.warn('[ApexGrid] Unexpected timezone short-name format error:', err);
+        if (import.meta.env.DEV) console.warn('[ApexGrid] Unexpected timezone short-name format error:', err);
       }
       tzName = '';
     }

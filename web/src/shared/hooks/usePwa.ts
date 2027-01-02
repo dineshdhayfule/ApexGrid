@@ -51,7 +51,7 @@ export function usePwa(): PwaState {
         setDeferredPrompt(null);
       }
     } catch (err) {
-      console.warn('[ApexGrid] PWA install prompt failed:', err);
+      if (import.meta.env.DEV) console.warn('[ApexGrid] PWA install prompt failed:', err);
     }
   }, [deferredPrompt]);
 

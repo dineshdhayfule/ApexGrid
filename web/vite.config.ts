@@ -45,6 +45,9 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     base: basePath,
+    build: {
+      sourcemap: false,
+    },
     plugins: shouldPrune ? [react(), pruneLocalSeedFromDist()] : [react()],
     server: {
       port: 5173,

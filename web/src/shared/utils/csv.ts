@@ -41,7 +41,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
       return true;
     }
   } catch (err) {
-    console.warn('[ApexGrid] navigator.clipboard.writeText failed, falling back to execCommand:', err);
+    if (import.meta.env.DEV) console.warn('[ApexGrid] navigator.clipboard.writeText failed, falling back to execCommand:', err);
   }
   try {
     const ta = document.createElement('textarea');
@@ -56,7 +56,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     document.body.removeChild(ta);
     return ok;
   } catch (err) {
-    console.warn('[ApexGrid] Fallback clipboard copy failed:', err);
+    if (import.meta.env.DEV) console.warn('[ApexGrid] Fallback clipboard copy failed:', err);
     return false;
   }
 }

@@ -260,7 +260,7 @@ async function resolveHistoricalVersionTag(
     return typeof digest === 'string' && digest.length >= 8 ? digest.slice(0, 8) : null;
   } catch (err) {
     if (!isNotFoundError(err)) {
-      console.warn('[ApexGrid] Unexpected error resolving historical version tag:', err);
+      if (import.meta.env.DEV) console.warn('[ApexGrid] Unexpected error resolving historical version tag:', err);
     }
     return null;
   }

@@ -53,7 +53,7 @@ export function useEvaluationData(year: number, parentTrackKey?: string) {
       api.evaluationSeasonOverview(year, controller.signal),
       api.rounds(year, controller.signal).catch((err) => {
         if (!controller.signal.aborted && !(err instanceof DOMException && err.name === 'AbortError')) {
-          console.warn('[ApexGrid] Failed to load rounds for archetype splits:', err);
+          if (import.meta.env.DEV) console.warn('[ApexGrid] Failed to load rounds for archetype splits:', err);
         }
         return null;
       }),
